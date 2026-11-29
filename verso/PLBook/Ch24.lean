@@ -52,7 +52,7 @@ The stuck term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \m
 * (d) If $`\vdash\mathsf{succ}\ t_1:T` or $`\vdash\mathsf{pred}\ t_1:T`, then $`T=\mathsf{Nat}` and $`\vdash t_1:\mathsf{Nat}`.
 * (e) If $`\vdash\mathsf{iszero}\ t_1:T`, then $`T=\mathsf{Bool}` and $`\vdash t_1:\mathsf{Nat}`.
 
-*Proof.* For each form of term, exactly one typing rule of C.2 has a conclusion of that form. By inversion ([Session 1, §1.4](chapter-01/index.html#ch01-s4)), a derivation of the hypothesis ends with that rule. Its conclusion fixes $`T`, and its premises are the remaining claims. $`\square`
+*Proof.* For each form of term, exactly one typing rule of C.2 has a conclusion of that form. By inversion ([Session 1, §1.3](chapter-01/index.html#ch01-s4)), a derivation of the hypothesis ends with that rule. Its conclusion fixes $`T`, and its premises are the remaining claims. $`\square`
 
 Compare three guards. The term $`\mathsf{iszero}\ (\mathsf{pred}\ 0)` has type Bool but is not a value. A conditional with this guard steps inside the guard, by E-If. The term $`\mathsf{succ}\ 0` is a value but has type Nat, and no rule selects a branch with it. The term $`\mathsf{true}` is a value and has type Bool, and E-IfTrue applies. Only the two facts together, being a value and having type Bool, give the shape that a computation rule needs. The *canonical forms* of a type are the shapes that a value of that type can have. The next lemma lists them for Bool and Nat.
 
@@ -74,7 +74,7 @@ Take $`t=\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \math
 
 *Theorem 24.3 (Progress).* For every term $`t` and type $`T`: if $`\vdash t:T`, then $`t` is a value or there is a term $`t'` with $`t\to t'`.
 
-We prove $`P(D)` for every typing derivation $`D` by induction on $`D` ([Session 1, §1.5](chapter-01/index.html#ch01-s5)). For $`D:\ \vdash t:T` the induction property is
+We prove $`P(D)` for every typing derivation $`D` by induction on $`D` ([Session 1, §1.4](chapter-01/index.html#ch01-s5)). For $`D:\ \vdash t:T` the induction property is
 
 $$`P(D)\coloneqq t\ \text{is a value}\ \lor\ \exists t',\ t\to t'.`
 

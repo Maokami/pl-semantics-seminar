@@ -107,7 +107,7 @@ Line 11 of §12.2 should mean the following. From every state with $`\sigma(n)\g
 
 *Theorem 12.3 (Soundness).* For all assertions $`P,Q` and every command $`c`, if $`\vdash_{\mathrm H}\{P\}\,c\,\{Q\}` then $`\models\{P\}\,c\,\{Q\}`.
 
-We prove $`V(H)` for every derivation $`H` by induction on $`H`, as in [Session 1, §1.5](chapter-01/index.html#ch01-s5). For $`H` with conclusion $`\vdash_{\mathrm H}\{P\}\,c\,\{Q\}` the induction property is
+We prove $`V(H)` for every derivation $`H` by induction on $`H`, as in [Session 1, §1.4](chapter-01/index.html#ch01-s5). For $`H` with conclusion $`\vdash_{\mathrm H}\{P\}\,c\,\{Q\}` the induction property is
 
 $$`V(H)\coloneqq\forall\sigma,\sigma',\ \bigl(P(\sigma)\land\sigma\vdash c\Downarrow\sigma'\bigr)\Rightarrow Q(\sigma').`
 

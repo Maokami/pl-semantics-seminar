@@ -70,12 +70,12 @@ number := false
   * inductively defined relation
   * 귀납적으로 정의된 관계
   * The least relation closed under given rules; its judgments have finite derivation trees.
-  * Session 1 · [§1.4](chapter-01/index.html#ch01-s4)
+  * Session 1 · [§1.3](chapter-01/index.html#ch01-s4)
 *
   * completeness (evaluation rules)
   * 완전성 (평가 규칙)
   * Relative to an evaluator, every result it computes can be justified by the evaluation rules.
-  * Session 1 · [§1.5](chapter-01/index.html#ch01-s5)
+  * Session 1 · [§1.4](chapter-01/index.html#ch01-s5)
 *
   * object language / metalanguage
   * 대상 언어 / 메타언어
@@ -85,7 +85,7 @@ number := false
   * denotation / denotational semantics
   * 표시 / 표시적 의미론
   * A program’s mathematical meaning / its definition by interpreting constructs in terms of the meanings of their parts. An IMP expression denotes a function from states to integers. For commands see [§8.1](chapter-08/index.html#ch08-s1).
-  * Session 1 · [§1.2](chapter-01/index.html#ch01-s2) and [further reading](chapter-01/index.html#ch01-s9)
+  * Session 1 · [further reading](chapter-01/index.html#ch01-s9)
 *
   * compositionality
   * 합성성
@@ -95,12 +95,12 @@ number := false
   * operational semantics
   * 운영적 의미론
   * Rules describing the execution of programs. Big-step rules relate a computation to its result. Small-step rules relate successive configurations.
-  * Session 1 · [§1.4](chapter-01/index.html#ch01-s4)
+  * Session 1 · [§1.3](chapter-01/index.html#ch01-s4)
 *
   * totality
   * 전체성
   * Every input has a result in the relation. Determinacy additionally says there is at most one.
-  * Session 1 · [§1.5](chapter-01/index.html#ch01-s5)
+  * Session 1 · [§1.4](chapter-01/index.html#ch01-s5)
 *
   * arithmetic expression
   * 산술식
@@ -110,7 +110,7 @@ number := false
   * binder
   * 바인더
   * A syntactic construct that binds occurrences of a name within its scope.
-  * Session 1 · [§1.3](chapter-01/index.html#ch01-s3)
+  * Session 1 · [§1.5](chapter-01/index.html#ch01-s3)
 *
   * constructor
   * 생성자
@@ -120,7 +120,7 @@ number := false
   * derivation
   * 유도
   * A finite tree recording the rules and premises that establish a judgment.
-  * Session 1 · [§1.4](chapter-01/index.html#ch01-s4)
+  * Session 1 · [§1.3](chapter-01/index.html#ch01-s4)
 *
   * evaluation function
   * 평가 함수
@@ -130,12 +130,12 @@ number := false
   * evaluation judgment
   * 평가 판단
   * The assertion that an expression evaluates to a given integer in a given state.
-  * Session 1 · [§1.4](chapter-01/index.html#ch01-s4)
+  * Session 1 · [§1.3](chapter-01/index.html#ch01-s4)
 *
   * free variable
   * 자유 변수
   * A variable with an occurrence outside the scope of any binder for that name.
-  * Session 1 · [§1.3](chapter-01/index.html#ch01-s3)
+  * Session 1 · [§1.5](chapter-01/index.html#ch01-s3)
 *
   * IMP state
   * 상태
@@ -155,7 +155,7 @@ number := false
   * induction on derivations
   * 유도에 대한 귀납법
   * A proof by the last rule, assuming the property for each immediate premise derivation.
-  * Session 1 · [§1.5](chapter-01/index.html#ch01-s5)
+  * Session 1 · [§1.4](chapter-01/index.html#ch01-s5)
 *
   * induction property
   * 귀납 성질
@@ -165,17 +165,17 @@ number := false
   * inference rule
   * 추론 규칙
   * A rule licensing a conclusion once the premise judgments have been derived and any additional tests have been satisfied.
-  * Session 1 · [§1.4](chapter-01/index.html#ch01-s4)
+  * Session 1 · [§1.3](chapter-01/index.html#ch01-s4)
 *
   * inversion
   * 역전
   * Recovering possible last rules and their premises from the conclusion of a derivation.
-  * Session 1 · [§1.4](chapter-01/index.html#ch01-s4)
+  * Session 1 · [§1.3](chapter-01/index.html#ch01-s4)
 *
   * judgment
   * 판단
   * An assertion whose derivability is specified by inference rules.
-  * Session 1 · [§1.4](chapter-01/index.html#ch01-s4)
+  * Session 1 · [§1.3](chapter-01/index.html#ch01-s4)
 *
   * structural induction
   * 구조적 귀납법
@@ -195,12 +195,12 @@ number := false
   * agreement on a set
   * 집합 위의 일치 (X 위에서 일치한다)
   * $`\sigma(y)=\sigma''(y)` for every $`y\in X`; written $`\sigma|_X=\sigma''|_X`
-  * Session 1 · [§1.3](chapter-01/index.html#ch01-s3)
+  * Session 1 · [§1.5](chapter-01/index.html#ch01-s3)
 *
   * big-step semantics
   * 큰걸음 의미론
   * Rules relating a complete computation to its result.
-  * Session 1 · [§1.4](chapter-01/index.html#ch01-s4). Commands in [§2.2](chapter-02/index.html#ch02-s2).
+  * Session 1 · [§1.3](chapter-01/index.html#ch01-s4). Commands in [§2.2](chapter-02/index.html#ch02-s2).
 *
   * Boolean expression
   * 조건식
@@ -525,7 +525,7 @@ number := false
   * soundness
   * 건전성
   * Relative to a specified semantics, every derivable judgment agrees with it. In Session 1, every result derived by the evaluation rules equals the evaluator’s result. For Hoare logic, every derivable triple is valid; see [§12.3](chapter-12/index.html#ch12-s3).
-  * Session 1 · [§1.5](chapter-01/index.html#ch01-s5)
+  * Session 1 · [§1.4](chapter-01/index.html#ch01-s5)
 *
   * strong induction
   * 강한 귀납법

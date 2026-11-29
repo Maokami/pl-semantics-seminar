@@ -63,7 +63,7 @@ For the command $`U`, the two derived rules of [Session 2, §2.2](chapter-02/ind
 
 $$`\frac{B(b,\sigma)=\mathsf{true}\qquad \sigma\vdash(c;W)\Downarrow\sigma'}{\sigma\vdash U\Downarrow\sigma'}\qquad\qquad\frac{B(b,\sigma)=\mathsf{false}\qquad \sigma\vdash\mathsf{skip}\Downarrow\sigma'}{\sigma\vdash U\Downarrow\sigma'}`
 
-Inversion ([Session 1, §1.4](chapter-01/index.html#ch01-s4)) gives four facts.
+Inversion ([Session 1, §1.3](chapter-01/index.html#ch01-s4)) gives four facts.
 
 1. A derivation of $`\sigma\vdash W\Downarrow\sigma'` ends with the loop exit rule or the loop iteration rule. These are the only rules whose conclusion has a loop at the root.
 2. A derivation of $`\sigma\vdash U\Downarrow\sigma'` ends with the conditional rule, the only rule whose conclusion has a conditional at the root. Its premise derives $`\sigma\vdash k\Downarrow\sigma'`, where $`k` is $`c;W` if $`B(b,\sigma)=\mathsf{true}` and $`\mathsf{skip}` otherwise.

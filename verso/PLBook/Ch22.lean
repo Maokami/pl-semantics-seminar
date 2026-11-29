@@ -15,7 +15,7 @@ Write a function with parameter $`y` and body $`x\,y`, which applies $`x` to $`y
 tag := "ch22-s1"
 %%%
 
-The terms of [C.1](lambda-card/index.html#lambda-c1) are variables, abstractions $`\lambda x.t` and applications $`t_1\,t_2`. Besides $`x,y,z`, the letters $`w,a,b` also denote variables. Variables are drawn from an infinite set. An abstraction is a binder in the sense of [Session 1, §1.3](chapter-01/index.html#ch01-s3): it binds its parameter, and its scope is its body.
+The terms of [C.1](lambda-card/index.html#lambda-c1) are variables, abstractions $`\lambda x.t` and applications $`t_1\,t_2`. Besides $`x,y,z`, the letters $`w,a,b` also denote variables. Variables are drawn from an infinite set. An abstraction is a binder in the sense of [Session 1, §1.5](chapter-01/index.html#ch01-s3): it binds its parameter, and its scope is its body.
 
 In $`\lambda y.x\,y` the occurrence of $`y` lies in the body of an abstraction with parameter $`y`, so it is bound. The occurrence of $`x` is free. The equations of C.1 give $`\mathrm{FV}(\lambda y.x\,y)=\{x,y\}\setminus\{y\}=\{x\}`. When nested abstractions have the same parameter, an occurrence belongs to the nearest one. In $`\lambda x.(\lambda x.x)\,y` the occurrence of $`x` belongs to the inner abstraction, the outer abstraction binds no occurrence, and the free variables are $`\{y\}`.
 

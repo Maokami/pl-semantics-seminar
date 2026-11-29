@@ -86,88 +86,18 @@ $$`\begin{aligned}
 
 In $`\sigma[x\mapsto8]` only the lookup at $`\operatorname{var}(x)` changes, and the result is $`8+4=12`.
 
-The expression $`x+4` is the same in both calculations. When $`x` holds $`3`, the result is $`7`. When it holds $`8`, the result is $`12`. Each state thus gives one integer for this expression. The function that takes a state to that integer is the *denotation* of the expression. For any expression $`e`, we write this function as $`\llbracket e\rrbracket:\Sigma\to\mathbb Z`, with $`\llbracket e\rrbracket(\sigma)=\mathrm{eval}(e,\sigma)`.
-
-# Free variables and the coincidence lemma
-%%%
-tag := "ch01-s3"
-%%%
-
-To evaluate $`x+4` we looked up $`x` in the state. Which names do we look up for $`x+(y-x)`? We look up $`x` twice and $`y` once. Nothing inside either expression gives these names a local value. Each occurrence gets its value from the surrounding state. We call these occurrences *free*, and the names at those occurrences the *free variables* of the expression. The second expression has the set of free variables $`\{x,y\}`.
-
-*Definition 1.4 (Free variables).* The function $`\operatorname{FV}:E\rightarrow\mathcal{P}(V)` assigns a set of variable names to each expression. Here $`\mathcal{P}(V)` is the set of all subsets of $`V`, $`\varnothing` is the empty set, and $`\cup` denotes set union. Define
-
-$$`\begin{aligned}
-\mathrm{FV}(n)&=\varnothing & \mathrm{FV}(x)&=\{x\}\\
-\mathrm{FV}(e_1+e_2)&=\mathrm{FV}(e_1)\cup\mathrm{FV}(e_2)\\
-\mathrm{FV}(e_1-e_2)&=\mathrm{FV}(e_1)\cup\mathrm{FV}(e_2).
-\end{aligned}`
-
-An occurrence is one leaf labelled with a variable name. A *binder* introduces a local name within a specified part of a term, its scope. An occurrence is *free* if no enclosing binder binds it. A function parameter is a binder: in a function with parameter $`x` and body $`x+y`, the occurrence of $`y` is free and that of $`x` is not. Our four constructors introduce no binders, so every variable occurrence is free. Two occurrences of the same name contribute one element to the set. For our example, $`\mathrm{FV}(x+4)=\{x\}\cup\varnothing=\{x\}`.
-
-For $`S \subseteq V`, let $`\sigma \rvert_{S}:S\rightarrow{\mathbb{Z}}` denote the restriction of $`\sigma` to $`S`. Thus $`\sigma \rvert_{S} = \sigma'\rvert_{S}`, read “$`\sigma` and $`\sigma'` agree on $`S`”, holds exactly when $`\sigma(x) = \sigma'(x)` for every $`x \in S`.
-
-If a state $`\sigma'` agrees with $`\sigma` on $`\mathrm{FV}(x+4)`, that is, $`\sigma'(x)=\sigma(x)`, then
-
-$$`\mathrm{eval}(x+4,\sigma)=\sigma(x)+4=\sigma'(x)+4=\mathrm{eval}(x+4,\sigma').`
-
-This calculation used one fact per node: the agreement $`\sigma'(x)=\sigma(x)` at the leaf $`\operatorname{var}(x)`, no fact about the states at the leaf $`\operatorname{lit}(4)`, since a literal does not read the state, and the addition equation at the root. No single calculation covers every shape of tree. Structural induction supplies such a calculation node by node.
-
-*Lemma 1.1 (Coincidence).* For every $`e \in E` and $`\sigma,\sigma' \in \Sigma`,
-
-$$`\sigma \rvert_{\operatorname{FV}{(e)}} = \sigma' \rvert_{\operatorname{FV}{(e)}}\quad\Longrightarrow\quad\operatorname{eval}\left( {e,\sigma} \right) = \operatorname{eval}\left( {e,\sigma'} \right).`
-
-:::disclosure
-Proof of Lemma 1.1
-
-*Proof.* By structural induction on $`e` we prove the property below. The symbol $`\coloneqq` reads “is defined as”, and $`\square` marks the end of a proof.
-
-$$`P(e)\ \coloneqq\ \forall \sigma,\sigma'\in\Sigma,\quad \sigma|_{\mathrm{FV}(e)}=\sigma'|_{\mathrm{FV}(e)}
-\ \Longrightarrow\ \mathrm{eval}(e,\sigma)=\mathrm{eval}(e,\sigma').`
-
-In each case fix $`\sigma` and $`\sigma'` that agree on $`\mathrm{FV}(e)`. The goal is $`\mathrm{eval}(e,\sigma)=\mathrm{eval}(e,\sigma')`.
-
-If $`e=n`, both evaluations give $`n`. If $`e=x`, then $`\mathrm{FV}(e)=\{x\}`, so $`\sigma(x)=\sigma'(x)`, and $`\mathrm{eval}(x,\sigma)=\sigma(x)=\sigma'(x)=\mathrm{eval}(x,\sigma')`.
-
-If $`e=e_1+e_2`, the induction hypotheses are the same statement for the two children:
-
-$$`P(e_i):\ \forall \sigma,\sigma'\in\Sigma,\quad \sigma|_{\mathrm{FV}(e_i)}=\sigma'|_{\mathrm{FV}(e_i)}\ \Longrightarrow\ \mathrm{eval}(e_i,\sigma)=\mathrm{eval}(e_i,\sigma')\qquad(i=1,2).`
-
-1. Goal: $`\sigma` and $`\sigma'` satisfy the left-hand sides of the implications in $`P(e_1)` and $`P(e_2)`, that is, they agree on $`\mathrm{FV}(e_1)` and on $`\mathrm{FV}(e_2)`. Each name in $`\mathrm{FV}(e_1)` lies in $`\mathrm{FV}(e)=\mathrm{FV}(e_1)\cup\mathrm{FV}(e_2)`, where $`\sigma` and $`\sigma'` agree. The same holds for $`\mathrm{FV}(e_2)`. This step uses the agreement assumed in the lemma.
-2. Goal: equal values at the root. Apply the addition equation, then $`P(e_1)` and $`P(e_2)` at $`\sigma,\sigma'`, then the addition equation again.
-
-$$`\begin{aligned}\mathrm{eval}(e_1+e_2,\sigma)&=\mathrm{eval}(e_1,\sigma)+\mathrm{eval}(e_2,\sigma)\\ &=\mathrm{eval}(e_1,\sigma')+\mathrm{eval}(e_2,\sigma')\\ &=\mathrm{eval}(e_1+e_2,\sigma').\end{aligned}`
-
-If $`e=e_1-e_2`, $`\mathrm{FV}(e)` is the same union, so step 1 is unchanged. Subtract the operand values in their original order to obtain
-
-$$`\mathrm{eval}(e,\sigma)=\mathrm{eval}(e_1,\sigma)-\mathrm{eval}(e_2,\sigma)
-=\mathrm{eval}(e_1,\sigma')-\mathrm{eval}(e_2,\sigma')=\mathrm{eval}(e,\sigma').\quad\square`
-:::
-
-Agreement on free variables is sufficient for equal results, but a free variable need not affect the result. For example,
-
-$$`\mathrm{FV}(x-x)=\{x\},\qquad \mathrm{eval}(x-x,\sigma)=0\quad\text{for every state }\sigma.`
-
-The evaluator reads $`x` twice, but the values cancel. Free variables describe the syntax; actual dependence concerns whether changing a name's value can change the result. The further problem gives an exact test for that dependence.
-
-*Corollary 1.2 (State update).* For every $`e\in E`, $`\sigma\in\Sigma`, $`x\in V` and $`n\in\mathbb Z` with $`x\notin\mathrm{FV}(e)`,
-
-$$`\operatorname{eval}\left( {e,\sigma\left\lbrack {x\mapsto n} \right\rbrack} \right) = \operatorname{eval}\left( {e,\sigma} \right).`
-
-*Proof.* Let $`y\in\mathrm{FV}(e)`. Since $`x\notin\mathrm{FV}(e)`, $`y\neq x`, so $`\sigma[x\mapsto n](y)=\sigma(y)` by the definition of update. Thus $`\sigma[x\mapsto n]` and $`\sigma` agree on $`\mathrm{FV}(e)`. Apply Lemma 1.1. $`\square`
-
-For instance, $`y\notin\mathrm{FV}(x+4)`, so Corollary 1.2 applied to the name $`y` gives $`\mathrm{eval}(x+4,\sigma[y\mapsto5])=\mathrm{eval}(x+4,\sigma)=7`. The hypothesis that the updated name is not free is needed: $`x\in\mathrm{FV}(x+4)`, and the update $`\sigma[x\mapsto8]` changes the value to $`12`.
-
 # Evaluation judgments
 %%%
 tag := "ch01-s4"
 %%%
 
-Fix a state $`\sigma` with $`\sigma(x)=3`. How can we justify the result $`7` for $`x+4`? Could the same rules also justify $`8`? We answer by rules that justify proposed results without running $`\mathrm{eval}`. Write $`\sigma \vdash e \Downarrow n` for the claim that $`e` evaluates to $`n` in $`\sigma`. Such a claim is a *judgment*. The turnstile $`\vdash` separates the input state from the expression, and the result after $`\Downarrow` is an integer. Both $`\sigma\vdash x+4\Downarrow7` and $`\sigma\vdash x+4\Downarrow8` are judgments; the rules decide which can be justified.
+With $`\sigma(x)=3`, we used $`\mathrm{eval}` to compute $`7` for $`x+4`. Suppose we want to show someone why that answer follows. We start with the two operands. The left operand has value $`3` and the right operand has value $`4`. The rule for addition lets us add those two values. If the left operand were itself a sum, we could use the same rule to justify its value in turn.
+
+The claim that expression $`e` has value $`n` in state $`\sigma` is an *evaluation judgment*, written $`\sigma \vdash e \Downarrow n`. For example, in $`\sigma\vdash x+4\Downarrow7` the number to the right of the arrow is the answer we want to justify. The rules below tell us which judgments we can draw from which premises.
 
 An *inference rule* puts its premises above the line and its conclusion below. Once every premise is justified, so is the conclusion. A rule with no premises is an *axiom*. Four rules govern evaluation. Like $`n`, the letters $`n_1` and $`n_2` stand for integers.
 
-*Definition 1.5 (Evaluation judgment).* The judgment $`\sigma\vdash e\Downarrow n` holds if we can obtain it in finitely many applications of the rules below, starting with rules that have no premises.
+*Definition 1.5 (Evaluation judgment).* The judgment $`\sigma\vdash e\Downarrow n` holds exactly when it can be obtained by finitely many applications of the rules below, starting with rules that have no premises.
 
 $$`\frac{}{\sigma\vdash n\Downarrow n}\qquad\frac{}{\sigma\vdash x\Downarrow\sigma(x)}`
 
@@ -209,14 +139,14 @@ Identify the judgment $`\sigma\vdash e\Downarrow n` with a triple $`(\sigma,e,n)
 The triples with derivations are closed under the rules, since a rule placed under derivations of its premises gives a derivation of its conclusion. Every closed subset contains them: it contains the conclusion of each axiom at the leaves of a derivation, and then each conclusion below, down to the root. So they form the least closed subset.
 :::
 
-Thus evaluation is an *inductively defined relation*. Constructors build expression trees; inference rules build derivation trees. Both use finitely many construction steps. Section 1.5 uses structural induction on each kind of tree.
+Thus evaluation is an *inductively defined relation*. Constructors build expression trees; inference rules build derivation trees. Both use finitely many construction steps. Section 1.4 uses structural induction on each kind of tree.
 
 # Correspondence and determinacy
 %%%
 tag := "ch01-s5"
 %%%
 
-For $`x+4`, §1.4 found exactly one derivable result, the computed value $`7`. The following theorem says the same for every expression and state.
+For $`x+4` we established two facts: the rules justify the calculator’s answer, $`7`, and they justify no other answer. Imagine leaving out the variable axiom. The calculator would still return $`7`, but we would have no rule for the value of $`x` and could no longer complete the derivation for the sum. With all four rules in place, do the two accounts agree for every expression?
 
 *Theorem 1.3 (Correspondence).* For every $`e \in E`, $`\sigma \in \Sigma`, and $`n \in {\mathbb{Z}}`,
 
@@ -229,7 +159,7 @@ We name both directions relative to the evaluator: *soundness* says that every r
 
 *Induction on derivations* is structural induction for derivation trees, whose immediate subtrees are the premise derivations of the last rule. To prove $`\forall D,\ P(D)`, prove $`P(D)` when $`D` is a single axiom, and $`P(D_1)\land P(D_2)\Rightarrow P(D)` when $`D` ends with the addition or subtraction rule applied to $`D_1` and $`D_2`. Here $`P(D_1)` and $`P(D_2)` are the induction hypotheses.
 
-*Proof (from a derivation to a value).* By Definition 1.5, $`\sigma\vdash e\Downarrow n` gives a derivation $`D:\sigma\vdash e\Downarrow n`, so it suffices to prove a property of every derivation. For $`D:\sigma\vdash e\Downarrow n`, read $`\sigma`, $`e` and $`n` from the conclusion of $`D`, and let
+*Proof (from a derivation to a value).* By Definition 1.5, $`\sigma\vdash e\Downarrow n` gives a derivation $`D:\sigma\vdash e\Downarrow n`, so it suffices to prove a property of every derivation. For $`D:\sigma\vdash e\Downarrow n`, read $`\sigma`, $`e` and $`n` from the conclusion of $`D`, and let The symbol $`\coloneqq` reads “is defined as”, and $`\square` marks the end of a proof.
 
 $$`P(D)\coloneqq\mathrm{eval}(e,\sigma)=n.`
 
@@ -261,6 +191,76 @@ The induction on syntax builds a derivation of the computed integer, but the the
 
 Here the evaluator is a total function. Completeness therefore supplies a result for every input, and soundness forces every derivable result to equal that function value. Totality asserts existence; determinacy asserts at most one result.
 
+# Free variables and the coincidence lemma
+%%%
+tag := "ch01-s3"
+%%%
+
+Do we need every value in the state to evaluate an expression? To evaluate $`x+4` we looked up $`x` in the state. Which names do we look up for $`x+(y-x)`? We look up $`x` twice and $`y` once. Nothing inside either expression gives these names a local value. Each occurrence gets its value from the surrounding state. We call these occurrences *free*, and the names at those occurrences the *free variables* of the expression. The second expression has the set of free variables $`\{x,y\}`.
+
+*Definition 1.4 (Free variables).* The function $`\operatorname{FV}:E\rightarrow\mathcal{P}(V)` assigns a set of variable names to each expression. Here $`\mathcal{P}(V)` is the set of all subsets of $`V`, $`\varnothing` is the empty set, and $`\cup` denotes set union. Define
+
+$$`\begin{aligned}
+\mathrm{FV}(n)&=\varnothing & \mathrm{FV}(x)&=\{x\}\\
+\mathrm{FV}(e_1+e_2)&=\mathrm{FV}(e_1)\cup\mathrm{FV}(e_2)\\
+\mathrm{FV}(e_1-e_2)&=\mathrm{FV}(e_1)\cup\mathrm{FV}(e_2).
+\end{aligned}`
+
+An occurrence is one leaf labelled with a variable name. A *binder* introduces a local name within a specified part of a term, its scope. An occurrence is *free* if no enclosing binder binds it. A function parameter is a binder: in a function with parameter $`x` and body $`x+y`, the occurrence of $`y` is free and that of $`x` is not. Our four constructors introduce no binders, so every variable occurrence is free. Two occurrences of the same name contribute one element to the set. For our example, $`\mathrm{FV}(x+4)=\{x\}\cup\varnothing=\{x\}`.
+
+For $`S \subseteq V`, let $`\sigma \rvert_{S}:S\rightarrow{\mathbb{Z}}` denote the restriction of $`\sigma` to $`S`. Thus $`\sigma \rvert_{S} = \sigma'\rvert_{S}`, read “$`\sigma` and $`\sigma'` agree on $`S`”, holds exactly when $`\sigma(x) = \sigma'(x)` for every $`x \in S`.
+
+If a state $`\sigma'` agrees with $`\sigma` on $`\mathrm{FV}(x+4)`, that is, $`\sigma'(x)=\sigma(x)`, then
+
+$$`\mathrm{eval}(x+4,\sigma)=\sigma(x)+4=\sigma'(x)+4=\mathrm{eval}(x+4,\sigma').`
+
+This calculation used one fact per node: the agreement $`\sigma'(x)=\sigma(x)` at the leaf $`\operatorname{var}(x)`, no fact about the states at the leaf $`\operatorname{lit}(4)`, since a literal does not read the state, and the addition equation at the root. No single calculation covers every shape of tree. Structural induction supplies such a calculation node by node.
+
+*Lemma 1.1 (Coincidence).* For every $`e \in E` and $`\sigma,\sigma' \in \Sigma`,
+
+$$`\sigma \rvert_{\operatorname{FV}{(e)}} = \sigma' \rvert_{\operatorname{FV}{(e)}}\quad\Longrightarrow\quad\operatorname{eval}\left( {e,\sigma} \right) = \operatorname{eval}\left( {e,\sigma'} \right).`
+
+:::disclosure
+Proof of Lemma 1.1
+
+*Proof.* By structural induction on $`e` we prove the property below.
+
+$$`P(e)\ \coloneqq\ \forall \sigma,\sigma'\in\Sigma,\quad \sigma|_{\mathrm{FV}(e)}=\sigma'|_{\mathrm{FV}(e)}
+\ \Longrightarrow\ \mathrm{eval}(e,\sigma)=\mathrm{eval}(e,\sigma').`
+
+In each case fix $`\sigma` and $`\sigma'` that agree on $`\mathrm{FV}(e)`. The goal is $`\mathrm{eval}(e,\sigma)=\mathrm{eval}(e,\sigma')`.
+
+If $`e=n`, both evaluations give $`n`. If $`e=x`, then $`\mathrm{FV}(e)=\{x\}`, so $`\sigma(x)=\sigma'(x)`, and $`\mathrm{eval}(x,\sigma)=\sigma(x)=\sigma'(x)=\mathrm{eval}(x,\sigma')`.
+
+If $`e=e_1+e_2`, the induction hypotheses are the same statement for the two children:
+
+$$`P(e_i):\ \forall \sigma,\sigma'\in\Sigma,\quad \sigma|_{\mathrm{FV}(e_i)}=\sigma'|_{\mathrm{FV}(e_i)}\ \Longrightarrow\ \mathrm{eval}(e_i,\sigma)=\mathrm{eval}(e_i,\sigma')\qquad(i=1,2).`
+
+1. Goal: $`\sigma` and $`\sigma'` satisfy the left-hand sides of the implications in $`P(e_1)` and $`P(e_2)`, that is, they agree on $`\mathrm{FV}(e_1)` and on $`\mathrm{FV}(e_2)`. Each name in $`\mathrm{FV}(e_1)` lies in $`\mathrm{FV}(e)=\mathrm{FV}(e_1)\cup\mathrm{FV}(e_2)`, where $`\sigma` and $`\sigma'` agree. The same holds for $`\mathrm{FV}(e_2)`. This step uses the agreement assumed in the lemma.
+2. Goal: equal values at the root. Apply the addition equation, then $`P(e_1)` and $`P(e_2)` at $`\sigma,\sigma'`, then the addition equation again.
+
+$$`\begin{aligned}\mathrm{eval}(e_1+e_2,\sigma)&=\mathrm{eval}(e_1,\sigma)+\mathrm{eval}(e_2,\sigma)\\ &=\mathrm{eval}(e_1,\sigma')+\mathrm{eval}(e_2,\sigma')\\ &=\mathrm{eval}(e_1+e_2,\sigma').\end{aligned}`
+
+If $`e=e_1-e_2`, $`\mathrm{FV}(e)` is the same union, so step 1 is unchanged. Subtract the operand values in their original order to obtain
+
+$$`\mathrm{eval}(e,\sigma)=\mathrm{eval}(e_1,\sigma)-\mathrm{eval}(e_2,\sigma)
+=\mathrm{eval}(e_1,\sigma')-\mathrm{eval}(e_2,\sigma')=\mathrm{eval}(e,\sigma').\quad\square`
+:::
+
+Agreement on free variables is sufficient for equal results, but a free variable need not affect the result. For example,
+
+$$`\mathrm{FV}(x-x)=\{x\},\qquad \mathrm{eval}(x-x,\sigma)=0\quad\text{for every state }\sigma.`
+
+The evaluator reads $`x` twice, but the values cancel. Free variables describe the syntax; actual dependence concerns whether changing a name's value can change the result. The further problem gives an exact test for that dependence.
+
+*Corollary 1.2 (State update).* For every $`e\in E`, $`\sigma\in\Sigma`, $`x\in V` and $`n\in\mathbb Z` with $`x\notin\mathrm{FV}(e)`,
+
+$$`\operatorname{eval}\left( {e,\sigma\left\lbrack {x\mapsto n} \right\rbrack} \right) = \operatorname{eval}\left( {e,\sigma} \right).`
+
+*Proof.* Let $`y\in\mathrm{FV}(e)`. Since $`x\notin\mathrm{FV}(e)`, $`y\neq x`, so $`\sigma[x\mapsto n](y)=\sigma(y)` by the definition of update. Thus $`\sigma[x\mapsto n]` and $`\sigma` agree on $`\mathrm{FV}(e)`. Apply Lemma 1.1. $`\square`
+
+For instance, take $`\sigma(x)=3`. Since $`y\notin\mathrm{FV}(x+4)`, Corollary 1.2 applied to the name $`y` gives $`\mathrm{eval}(x+4,\sigma[y\mapsto5])=\mathrm{eval}(x+4,\sigma)=7`. The hypothesis that the updated name is not free is needed: $`x\in\mathrm{FV}(x+4)`, and the update $`\sigma[x\mapsto8]` changes the value to $`12`.
+
 # Exercises
 %%%
 tag := "ch01-s7"
@@ -282,7 +282,7 @@ Call $`S \subseteq V` sufficient for $`e` if agreement on $`S` implies equal eva
 
 *1.4.* Extend the grammar with $`\operatorname{neg}(e)` for integer negation. Add one equation to Definition 1.3 and one rule to Definition 1.5. Prove the new case in each direction of Theorem 1.3. Write down exactly what your induction hypothesis supplies in each proof.
 
-*Further problem.* Now include binary subtraction, as in Definition 1.1. Say that a name is essential to an expression if two states differing only at that name can give different values. The example $`x-x` in §1.3 shows that a free name need not be essential. Give an exact decision procedure for the full language and justify both directions.
+*Further problem.* Now include binary subtraction, as in Definition 1.1. Say that a name is essential to an expression if two states differing only at that name can give different values. The example $`x-x` in §1.5 shows that a free name need not be essential. Give an exact decision procedure for the full language and justify both directions.
 
 ::::proofExercise
 In state $`\sigma`, let $`\sigma(x)=3`. Compute $`x+4` using the evaluation function, then draw the derivation that gives the same result.
@@ -318,7 +318,7 @@ tag := "ch01-s8"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Copy the addition rule from §1.4, the addition equation from §1.2 and Theorem 1.3 onto the board. Fix $`\sigma(x) = 3`. Ask one participant to compute $`x + 4` and another to justify the result by drawing the two axioms and the rule that uses them. Where does the number $`7` enter the derivation? Then ask whether $`8` could be justified, and read the tree from its root. Example 1.2 gives the board solution. The presenter covers the printed proof and rehearses the two constructions below.
+*Definitions · 10 minutes.* Copy the addition rule from §1.3, the addition equation from §1.2 and Theorem 1.3 onto the board. Fix $`\sigma(x) = 3`. Ask one participant to compute $`x + 4` and another to justify the result by drawing the two axioms and the rule that uses them. Where does the number $`7` enter the derivation? Then ask whether $`8` could be justified, and read the tree from its root. Example 1.2 gives the board solution. The presenter covers the printed proof and rehearses the two constructions below.
 
 *Joint proof · 30 minutes.* Divide the board into two columns. Use $`e = \operatorname{add}\left( {e_{1},e_{2}} \right)` in both. Write the given information at the top and the goal at the bottom. Leave room for participants to supply the intermediate steps.
 
@@ -366,7 +366,7 @@ Fix a name and two states that agree elsewhere, and let `d` be the second state'
 
 *The evaluator in Concrete Semantics.* In [_Concrete Semantics_, §§3.1.1–3.1.2, pp. 27–29](https://concrete-semantics.org/), Nipkow and Klein write N, V and Plus for the literal, variable and addition constructors. Their function aval first takes a tree, then a state. For example, aval (Plus (V x) (N 4)) s evaluates the tree from Example 1.1 in state s. It computes $`s(x)+4`. Section 1.2 defines the same style of evaluator for our four constructors. [Companion theory, AExp, definition of aval.](https://isabelle.in.tum.de/library/HOL/HOL-IMP/AExp.html)
 
-*Compositional interpretation.* In §§1.1–1.2 Reynolds interprets the constructors of predicate logic by operations on their meanings. For our arithmetic language, the meaning of an expression that may contain variables is a function from states to integers. Write $`\llbracket e\rrbracket(\sigma) = \operatorname{eval}\left( {e,\sigma} \right)`. The meaning of a literal is the constant function with value $`n`. A variable denotes the function that looks up its name. To interpret addition, take two such functions $`f,g:\Sigma\rightarrow{\mathbb{Z}}` and form their pointwise sum, the function sending $`\sigma` to $`f(\sigma) + g(\sigma)`. Then
+*Compositional interpretation.* In §§1.1–1.2 Reynolds interprets the constructors of predicate logic by operations on their meanings. The value of $`x+4` varies with the state. For any expression $`e`, its *denotation* is the function $`\llbracket e\rrbracket:\Sigma\to\mathbb Z` that sends each state to the value of $`e` in that state. Write $`\llbracket e\rrbracket(\sigma) = \operatorname{eval}\left( {e,\sigma} \right)`. The meaning of a literal is the constant function with value $`n`. A variable denotes the function that looks up its name. To interpret addition, take two such functions $`f,g:\Sigma\rightarrow{\mathbb{Z}}` and form their pointwise sum, the function sending $`\sigma` to $`f(\sigma) + g(\sigma)`. Then
 
 $$`\llbracket \operatorname{add}\left( {e_{1},e_{2}} \right)\rrbracket(\sigma) = \llbracket e_{1}\rrbracket(\sigma) + \llbracket e_{2}\rrbracket(\sigma).`
 
@@ -398,7 +398,7 @@ John C. Reynolds, [_Theories of Programming Languages_](https://www.cs.cmu.edu/~
 
 Benjamin C. Pierce, [_Types and Programming Languages_](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf) (MIT Press, 2002), chapter 3, §§3.2–3.3, pp. 26–31. Optional for §1.1. Derive the induction cases from Pierce’s grammar, then do the same for Definition 1.1.
 
-Xavier Leroy’s _Compiler Verification_ course, Lean 4 port by Wojciech Różowski. [Arithmetic expressions and free variables](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Imp.lean#L14-L64). Optional for §1.3. Compare the coincidence proof there with the agreement hypothesis of Lemma 1.1.
+Xavier Leroy’s _Compiler Verification_ course, Lean 4 port by Wojciech Różowski. [Arithmetic expressions and free variables](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Imp.lean#L14-L64). Optional for §1.5. Compare the coincidence proof there with the agreement hypothesis of Lemma 1.1.
 
 # Sources and Formalization
 %%%
