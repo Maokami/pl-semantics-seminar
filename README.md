@@ -33,7 +33,7 @@ Open **Reading for the Seminar** for the session agenda, outstanding questions
 and meeting briefs. Solutions and source notes have separate disclosures. Direct
 section links open the referenced material, and printing includes the chapter text.
 
-Use **Study together** in any chapter to read existing questions or start one.
+Use **Ask a question** to start a Q&A, or expand **Reader questions and discussion** to read and reply.
 Selecting a passage attaches the quote and section to a question or correction;
 the correction also records the manuscript revision. Comments may be in Korean
 or English. Saved passages are private to the current browser on each host.

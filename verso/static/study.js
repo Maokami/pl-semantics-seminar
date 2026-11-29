@@ -3,6 +3,7 @@
   if (!panel) return;
   const {session, thread, revision} = panel.dataset;
   const korean = document.documentElement.lang === 'ko';
+  const t = (en, ko) => korean ? ko : en;
   const edition = korean ? 'ko/' : '';
   const main = panel.closest('main');
   const url = new URL(location.href);
@@ -13,21 +14,6 @@
   const link = (text, href) => Object.assign(document.createElement('a'), {textContent: text, href});
   function sectionAt(node) {
     return headings.filter(h => h.contains(node) || (h.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)).pop() || headings[0];
-  }
-  const prep = main.querySelector('.chapter-appendix[data-kind="seminar"]');
-  const presenter = panel.querySelector('.presenter');
-  if (prep) {
-    const links = presenter.querySelector('p');
-    links.classList.add('seminar-links');
-    prep.append(links);
-    presenter.remove();
-  }
-  const exercises = main.querySelector('.chapter-appendix[data-kind="exercises"]');
-  if (exercises) {
-    const lab = panel.querySelector('.lean-lab');
-    if (lab) exercises.append(lab);
-    const tools = panel.querySelector('.meeting-tools');
-    if (!tools.children.length) tools.remove();
   }
   const comments = panel.querySelector('.comments');
   const api = 'https://api.github.com/repos/Maokami/pl-semantics-seminar/discussions';
@@ -50,16 +36,6 @@
   function questionTitle(q) {
     return q.title.startsWith('[' + tag + ']') ? q.title.slice(tag.length + 2).trim() || q.title : q.title;
   }
-  function whenVisible(element, run) {
-    if (!('IntersectionObserver' in window)) { run(); return; }
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) {
-        observer.disconnect();
-        run();
-      }
-    }, {rootMargin:'300px'});
-    observer.observe(element);
-  }
   const feed = panel.querySelector('.question-feed');
   const refresh = panel.querySelector('.refresh-questions');
   let listRequest = 0;
@@ -68,7 +44,7 @@
     refresh.hidden = false;
     refresh.disabled = true;
     feed.setAttribute('aria-busy', 'true');
-    if (!feed.textContent) feed.textContent = 'Loading recent questions…';
+    if (!feed.textContent) feed.textContent = t('Loading recent questions…', '질문을 불러오는 중…');
     try {
       const questions = [];
       for (let page = 1; questions.length < 6; page++) {
@@ -83,14 +59,14 @@
       for (const q of questions.slice(0, 6)) {
         const li = document.createElement('li');
         const status = document.createElement('small');
-        status.textContent = q.answer_chosen_at ? 'Answered' : q.comments === 1 ? '1 reply' : q.comments + ' replies';
+        status.textContent = q.answer_chosen_at ? t('Answered', '답변 완료') : korean ? '답글 ' + q.comments + '개' : q.comments === 1 ? '1 reply' : q.comments + ' replies';
         li.append(link(questionTitle(q), discussionURL(q.number)), ' ', status);
         list.append(li);
       }
       if (list.children.length) feed.replaceChildren(list);
-      else feed.textContent = 'No open or answered questions for this chapter yet.';
+      else feed.textContent = t('No open or answered questions for this chapter yet.', '아직 질문이 없습니다.');
     } catch {
-      if (request === listRequest) feed.textContent = 'Recent questions could not be loaded. Try Refresh or open All chapter questions.';
+      if (request === listRequest) feed.textContent = t('Recent questions could not be loaded. Try Refresh or open All chapter questions.', '질문을 불러올 수 없습니다. 새로고침하거나 GitHub에서 확인하세요.');
     } finally {
       if (request === listRequest) {
         refresh.disabled = false;
@@ -104,7 +80,7 @@
     if (!correctionFeed) return;
     const request = ++correctionRequest;
     correctionFeed.setAttribute('aria-busy', 'true');
-    if (!correctionFeed.textContent) correctionFeed.textContent = 'Loading correction status…';
+    if (!correctionFeed.textContent) correctionFeed.textContent = t('Loading correction status…', '정정 기록을 불러오는 중…');
     try {
       const items = [];
       for (let page = 1; items.length < 6; page++) {
@@ -112,36 +88,41 @@
         if (!response.ok) throw new Error();
         const issues = await response.json();
         if (request !== correctionRequest) return;
-        items.push(...issues.filter(item => !item.pull_request && belongsToChapter(item)));
+        items.push(...issues.filter(item => !item.pull_request && belongsToChapter(item)
+          && !panel.querySelector('[data-review-source="issues/' + item.number + '"]')));
         if (issues.length < 100) break;
       }
       const list = document.createElement('ul');
       for (const issue of items.slice(0, 6)) {
         const row = document.createElement('li');
         const status = document.createElement('small');
-        const reviewed = panel.querySelector('[data-review-source="issues/' + issue.number + '"]');
-        status.textContent = reviewed ? 'Review decision above · issue ' + issue.state : issue.state === 'open' ? 'Open · see review updates' : issue.state_reason === 'not_planned' ? 'Closed · see decision' : 'Closed';
+        status.textContent = issue.state === 'open' ? (korean ? '검토 중' : 'Open')
+          : issue.state_reason === 'not_planned' ? (korean ? '종료 · 결정 보기' : 'Closed · see decision') : (korean ? '종료' : 'Closed');
         row.append(link(questionTitle(issue), issue.html_url), ' ', status);
         list.append(row);
       }
       if (list.children.length) correctionFeed.replaceChildren(list);
-      else correctionFeed.textContent = 'No corrections recorded for this chapter yet.';
+      else correctionFeed.textContent = panel.querySelector('.published-reviews') ? ''
+        : korean ? '아직 정정 기록이 없습니다.' : 'No corrections yet.';
     } catch {
-      if (request === correctionRequest) correctionFeed.textContent = 'Correction status could not be loaded. Open All chapter corrections to check on GitHub.';
+      if (request === correctionRequest) correctionFeed.textContent = t('Correction status could not be loaded. Open All chapter corrections to check on GitHub.', '정정 기록을 불러올 수 없습니다. GitHub에서 확인하세요.');
     } finally {
       if (request === correctionRequest) correctionFeed.setAttribute('aria-busy', 'false');
     }
   }
-  if (correctionFeed) whenVisible(correctionFeed, loadCorrections);
+  const history = panel.querySelector('.feedback-progress');
+  history.addEventListener('toggle', () => {
+    if (history.open && !correctionRequest) loadCorrections();
+  });
   refresh.onclick = loadQuestions;
-  whenVisible(feed, loadQuestions);
+
   // Returning from GitHub can leave the same document alive, including in the back/forward cache.
   let away = false;
   function resume() {
-    if (!away || document.hidden || !listRequest) return;
+    if (!away || document.hidden) return;
     away = false;
-    loadQuestions();
-    if (correctionRequest) loadCorrections();
+    if (discussion.open && listRequest) loadQuestions();
+    if (history.open && correctionRequest) loadCorrections();
   }
   window.addEventListener('blur', () => { away = true; });
   window.addEventListener('focus', resume);
@@ -153,7 +134,7 @@
     const help = comments.querySelector('.discussion-help');
     let number = thread, category = 'General', categoryId = 'DIC_kwDOV5jDy84DMBZ9';
     if (requested !== null) {
-      const back = link('Back to chapter discussion', discussionURL());
+      const back = link(t('Back to chapter discussion', '장 토론으로'), discussionURL());
       try {
         if (!/^[1-9]\d{0,9}$/.test(requested)) throw new Error();
         const response = await fetch(api + '/' + requested + '?_=' + Date.now(), {cache:'no-store'});
@@ -168,10 +149,10 @@
         body.className = 'question-body';
         studyMath.render(body, q.body || '', true);
         help.before(body);
-        help.replaceChildren(back, ' · ', link('View question on GitHub ↗', q.html_url),
-          ' · Sign in with GitHub to reply here.');
+        help.replaceChildren(back, ' · ', link(t('View question on GitHub ↗', 'GitHub에서 질문 보기'), q.html_url),
+          t(' · Sign in with GitHub to reply here.', ' · GitHub 계정으로 로그인하면 답글을 쓸 수 있습니다.'));
       } catch {
-        help.replaceChildren('This question could not be loaded for this chapter. ', back);
+        help.replaceChildren(t('This question could not be loaded for this chapter. ', '이 장의 질문을 불러올 수 없습니다. '), back);
         return;
       }
     }
@@ -181,10 +162,22 @@
       category, categoryId, mapping:number ? 'number' : 'specific',
       term:number || tag + ' · ' + (panel.dataset.englishTitle || title(headings[0])), strict:'1', reactionsEnabled:'0',
       inputPosition:'top',theme:'light',lang:korean ? 'ko' : 'en'});
-    s.onerror = () => help.append(' The embedded comments could not load. Use the GitHub link above.');
+    s.onerror = () => help.append(t(' The embedded comments could not load. Use the GitHub link above.', ' 댓글창을 불러올 수 없습니다. 위의 GitHub 링크를 이용하세요.'));
     comments.querySelector('.giscus').append(s);
   }
-  whenVisible(comments, loadComments);
+  const discussion = panel.querySelector('.discussion-panel');
+  if (requested !== null) discussion.open = true;
+  let commentsStarted = false;
+  function showDiscussion() {
+    if (!discussion.open) return;
+    if (!listRequest) loadQuestions();
+    if (!commentsStarted) {
+      commentsStarted = true;
+      loadComments();
+    }
+  }
+  discussion.addEventListener('toggle', showDiscussion);
+  showDiscussion();
 
   const key = 'pl-study-notes:' + edition + session;
   const saved = panel.querySelector('.saved div');
@@ -198,11 +191,11 @@
     saved.replaceChildren();
     const details = saved.closest('details');
     details.hidden = !notes.length;
-    details.querySelector('summary').textContent = 'Saved on this device (' + notes.length + ')';
+    details.querySelector('summary').textContent = t('Saved on this device (', '이 기기에 저장한 문단 (') + notes.length + ')';
     if (!notes.length) saved.textContent = 'Select a passage to save it on this device.';
     for (const [i, note] of notes.entries()) {
       const row = document.createElement('p');
-      const remove = Object.assign(document.createElement('button'), {textContent: 'Remove', type: 'button'});
+      const remove = Object.assign(document.createElement('button'), {textContent: t('Remove', '삭제'), type: 'button'});
       remove.onclick = () => persist(notes.filter((_, j) => j !== i));
       const u = new URL(url); u.hash = note.passage || note.id;
       row.append(link(note.quote, u.href), ' ', remove); saved.append(row);
@@ -250,6 +243,7 @@
     if (!await write(text)) return;
     hide();
     if (requested !== null) { location.assign(discussionURL()); return; }
+    discussion.open = true;
     comments.focus({preventScroll:true});
     comments.scrollIntoView({block:'center'});
     announce('Quote and link copied. Paste them into your chapter comment.');

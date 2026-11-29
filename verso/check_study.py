@@ -46,13 +46,13 @@ for i in range(1, 39):
     for section_name in ("Exercises", "Reading for the Seminar", "Solutions and Further Reading", "Sources and Formalization"):
         assert section_name in page, (i, section_name)
     assert page.count('id="study-together"') == 1
-    assert page.index('id="study-together"') < page.rindex('<nav class="prev-next-buttons">')
+    assert page.index('id="study-together"') > page.rindex('<nav class="prev-next-buttons">')
     for action in ("question", "correction"):
         assert page.count(f'data-compose="{action}"') == 1
     revision = chapter.panels[0]["data-revision"]
     assert any(link.endswith(f"/blob/{revision}/verso/PLBook/Ch{i:02}.lean") for link in chapter.links)
     assert page.count('class="correction-feed"') == 1
-    assert 'Maintainer review queue' in page and 'Chapter review decisions' in page
+    assert 'Chapter review decisions' in page and '<details class="feedback-progress">' in page
     assert 'docs/feedback-maintenance.ko.md' in page
     assert page.count('id="board-exercise"') == 1, i
     assert '<strong>In this session.</strong>' not in page and 'Board case.</' not in page, i
@@ -61,6 +61,11 @@ for i in range(1, 39):
     assert exercise < page.index('class="reading-detail"', exercise) < page.index('</section>', exercise), i
     assert (f'Exercises/Session{i:02}.lean' in page) == (i <= 3)
     assert ('class="lean-lab"' in page) == (i <= 3)
+    assert [page.index(f'data-kind="{kind}"') for kind in ('exercises', 'solutions', 'seminar', 'sources')] == sorted(
+        page.index(f'data-kind="{kind}"') for kind in ('exercises', 'solutions', 'seminar', 'sources')), i
+    assert page.index('<nav class="edition-switch"') > page.index(f'<h1 id="ch{i:02}"'), i
+    if i <= 3:
+        assert exercise < page.index('class="lean-lab"') < page.index('data-kind="solutions"'), i
     thread = chapter.panels[0]["data-thread"]
     if thread:
         assert any(link.endswith("/discussions/" + thread) for link in chapter.links)

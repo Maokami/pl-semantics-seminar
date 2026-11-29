@@ -11,7 +11,7 @@ SOURCE = re.compile(re.escape(REPO) + r'/(issues|discussions)/([1-9][0-9]*)(?:#d
 LABELS = {'change': 'Published correction', 'no-change': 'Reviewed · no change', 'needs-discussion': 'Further discussion'}
 
 
-def chapter_reviews(page, number):
+def chapter_reviews(page, number, ko=False):
     rows = []
     for path in sorted(DIRECTORY.glob('*.json')):
         record = json.loads(path.read_text())
@@ -35,10 +35,15 @@ def chapter_reviews(page, number):
             if f'id="{old}"' not in page:
                 raise ValueError(f'Passage alias requires an addressable paragraph: {anchor}')
         label = LABELS[record['disposition']]
+        if ko:
+            label = {'change': '반영된 정정', 'no-change': '검토 완료 · 원고 유지', 'needs-discussion': '추가 논의'}[record['disposition']]
+        target_url = record['target']
+        if ko and not target_url.startswith('ko/'):
+            target_url = 'ko/' + target_url
         if record['target'].startswith('ko/'):
             label += ' · 한국어판'
         rows.append(f'<li data-review-source="{source[1]}/{source[2]}">{label} · '
-                    f'<a href="{html.escape(record["source_url"], quote=True)}">Feedback #{source[2]}</a> · '
-                    f'<a href="{record["target"]}">View passage</a></li>')
+                    f'<a href="{html.escape(record["source_url"], quote=True)}">{"의견" if ko else "Feedback"} #{source[2]}</a> · '
+                    f'<a href="{target_url}">{"문단 보기" if ko else "View passage"}</a></li>')
     listing = '<ul class="published-reviews">' + ''.join(rows) + '</ul>' if rows else ''
     return page, listing

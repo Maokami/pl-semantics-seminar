@@ -18,6 +18,13 @@ window.addEventListener('load', async () => {
           'Historical feedback link did not resolve to the derivation');
     check(document.querySelector('[data-review-source="issues/13"] a:last-child').hash === '#' + expected,
           'Published decision lost its passage');
+    const language = document.querySelector('main .edition-switch');
+    check(language.previousElementSibling.matches('h1[id]') && !document.querySelector('header .edition-link'), 'Language switch placement');
+    check(language.querySelector('[aria-current]').lang === document.documentElement.lang
+      && language.querySelector('a').hash === '#' + expected, 'Language switch lost the edition or passage');
+    const discussion = document.querySelector('.discussion-panel');
+    check(!discussion.open && !document.querySelector('.feedback-progress').open, 'Chapter footer should start compact');
+    check(!document.querySelector('.giscus script'), 'Comments requested before opening discussion');
     const proof = document.getElementById('ch01-s3').parentElement.querySelector('.reading-detail');
     const extra = document.getElementById('ch01-s4').parentElement.querySelector('.reading-detail');
     check(proof && !proof.open && extra && !extra.open, 'Optional arguments should start folded');
@@ -70,7 +77,7 @@ window.addEventListener('load', async () => {
     pick(equation);
     await menu.children[3].onclick();
     check(clipboard.startsWith('> ') && clipboard.includes(publicPath + '#' + expected)
-      && document.activeElement.id === 'chapter-discussion', 'Discussion quote did not carry its passage');
+      && discussion.open && document.activeElement.id === 'chapter-discussion', 'Discussion quote did not carry its passage');
     for (const action of [1, 2]) {
       pick(equation);
       menu.children[action].click();

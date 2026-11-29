@@ -2,34 +2,28 @@
   const panel = document.querySelector('.study');
   if (!panel) return;
   const edition = document.documentElement.lang === 'ko' ? 'ko/' : '';
+  const t = (en, ko) => edition ? ko : en;
   const {session, revision} = panel.dataset;
   const sections = [...panel.closest('main').querySelectorAll('h1[id], h2[id], h3[id]')].filter(h => !panel.contains(h));
   const root = 'https://github.com/Maokami/pl-semantics-seminar';
   const nameOf = h => h.textContent.replace(/🔗/g, '').trim();
-  const entry = document.createElement('a');
-  const studyURL = new URL(location.href);
-  studyURL.hash = 'study-together';
-  entry.className = 'study-inline';
-  entry.href = studyURL.href;
-  entry.textContent = 'Study together ↓';
-  sections[0].after(entry);
   const dialog = document.createElement('dialog');
-  dialog.className = 'reader-composer'; dialog.lang = 'en';
+  dialog.className = 'reader-composer'; dialog.lang = document.documentElement.lang;
   dialog.setAttribute('aria-labelledby', 'composer-title');
   dialog.innerHTML = `<form>
-    <div class="composer-heading"><div><small></small><h2 id="composer-title"></h2></div><button type="button" class="dismiss" aria-label="Close editor">×</button></div>
-    <label>Section<select name="section"></select></label>
+    <div class="composer-heading"><div><small></small><h2 id="composer-title"></h2></div><button type="button" class="dismiss" aria-label="${t('Close editor', '작성 창 닫기')}">×</button></div>
+    <label>${t('Section', '절')}<select name="section"></select></label>
     <blockquote hidden></blockquote>
     <label><span class="prompt"></span><textarea name="message" rows="5" required></textarea></label>
-    <details class="math-help"><summary>Insert a formula</summary>
-      <div class="quote-choices"><span>From this passage</span><div></div></div>
-      <span>Common notation</span><div class="math-examples"></div>
-      <p>Choose a formula and edit its letters, or type LaTeX between <code>$</code> signs. Use <code>$$</code> on separate lines for display math.</p>
+    <details class="math-help"><summary>${t('Insert a formula', '수식 넣기')}</summary>
+      <div class="quote-choices"><span>${t('From this passage', '이 문단의 수식')}</span><div></div></div>
+      <span>${t('Common notation', '자주 쓰는 표기')}</span><div class="math-examples"></div>
+      <p>${t('Choose a formula and edit its letters, or type LaTeX between <code>$</code> signs. Use <code>$$</code> on separate lines for display math.', '수식을 골라 수정하거나 <code>$</code> 사이에 LaTeX를 입력하세요. 여러 줄 수식은 앞뒤 줄에 <code>$$</code>를 씁니다.')}</p>
     </details>
-    <div class="math-preview" hidden><small>Math preview</small><div></div></div>
-    <p class="handoff">Write in English or Korean. Sign in to GitHub to review and post publicly.</p>
-    <p class="long-draft" hidden>Copy this longer draft, then paste it into the GitHub form. <button type="button" class="copy">Copy draft</button></p>
-    <footer><button type="button" class="cancel">Close</button><button type="submit" class="primary">Review on GitHub ↗</button></footer>
+    <div class="math-preview" hidden><small>${t('Math preview', '수식 미리보기')}</small><div></div></div>
+    <p class="handoff">${t('Write in English or Korean. Sign in to GitHub to review and post publicly.', 'GitHub에서 내용을 확인한 뒤 공개 글로 게시합니다.')}</p>
+    <p class="long-draft" hidden>${t('Copy this longer draft, then paste it into the GitHub form.', '긴 글은 복사해서 GitHub 입력란에 붙여 넣으세요.')} <button type="button" class="copy">${t('Copy draft', '초안 복사')}</button></p>
+    <footer><button type="button" class="cancel">${t('Close', '닫기')}</button><button type="submit" class="primary">${t('Review on GitHub ↗', 'GitHub에서 확인')}</button></footer>
   </form>`;
   document.body.append(dialog);
   const form = dialog.querySelector('form');
@@ -93,11 +87,11 @@
     showQuote();
     quoteBox.scrollTop = 0;
     const question = mode === 'question';
-    dialog.querySelector('.primary').textContent = question ? 'Continue to GitHub Q&A ↗' : 'Continue to GitHub Issue ↗';
+    dialog.querySelector('.primary').textContent = question ? t('Continue to GitHub Q&A ↗', 'GitHub Q&A에서 확인') : t('Continue to GitHub Issue ↗', 'GitHub 이슈에서 확인');
     dialog.querySelector('small').textContent = nameOf(sections[0]);
-    dialog.querySelector('h2').textContent = question ? 'Ask a question' : 'Suggest a correction';
-    dialog.querySelector('.prompt').textContent = question ? 'What would you like to ask?' : 'What would you change?';
-    message.placeholder = question ? 'Which step is unclear?' : 'Describe the change and why it would help.';
+    dialog.querySelector('h2').textContent = question ? t('Ask a question', '질문하기') : t('Suggest a correction', '정정 제안');
+    dialog.querySelector('.prompt').textContent = question ? t('What would you like to ask?', '무엇이 궁금한가요?') : t('What would you change?', '어디를 고치면 좋을까요?');
+    message.placeholder = question ? t('Which step is unclear?', '어느 단계에서 막혔나요?') : t('Describe the change and why it would help.', '바꾸려는 내용과 이유를 적어 주세요.');
     dialog.showModal(); message.focus();
     update();
   }
@@ -118,7 +112,7 @@
     const {target, body} = payload();
     const needsCopy = target.href.length >= 7000;
     dialog.querySelector('.long-draft').hidden = !needsCopy;
-    dialog.querySelector('.copy').textContent = copiedBody === body ? 'Copied' : 'Copy draft';
+    dialog.querySelector('.copy').textContent = copiedBody === body ? t('Copied', '복사됨') : t('Copy draft', '초안 복사');
     dialog.querySelector('.primary').disabled = !message.value.trim() || (needsCopy && copiedBody !== body);
     storeDraft();
   }
@@ -127,7 +121,7 @@
   dialog.querySelector('.copy').onclick = async () => {
     const {body} = payload();
     try { await navigator.clipboard.writeText(body); }
-    catch { if (window.prompt('Copy the full draft, then choose OK.', body) === null) return; }
+    catch { if (window.prompt(t('Copy the full draft, then choose OK.', '초안을 복사한 뒤 확인을 누르세요.'), body) === null) return; }
     copiedBody = body;
     update();
   };

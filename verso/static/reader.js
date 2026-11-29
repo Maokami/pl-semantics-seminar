@@ -14,12 +14,6 @@ if (location.protocol === 'file:') {
 // Keep the original sections, IDs and permalink links available to the table of contents.
 (() => {
   if (!document.querySelector('main .study')) return;
-  const kinds = new Map([
-    ['연습문제', 'exercises'], ['세미나 읽기', 'seminar'],
-    ['해답과 더 읽을거리', 'solutions'], ['출처와 형식화', 'sources'],
-    ['Exercises', 'exercises'], ['Reading for the Seminar', 'seminar'],
-    ['Solutions and Further Reading', 'solutions'], ['Sources and Formalization', 'sources'],
-  ]);
   const alternate = document.querySelector('a.edition-link');
   function updateAlternate() {
     if (!alternate || alternate.pathname.endsWith('/ko/index.html')) return;
@@ -31,26 +25,11 @@ if (location.protocol === 'file:') {
   }
   updateAlternate();
   window.addEventListener('hashchange', updateAlternate);
-  const disclosures = [...document.querySelectorAll('main .reading-detail')];
-  for (const heading of document.querySelectorAll('main section > h2[id]')) {
-    const name = heading.textContent.replace(/🔗/g, '').trim().replace(/^\d+(?:\.\d+)*\.?\s+/, '');
-    if (!kinds.has(name)) continue;
-    const section = heading.parentElement;
-    const details = document.createElement('details');
-    const summary = document.createElement('summary');
-    details.className = 'chapter-appendix';
-    details.dataset.kind = kinds.get(name);
-    const content = [...section.childNodes];
-    summary.append(heading);
-    details.append(summary, ...content.filter(node => node !== heading));
-    if (details.dataset.kind === 'seminar') {
-      for (const label of details.querySelectorAll(':scope > p > strong:first-child')) {
-        if (/·\s*\d+\s*minutes?\./i.test(label.textContent)) label.classList.add('agenda-label');
-        else if (/^Facilitator[’']s hint/i.test(label.textContent)) label.parentElement.classList.add('facilitator-hint');
-      }
-    }
-    section.append(details);
-    disclosures.push(details);
+  const disclosures = [...document.querySelectorAll('.chapter-appendix, main .reading-detail')];
+  const seminar = document.querySelector('[data-kind="seminar"]');
+  for (const label of seminar?.querySelectorAll(':scope > p > strong:first-child') || []) {
+    if (/·\s*\d+\s*(?:minutes?|분)\./i.test(label.textContent)) label.classList.add('agenda-label');
+    else if (/^(?:Facilitator[’']s hint|진행자 힌트)/i.test(label.textContent)) label.parentElement.classList.add('facilitator-hint');
   }
   function reveal(hash) {
     let id;

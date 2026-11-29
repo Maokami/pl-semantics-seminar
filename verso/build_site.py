@@ -5,8 +5,9 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
-from editions import update_pages
+from editions import titles, update_pages
 from korean_site import publish
+from study import finish_chapters
 from lean_sources import write_lean_sources
 
 ROOT = Path(__file__).resolve().parent
@@ -29,6 +30,7 @@ def build():
                                        '<script src="static/marked.min.js">', text))
         update_pages(stage)
         publish(stage, out)
+        finish_chapters(stage, titles())
         write_lean_sources(stage)
         destination = site / "html-multi"
         if destination.exists():
