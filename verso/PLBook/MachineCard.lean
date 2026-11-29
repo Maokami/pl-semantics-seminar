@@ -84,7 +84,7 @@ $$`\frac{C(\mathit{pc})=\mathsf{beq}(d_1,d_0)}{C\vdash\langle\mathit{pc},n_2::n_
 
 Only $`\mathsf{setvar}` changes the state. Only the three branch instructions move the program counter by something other than one. A configuration has no transition when $`C(\mathit{pc})` is undefined, when $`C(\mathit{pc})=\mathsf{halt}`, or when the stack holds fewer integers than the instruction pops.
 
-For example, take $`C=[\mathsf{push}(1),\mathsf{load}(x),\mathsf{plus},\mathsf{setvar}(y)]` and a state with $`\sigma(x)=4`. From $`\langle0,[\,],\sigma\rangle` the machine moves to $`\langle1,[1],\sigma\rangle`, $`\langle2,[4,1],\sigma\rangle`, $`\langle3,[5],\sigma\rangle` and $`\langle4,[\,],\sigma[y\mapsto5]\rangle`. Since $`C(4)` is undefined, the last configuration has no transition.
+For example, take $`C=[\mathsf{push}(1),\mathsf{load}(x),\mathsf{plus},\mathsf{setvar}(y)]` and a state with $`\sigma(x)=4`. From $`\langle0,[\,],\sigma\rangle` the machine moves to $`\langle1,[1],\sigma\rangle`, $`\langle2,[4,1],\sigma\rangle`, $`\langle3,[5],\sigma\rangle` and $`\langle4,[\,],\sigma[y\mapsto5]\rangle`. At position $`4` the block has finished and the stack is empty. If these four instructions are the entire code, $`C(4)` is undefined and the machine goes wrong. Appending $`\mathsf{halt}` at position $`4` makes the very same path a terminating run under [B.9](machine-card/index.html#machine-b9).
 
 # B.5 Finite paths · Session 14
 %%%

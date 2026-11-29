@@ -4,6 +4,7 @@ import json
 import re
 import subprocess
 
+from editions import PARTS
 from translation import ROOT, chapter_paths, state, terms, verify
 
 BLOCK = re.compile(r'<(?P<tag>p|pre)\b(?P<attrs>[^>]*)>(?P<body>.*?)</(?P=tag)>', re.S)
@@ -120,12 +121,12 @@ def publish(site, work):
     out = site / 'ko'
     out.mkdir(exist_ok=True)
     (out / 'terms.json').write_text(json.dumps(list(terms().values()), indent=2, ensure_ascii=False) + '\n')
-    index_page = ('<!doctype html><html lang="ko"><meta charset="utf-8">'
-        '<meta name="viewport" content="width=device-width, initial-scale=1"><title>한국어판 목차</title>'
-        '<link rel="stylesheet" href="../static/reader.css"><main class="edition-index"><h1>한국어판 목차</h1>'
-        '<p>영어 정본과 대조한 장부터 공개합니다. 대기 중인 장은 영어 원문으로 연결됩니다.</p>'
-        '<p><a href="../glossary/index.html">영한 용어집</a> · '
-        '<a href="terms.json">용어 데이터와 출처 (JSON)</a></p><ol>' + ''.join(index) + '</ol></main></html>')
+    lists = []
+    for part, (first, last, name, _) in enumerate(PARTS, 1):
+        rows = ''.join(index[first - 1:last])
+        lists.append(f'<h3>{part}부 · {escape(name)}</h3><ol start="{first}">{rows}</ol>')
+    template = (ROOT / 'PLBook/Translations/home.html').read_text()
+    index_page = template.replace('<!-- chapter lists -->', '\n'.join(lists))
     (out / 'index.html').write_text(edition_link(index_page, '../index.html', 'English', 'en'))
     home = site / 'index.html'
-    home.write_text(edition_link(home.read_text(), 'ko/index.html', '한국어판 목차', 'ko'))
+    home.write_text(edition_link(home.read_text(), 'ko/index.html', '한국어', 'ko'))

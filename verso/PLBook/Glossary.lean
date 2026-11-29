@@ -9,7 +9,11 @@ file := "glossary"
 number := false
 %%%
 
-The Korean column gives the term to use when discussing the English text. The last column links to the definition and identifies the session that introduces it.
+Look up a term in the part where you encountered it. Each row gives the English term, its Korean equivalent, its meaning in this book and a link to its first use.
+
+* [Part 1 · IMP](glossary/index.html#glossary-part-1) includes program execution, proofs about commands and compilation.
+* [Part 2 · Functions and Types](glossary/index.html#glossary-part-2) includes evaluation of lambda terms, type inference and references.
+* [Part 3 · Logical Relations and PCF](glossary/index.html#glossary-part-3) includes representation independence and computational adequacy.
 
 *Reading the chapter notes.* Each chapter ends with *Sources and Formalization*. Look up a result by its number. The source describes where the statement comes from. The proof note describes what has been verified. Select a Lean declaration in the note to read its proof, or browse the book’s [Lean source index](lean/index.html).
 
@@ -939,7 +943,7 @@ number := false
 *
   * inversion of typing
   * 타입 판단의 역전
-  * Reading the type and the premise typings off the unique typing rule for a term's form.
+  * Recovering the premises that could have produced a typing judgment. For example, a typing derivation for an if-expression in Session 24 requires a Boolean guard and two branches of the result type.
   * Session 24 · [§24.2](chapter-24/index.html#ch24-s2)
 *
   * numeric value
@@ -969,7 +973,7 @@ number := false
 *
   * type safety
   * 타입 안전성
-  * A well-typed term never reaches a stuck term.
+  * At every stage of a run from a closed, well-typed program, the term is a value or can take a step. With references the run starts with an empty store and each step uses the current store. See [C.8](lambda-card/index.html#lambda-c8).
   * Session 24 · [§24.4](chapter-24/index.html#ch24-s4)
 *
   * typing judgment

@@ -57,7 +57,7 @@ def reader_buttons(page, current, order, names):
                   lambda _: '<nav class="prev-next-buttons">' + ''.join(buttons) + '</nav>',
                   page, flags=re.S)
 
-def course_nav(groups, names, current, sidebar):
+def course_nav(groups, names, current, sidebar, reference=None):
     blocks = []
     for first, _, _, label, chapters in groups:
         rows = []
@@ -68,10 +68,20 @@ def course_nav(groups, names, current, sidebar):
                         f' · {html.escape(names[n])}</a></li>')
         listing = '<ul>' + ''.join(rows) + '</ul>'
         if sidebar:
-            opened = ' open' if current in chapters or (current is None and first == 1) else ''
+            opened = ' open' if current in chapters or (current is None and reference is None and first == 1) else ''
             blocks.append(f'<details{opened}><summary>{label}</summary>{listing}</details>')
         else:
             blocks.append(f'<section><h3>{label}</h3>{listing}</section>')
+    links = []
+    for slug, label in REFERENCES:
+        active = ' aria-current="page"' if slug == reference else ''
+        links.append(f'<li><a{active} href="{slug}/index.html">{label}</a></li>')
+    listing = '<ul>' + ''.join(links) + '</ul>'
+    if sidebar:
+        opened = ' open' if reference else ''
+        blocks.append(f'<details{opened}><summary>Reference materials</summary>{listing}</details>')
+    else:
+        blocks.append(f'<section><h3>Reference materials</h3>{listing}</section>')
     return '<div class="course-toc">' + ''.join(blocks) + '</div>'
 
 
@@ -89,11 +99,10 @@ def update_pages(site):
         if ch or any(tag == slug for slug, _ in REFERENCES):
             # Verso links to the part tag but leaves its own page heading untagged.
             s = re.sub(r'(<section>\s*)<h1>', rf'\1<h1 id="{tag}">', s, count=1)
-        more = ''.join(f'<a class="guide-link" href="{slug}/index.html">{label}</a>'
-                       for slug, label in REFERENCES)
+        reference = tag if tag in dict(REFERENCES) else None
         # Verso uses a heading div for some releases, so anchor on this book's first table.
         pattern = r'(<div class="split-toc book">(?:(?!<table>).)*?)<table>.*?</table>'
-        s, k = re.subn(pattern, lambda m: m[1]+more+course_nav(groups,names,ch,True),s,count=1,flags=re.S)
+        s, k = re.subn(pattern, lambda m: m[1]+course_nav(groups,names,ch,True,reference),s,count=1,flags=re.S)
         if k != 1: raise ValueError(f'Book navigation missing in {p}')
         if p == site/'index.html':
             s, k = re.subn(r'<ol class="section-toc">.*?</ol>',lambda m: course_nav(groups,names,ch,False),s,count=1,flags=re.S)
