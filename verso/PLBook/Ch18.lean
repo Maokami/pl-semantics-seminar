@@ -15,7 +15,7 @@ A compiler sees `z := x + 3` after a conditional whose two branches both set $`x
 tag := "ch18-s1"
 %%%
 
-A *program transformation* maps each program to another program. Take the abstract state $`A=\{x\mapsto4\}`. Every state $`\sigma\in\gamma(A)` has $`\sigma(x)=4`. In such a state `x + 3` and `7` have the same value, and so do `y + x` and `y + 4`. Replacing the read of $`x` by the literal 4 is *constant propagation*. Computing $`4+3` at compile time is *constant folding*. The read of $`y` stays, because $`A` has no entry for $`y`. A missing entry means that the value is unknown, not that it is zero. Rewriting `y + x` to `4` would change its value at every state in $`\gamma(A)` with $`\sigma(y)\neq0`.
+Replacing a read of a variable by a constant known at that point is *constant propagation*. Here it is a *program transformation*: it takes program text as input and produces new program text. Take the abstract state $`A=\{x\mapsto4\}`. Every state $`\sigma\in\gamma(A)` has $`\sigma(x)=4`. In such a state `x + 3` and `7` have the same value, and so do `y + x` and `y + 4`. Replacing the read of $`x` by the literal 4 is *constant propagation*. Computing $`4+3` at compile time is *constant folding*. The read of $`y` stays, because $`A` has no entry for $`y`. A missing entry means that the value is unknown, not that it is zero. Rewriting `y + x` to `4` would change its value at every state in $`\gamma(A)` with $`\sigma(y)\neq0`.
 
 Folding is done by functions that build an expression and simplify it at the same time. For example, $`3\mathbin{\hat+}4` is the literal 7, while $`y\mathbin{\hat+}4` is the sum $`y+4`.
 

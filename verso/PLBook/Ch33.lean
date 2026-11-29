@@ -36,7 +36,7 @@ So $`3\approx(3,3)` and also $`3\approx(3,0)`: the relation ignores the second c
 
 A client that only increments and reads can be described without terms.
 
-*Definition 33.1 (Client trees).* A *client tree* $`k` is built by the grammar
+*Definition 33.1 (Client trees).* First restrict attention to clients that can only return the current count, tick the counter and continue, or choose what to do next by testing whether the count is zero. A *client tree* $`k` records one such choice at each node:
 
 $$`k ::= \mathsf{done}\mid\mathsf{adv}\ k\mid\mathsf{test}\ k\ k`
 

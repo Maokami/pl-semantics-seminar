@@ -29,7 +29,7 @@ Take $`A_1=\{x\mapsto3,\ y\mapsto5\}` and $`A_2=\{x\mapsto3\}`. Every entry of $
 
 $$`a\sqsubseteq a'\quad\text{means}\quad a'=\top\ \text{or}\ a=a'.`
 
-For abstract states define $`A\sqsubseteq A'` when $`A(x)\sqsubseteq A'(x)` for every name $`x`. Equivalently, every entry of $`A'` is an entry of $`A`. The *join* of abstract values is $`a\sqcup a'=a` if $`a=a'`, and $`a\sqcup a'=\top` otherwise. The join of abstract states is taken name by name, $`(A\sqcup A')(x)=A(x)\sqcup A'(x)`. Its entries are the entries common to $`A` and $`A'`.
+For abstract states define $`A\sqsubseteq A'` when $`A(x)\sqsubseteq A'(x)` for every name $`x`. Equivalently, every entry of $`A'` is an entry of $`A`. To combine information from two branches, keep their integer if both know the same one. Otherwise record “unknown”. This operation, the *join* of abstract values, gives $`a\sqcup a'=a` if $`a=a'`, and $`a\sqcup a'=\top` otherwise. The join of abstract states is taken name by name, $`(A\sqcup A')(x)=A(x)\sqcup A'(x)`. Its entries are the entries common to $`A` and $`A'`.
 
 Read $`A\sqsubseteq A'` as “$`A` is at least as precise as $`A'`”. The smaller side records more entries and describes fewer states. In the example above $`A_1\sqsubseteq A_2`. The greatest abstract state is $`\{\}`. It records nothing and describes every state. This order has the shape of the information order of [Session 8, Definition 8.7](chapter-08/index.html#ch08-s4) turned upside down: there $`\bot` is least and the smaller outcome carries less information, while here $`\top` is greatest and the smaller abstract state carries more.
 

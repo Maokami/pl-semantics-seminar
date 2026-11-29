@@ -19,7 +19,7 @@ In an application $`t_1\,t_2` we call $`t_1` the *operator* and $`t_2` the *oper
 
 $$`\mathsf{id}\,(\mathsf{id}\,(\lambda z.\mathsf{id}\,z))`
 
-contains three redexes: the whole term, its operand $`\mathsf{id}\,(\lambda z.\mathsf{id}\,z)`, and the term $`\mathsf{id}\,z` inside the abstraction. Contracting a redex $`(\lambda x.t_{12})\,t_2` replaces it by $`[x\mapsto t_2]t_{12}`. Contracting the whole term gives $`[x\mapsto\mathsf{id}\,(\lambda z.\mathsf{id}\,z)]x=\mathsf{id}\,(\lambda z.\mathsf{id}\,z)`. Contracting the operand gives the same term. Contracting $`\mathsf{id}\,z` gives $`\mathsf{id}\,(\mathsf{id}\,(\lambda z.z))`. An *evaluation strategy* is a set of one-step rules that decides which redex is contracted next.
+contains three places where a function abstraction is applied to an argument. Each such application is a beta *redex*, an expression on which the substitution rule can act if the evaluation strategy permits it. Here they are the whole term, its operand $`\mathsf{id}\,(\lambda z.\mathsf{id}\,z)`, and the term $`\mathsf{id}\,z` inside the abstraction. Contracting a redex $`(\lambda x.t_{12})\,t_2` replaces it by $`[x\mapsto t_2]t_{12}`. Contracting the whole term gives $`[x\mapsto\mathsf{id}\,(\lambda z.\mathsf{id}\,z)]x=\mathsf{id}\,(\lambda z.\mathsf{id}\,z)`. Contracting the operand gives the same term. Contracting $`\mathsf{id}\,z` gives $`\mathsf{id}\,(\mathsf{id}\,(\lambda z.z))`. An *evaluation strategy* is a set of one-step rules that decides which redex is contracted next.
 
 This session compares two strategies. Both evaluate the operator first, and neither steps inside an abstraction.
 

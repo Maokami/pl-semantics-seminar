@@ -82,14 +82,14 @@ $$`\begin{aligned}
 
 In $`\sigma[x\mapsto8]` only the lookup at $`\operatorname{var}(x)` changes, and the result is $`8+4=12`.
 
-Keeping the expression fixed and allowing the state to vary gives its *denotation*, the function $`\llbracket e\rrbracket:\Sigma\to\mathbb Z` with $`\llbracket e\rrbracket(\sigma)=\mathrm{eval}(e,\sigma)`. Thus $`x+4` denotes the function sending each state to $`\sigma(x)+4`. The addition equation defines the meaning of a sum by adding its two operand functions pointwise, that is, at the same input state. This is a *compositional* definition because the constructor acts on the meanings of its children. Giving an expression its meaning in this way is a simple instance of *denotational semantics*. [Session 8](chapter-08/index.html#ch08-s1) takes the same approach to commands, whose execution may change the state or continue forever.
+The expression $`x+4` is the same in both calculations. When $`x` holds $`3`, the result is $`7`. When it holds $`8`, the result is $`12`. Each state thus gives one integer for this expression. The function that takes a state to that integer is the *denotation* of the expression. For any expression $`e`, we write this function as $`\llbracket e\rrbracket:\Sigma\to\mathbb Z`, with $`\llbracket e\rrbracket(\sigma)=\mathrm{eval}(e,\sigma)`.
 
 # Free variables and the coincidence lemma
 %%%
 tag := "ch01-s3"
 %%%
 
-Example 1.1 read the state only at $`x`. Free variables record which names occur freely in the syntax; the evaluator looks up these names.
+To evaluate $`x+4` we looked up $`x` in the state. Which names do we look up for $`x+(y-x)`? We look up $`x` twice and $`y` once. Nothing inside either expression gives these names a local value. Each occurrence gets its value from the surrounding state. We call these occurrences *free*, and the names at those occurrences the *free variables* of the expression. The second expression has the set of free variables $`\{x,y\}`.
 
 *Definition 1.4 (Free variables).* The function $`\operatorname{FV}:E\rightarrow\mathcal{P}(V)` assigns a set of variable names to each expression. Here $`\mathcal{P}(V)` is the set of all subsets of $`V`, $`\varnothing` is the empty set, and $`\cup` denotes set union. Define
 
@@ -163,7 +163,7 @@ Fix a state $`\sigma` with $`\sigma(x)=3`. How can we justify the result $`7` fo
 
 An *inference rule* puts its premises above the line and its conclusion below. Once every premise is justified, so is the conclusion. A rule with no premises is an *axiom*. Four rules govern evaluation. Like $`n`, the letters $`n_1` and $`n_2` stand for integers.
 
-*Definition 1.5 (Evaluation judgment).* Write $`\sigma\vdash e\Downarrow n` when the judgment has a finite derivation by the following rules.
+*Definition 1.5 (Evaluation judgment).* The judgment $`\sigma\vdash e\Downarrow n` holds if we can obtain it in finitely many applications of the rules below, starting with rules that have no premises.
 
 $$`\frac{}{\sigma\vdash n\Downarrow n}\qquad\frac{}{\sigma\vdash x\Downarrow\sigma(x)}`
 
@@ -366,7 +366,7 @@ Fix a name and two states that agree elsewhere, and let `d` be the second state'
 
 $$`\llbracket \operatorname{add}\left( {e_{1},e_{2}} \right)\rrbracket(\sigma) = \llbracket e_{1}\rrbracket(\sigma) + \llbracket e_{2}\rrbracket(\sigma).`
 
-This is precisely the third evaluation equation. It is compositional because the two functions $`\llbracket e_{1}\rrbracket` and $`\llbracket e_{2}\rrbracket` supply everything needed to interpret their sum. As a consequence, $`\operatorname{var}(x)` and $`\operatorname{add}\left( {\operatorname{var}(x),\operatorname{lit}(0)} \right)` are distinct syntax trees with the same meaning: for every $`\sigma`, the equation reduces the second value to $`\sigma(x) + 0 = \sigma(x)`. Equality of meanings requires equality at every state; agreement in a single calculation would leave the other states open. In the same way $`x+y` and $`y+x` have the same meaning by commutativity of integer addition, applied once at the root, while the two trees remain distinct.
+This is precisely the third evaluation equation. The definition is *compositional* because the two functions $`\llbracket e_{1}\rrbracket` and $`\llbracket e_{2}\rrbracket` supply everything needed to interpret their sum. Giving expressions mathematical meanings in this way is an example of *denotational semantics*. [Session 8](chapter-08/index.html#ch08-s1) uses this approach for commands. As a consequence of the addition equation, $`\operatorname{var}(x)` and $`\operatorname{add}\left( {\operatorname{var}(x),\operatorname{lit}(0)} \right)` are distinct syntax trees with the same meaning: for every $`\sigma`, the equation reduces the second value to $`\sigma(x) + 0 = \sigma(x)`. Equality of meanings requires equality at every state; agreement in a single calculation would leave the other states open. In the same way $`x+y` and $`y+x` have the same meaning by commutativity of integer addition, applied once at the root, while the two trees remain distinct.
 
 *Further reading · Free variables.*
 

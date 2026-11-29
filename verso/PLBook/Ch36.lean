@@ -44,7 +44,7 @@ At a ground type an element of the domain makes a promise about evaluation. The 
 
 At a function type a closed term evaluates to an abstraction, and the abstraction shows nothing about its results until it is applied. So we test a semantic function on arguments. Let $`i` be the identity function on $`\mathbb{N}_\bot=\llbracket \mathsf{Nat}\rrbracket ` and let $`I=\lambda x{:}\mathsf{Nat}.\,x`. Give $`I` a closed term $`u` of type $`\mathsf{Nat}`, and give $`i` an element $`d` that formally approximates $`u`. We ask that $`i(d)` formally approximate $`I\,u`. If $`d=n`, then $`u\Downarrow\overline{n}`. B-App then gives $`I\,u\Downarrow\overline{n}`: its first premise is $`I\Downarrow I`, and its second premise is $`[x\mapsto u]x=u\Downarrow\overline{n}`. So $`i(n)=n` formally approximates $`I\,u`. If $`d=\bot`, then $`i(d)=\bot`, which formally approximates every term. The test succeeds for every such pair $`(d,u)`.
 
-*Definition 36.2 (Formal approximation relation).* For each type $`T`, define a relation $`d\lhd_T t` between elements $`d\in\llbracket T\rrbracket ` and closed terms $`t` with $`\vdash t:T`, by recursion on $`T`:
+*Definition 36.2 (Formal approximation relation).* At a ground type, a definite answer from the model must be backed by an evaluation of the term to that answer. At a function type we test what happens when related arguments are supplied. These two tests define *formal approximation*. For each type $`T`, define a relation $`d\lhd_T t` between elements $`d\in\llbracket T\rrbracket ` and closed terms $`t` with $`\vdash t:T`, by recursion on $`T`:
 
 $$`\begin{aligned}
 d\lhd_{\mathsf{Nat}}t\ &\iff\ \forall n\in\mathbb{N},\ d=n\Rightarrow t\Downarrow\overline{n}\\

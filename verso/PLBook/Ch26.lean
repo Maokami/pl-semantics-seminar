@@ -48,7 +48,7 @@ A proof about all typed terms cannot look at one particular derivation. It reads
 
 *Proof.* Each of the four term forms is the conclusion form of exactly one typing rule of C.2–C.3: T-Var, T-Abs, T-App and T-Unit respectively. So a derivation of the judgment ends with that rule, and each claim reads off its premises and its conclusion. In (c), $`U` is the type $`T_{11}` of that instance of T-App. In (b), the convention of C.3 renames the parameter when necessary, so we may assume $`x\notin\mathrm{dom}(\Gamma)`. $`\square`
 
-For a function type $`T_1\to T_2`, call $`T_1` its *domain* and $`T_2` its *codomain*. This domain is a type; $`\mathrm{dom}(\Gamma)` of C.3 is a set of variables. Types are syntax trees. So $`T_1\to T_2=S_1\to S_2` holds only when $`T_1=S_1` and $`T_2=S_2`, and a function type is never Bool, Nat or Unit.
+A function of type $`T_1\to T_2` accepts arguments of type $`T_1`, its *domain*, and any result it returns has type $`T_2`, its *codomain*. This domain is a type; $`\mathrm{dom}(\Gamma)` of C.3 is a set of variables. Types are syntax trees. So $`T_1\to T_2=S_1\to S_2` holds only when $`T_1=S_1` and $`T_2=S_2`, and a function type is never Bool, Nat or Unit.
 
 # Canonical forms and progress
 %%%

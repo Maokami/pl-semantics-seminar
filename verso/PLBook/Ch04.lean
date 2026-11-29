@@ -31,7 +31,7 @@ h(n)&=L(n) & h(x)&=V_A(x)\\
 h(e_1+e_2)&=P(h(e_1),h(e_2)) & h(e_1-e_2)&=M(h(e_1),h(e_2)).
 \end{aligned}`
 
-They hold for every integer $`n`, name $`x` and pair of expressions $`e_1,e_2`. A *fold* computes its result by these equations, replacing each constructor by its specified operation.
+They hold for every integer $`n`, name $`x` and pair of expressions $`e_1,e_2`. At a leaf, apply the chosen operation for that leaf. At a binary node, apply the chosen operation to the two results already obtained for its children. The function that does this throughout the tree is a *fold*.
 
 To see how much information the four operations can express, take the set of results to be finite words over the two letters `N` and `X`. Send every literal to the one-letter word `N`, every variable to `X`, and either binary node to the concatenation of its two child words in their given order. The trees `add(var(x),lit(7))` and `add(lit(7),var(x))` then receive the words `XN` and `NX`. For the integer interpretation the values of these trees agree in every state, by commutativity of addition. The word interpretation records the order of the leaves.
 
@@ -64,7 +64,9 @@ tag := "ch04-s3"
 
 Now allow the state to vary. Choose $`A=\Sigma\to\mathbb Z`, where $`\Sigma` is the set of states of Session 1, Definition 1.2. A literal produces the constant function at its integer. A variable produces the function taking $`\sigma` to $`\sigma(x)`. For two functions $`q,r`, their sum takes $`\sigma` to $`q(\sigma)+r(\sigma)` and their difference takes $`\sigma` to $`q(\sigma)-r(\sigma)`. The fold now takes a tree to a function. Applying the fold of `add(var(x),lit(4))` to a state with $`\sigma(x)=3` gives $`3+4=7`. By Definition 1.3, the function sending $`e` to $`(\sigma\mapsto\mathrm{eval}(e,\sigma))` satisfies all four equations. Theorem 4.1 identifies it with this fold on every tree.
 
-This is compositionality for the expression language. Once we know the two functions denoted by the children of an addition node, their pointwise sum determines the meaning of the parent. In the language of algebra, a set equipped with the four operations of §4.1 is an *algebra* for this signature. A map between two such algebras is a *homomorphism* if it preserves each operation. The four equations of §4.1 say exactly this for a map out of the expression trees. Theorem 4.1 says there is a unique such map into each algebra. This makes the trees with their constructors an *initial algebra*. The unique map, the fold, is also called a *catamorphism*. The [S1 lecture](static/slides/s1/index.html#/15) gives the general statement.
+This is compositionality for the expression language. Once we know the two functions denoted by the children of an addition node, their pointwise sum determines the meaning of the parent.
+
+Equip a set $`A` with the four operations of §4.1. Integers and names give elements of $`A`; each binary operation combines two elements of $`A` into one. This is an *algebra* for the expression language. The trees themselves form an algebra when we use their constructors as operations. A map from the trees to $`A` is a *homomorphism* if it respects those operations: it maps each leaf to its specified element and each binary node to the result of combining the images of its children. These are exactly the four equations of §4.1. Theorem 4.1 says there is a unique such map to each algebra. This property makes the expression trees an *initial algebra*. The unique map is the fold, also called a catamorphism. The [S1 lecture](static/slides/s1/index.html#/15) gives the general statement.
 
 The tree `add(lit(1),lit(2))` and `lit(3)` receive the same evaluation function. The node counts are three and one. Imposing integer arithmetic identities on trees themselves would remove the possibility of counting their nodes in this way.
 

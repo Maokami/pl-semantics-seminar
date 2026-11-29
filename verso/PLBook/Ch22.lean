@@ -8,7 +8,7 @@ tag := "ch22"
 file := "chapter-22"
 %%%
 
-Take the abstraction $`\lambda y.x\,y`. The occurrence of $`y` refers to its parameter. The occurrence of $`x` is free: its meaning comes from outside the term. Replace $`x` by $`y` literally and the result is $`\lambda y.y\,y`. Now both occurrences refer to the parameter. The inserted $`y`, which named something outside, has been captured. Substitution that respects binding first renames the parameter and gives $`\lambda z.y\,z`. This session defines that substitution and proves the fact about it that later sessions use: which variables are free after a substitution.
+Write a function with parameter $`y` and body $`x\,y`, which applies $`x` to $`y`. In the lambda calculus the whole function is written $`\lambda y.x\,y` and is called an *abstraction*. The occurrence of $`y` in its body refers to its parameter. The occurrence of $`x` is free: its meaning comes from outside the term. Replace $`x` by $`y` literally and the result is $`\lambda y.y\,y`. Now both occurrences refer to the parameter. The inserted $`y`, which named something outside, has been captured. Substitution that respects binding first renames the parameter and gives $`\lambda z.y\,z`. This session defines that substitution and proves the fact about it that later sessions use: which variables are free after a substitution.
 
 # Binders and alpha-equivalence
 %%%

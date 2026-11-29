@@ -51,7 +51,7 @@ $$`\sigma\vdash c\Downarrow\sigma'\quad\Longleftrightarrow\quad f_c(\sigma)=\sig
 Here $`\sigma'` is a state, never $`\bot`. Equivalently, $`\mathrm{graph}(f_c)=\mathrm{Exec}(c)`. The two directions are proved separately, by different inductions.
 
 * *From derivations to meanings* (§10.2). Assume a derivation $`D` of $`\sigma\vdash c\Downarrow\sigma'`. Conclude $`f_c(\sigma)=\sigma'`. The proof is by induction on $`D`.
-* *From meanings to derivations* (§10.3). Assume $`f_c(\sigma)=\sigma'`. Construct a derivation of $`\sigma\vdash c\Downarrow\sigma'`. The proof is by structural induction on $`c`, with a nested induction on the stage in the loop case.
+* *From meanings to derivations* (§10.3). Assume $`f_c(\sigma)=\sigma'`. Construct a derivation of $`\sigma\vdash c\Downarrow\sigma'`. The proof is by structural induction on $`c`, and the loop case needs a second induction: hold that loop fixed and induct on the approximation stage. This second induction inside the first is a *nested induction*.
 
 # From derivations to meanings
 %%%

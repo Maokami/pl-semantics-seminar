@@ -34,7 +34,7 @@ $$`\mathrm{T}_b(\sigma)\coloneqq\bigl(B(b,\sigma)=\mathsf{true}\bigr),\qquad\mat
 
 This conjunction combines assertions. It is not the guard constructor $`b_1\land b_2` of A.4. Each state satisfies exactly one of $`\mathrm{T}_b` and $`\mathrm{F}_b`, because $`B(b,\sigma)` is one of the two Boolean values. In the example, $`\mathrm{T}_{i<n}(\sigma)` holds when $`\sigma(i)<\sigma(n)`, and $`\mathrm{F}_{i<n}(\sigma)` holds when $`\sigma(n)\le\sigma(i)`.
 
-*Definition 12.1 (Loop invariant).* An assertion $`P` is a *loop invariant* of $`\mathsf{while}\ b\ \mathsf{do}\ c` when $`\models\{P\wedge\mathrm{T}_b\}\,c\,\{P\}`, that is,
+*Definition 12.1 (Loop invariant).* Suppose an assertion holds at the loop test and the guard is true. If the body finishes, the assertion must hold again at the next test. An assertion $`P` with this property is a *loop invariant* of $`\mathsf{while}\ b\ \mathsf{do}\ c` when $`\models\{P\wedge\mathrm{T}_b\}\,c\,\{P\}`, that is,
 
 $$`\forall\sigma,\sigma',\ \bigl(P(\sigma)\land B(b,\sigma)=\mathsf{true}\land\sigma\vdash c\Downarrow\sigma'\bigr)\Rightarrow P(\sigma').`
 

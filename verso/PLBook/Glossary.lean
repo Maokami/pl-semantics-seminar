@@ -85,12 +85,12 @@ number := false
   * denotation / denotational semantics
   * 표시 / 표시적 의미론
   * A program’s mathematical meaning / its definition by interpreting constructs in terms of the meanings of their parts. An IMP expression denotes a function from states to integers. For commands see [§8.1](chapter-08/index.html#ch08-s1).
-  * Session 1 · [§1.2](chapter-01/index.html#ch01-s2)
+  * Session 1 · [§1.2](chapter-01/index.html#ch01-s2) and [further reading](chapter-01/index.html#ch01-s9)
 *
   * compositionality
   * 합성성
   * The meaning of a compound expression is determined by its constructor and the meanings of its immediate parts.
-  * Session 1 · [§1.2](chapter-01/index.html#ch01-s2)
+  * Session 1 · [further reading](chapter-01/index.html#ch01-s9)
 *
   * operational semantics
   * 운영적 의미론
@@ -114,7 +114,7 @@ number := false
 *
   * constructor
   * 생성자
-  * An operation that builds a syntax tree from its fields.
+  * An operation that builds one expression from its inputs: a literal takes an integer, a variable takes a name, and addition and subtraction each take two expression trees.
   * Session 1 · [§1.1](chapter-01/index.html#ch01-s1)
 *
   * derivation
@@ -184,7 +184,7 @@ number := false
 *
   * structural recursion
   * 구조적 재귀
-  * A definition by constructors whose recursive calls act on immediate parts.
+  * A way to define a function by cases on how its input was built. For these finite trees, the function calls itself on immediate children (the subtrees directly below the root), and the leaf cases require no recursive call.
   * Session 1 · [§1.2](chapter-01/index.html#ch01-s2)
 *
   * variable name
@@ -256,6 +256,11 @@ number := false
   * 부분 함수와 그 그래프
   * A function defined on a subset of its inputs, with one output at each input where it is defined. Its graph is the set of its input–output pairs.
   * Session 3 · [§3.3](chapter-03/index.html#ch03-s3)
+*
+  * algebra / homomorphism (for expressions)
+  * 대수 / 준동형
+  * A set with one operation for each expression constructor / a map that preserves all four operations.
+  * Session 4 · [§4.3](chapter-04/index.html#ch04-s3)
 *
   * initial algebra / catamorphism
   * 초기 대수 / 카타모피즘
@@ -806,6 +811,16 @@ number := false
   * Meaning
   * First use
 *
+  * environment
+  * 환경
+  * An association of variable names with values. An evaluator uses the saved bindings when calling a closure. In [§33.2](chapter-33/index.html#ch33-s2), a semantic environment assigns each variable an element of the meaning of its type.
+  * Session 22 · [§22.3](chapter-22/index.html#ch22-s3)
+*
+  * closure (of a function)
+  * 클로저
+  * A function abstraction paired with the environment it retains for later calls.
+  * Session 22 · [§22.3](chapter-22/index.html#ch22-s3)
+*
   * abstraction
   * 람다 추상
   * `λx.t`, a function with parameter `x` and body `t`
@@ -1284,11 +1299,6 @@ number := false
   * 관찰값
   * `obs(k,d)`, the number a client tree returns from an element.
   * Session 33 · [§33.1](chapter-33/index.html#ch33-s1)
-*
-  * environment
-  * 환경
-  * A function giving each variable of a context an element of the meaning of its type.
-  * Session 33 · [§33.2](chapter-33/index.html#ch33-s2)
 *
   * fundamental theorem (of a logical relation)
   * 기본 정리
