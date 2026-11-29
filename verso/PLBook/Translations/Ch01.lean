@@ -47,7 +47,7 @@ $$`\begin{aligned}
 &P(e_1)\land P(e_2)\Rightarrow P(e_1+e_2)\ \text{ and }\ P(e_1)\land P(e_2)\Rightarrow P(e_1-e_2)\ \text{ for all}\ e_1,e_2.
 \end{aligned}`
 
-$`\land`는 ‘그리고’, $`\Rightarrow`(또는 $`\Longrightarrow`)는 ‘이면’을 뜻한다. 이항 노드의 경우에 $`P(e_1)`과 $`P(e_2)`를 가정해도 되는 까닭은 무엇일까? $`x+4`를 보자. 잎의 경우에서 $`P(\operatorname{var}(x))`와 $`P(\operatorname{lit}(4))`를 얻고, 덧셈의 경우에서 이 둘을 이용해 $`P(x+4)`를 얻는다. 모든 식을 잎에서 시작해 유한 번 만에 만들 수 있으므로 네 경우를 적용하면 모든 노드에 도달한다. 귀납가정은 자식에 대해 이미 얻은 명제다.
+$`\land`는 ‘그리고’, $`\Rightarrow`(또는 $`\Longrightarrow`)는 ‘~이면’을 뜻한다. 이항 노드의 경우에 $`P(e_1)`과 $`P(e_2)`를 가정해도 되는 까닭은 무엇일까? $`x+4`를 보자. 잎의 경우에서 $`P(\operatorname{var}(x))`와 $`P(\operatorname{lit}(4))`를 얻고, 덧셈의 경우에서 이 둘을 이용해 $`P(x+4)`를 얻는다. 모든 식을 잎에서 시작해 유한 번 만에 만들 수 있으므로 네 경우를 적용하면 모든 노드에 도달한다. 귀납가정은 자식에 대해 이미 얻은 명제다.
 
 *정의 1.2 (상태).* 상태는 IMP의 모든 변수에 대해 현재 정숫값을 기록한다. 이를 전함수 $`\sigma:\mathrm{Name}\to\mathbb Z`로 나타내고, 상태들의 집합을 $`\Sigma`로 쓴다. 상태 갱신 $`\sigma[x\mapsto n]`은 이름 $`x`에서 값이 $`n`이고, 그 밖의 모든 이름 $`y`에서는 값이 $`\sigma(y)`인 함수다. 두 상태가 같다는 것은 모든 이름에서 값이 같다는 뜻이다.
 
