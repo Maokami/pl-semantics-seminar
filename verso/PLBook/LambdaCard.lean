@@ -9,9 +9,13 @@ file := "lambda-card"
 number := false
 %%%
 
-C.1 accompanies [Session 22](chapter-22/index.html) and [Session 23](chapter-23/index.html). C.2 accompanies [Session 24](chapter-24/index.html). C.3 accompanies [Session 25](chapter-25/index.html) and [Session 26](chapter-26/index.html). C.4 accompanies [Session 27](chapter-27/index.html). C.5 accompanies [Session 28](chapter-28/index.html) and [Session 29](chapter-29/index.html). C.6 accompanies [Session 30](chapter-30/index.html), and C.7 accompanies [Session 31](chapter-31/index.html). C.8 collects the safety statements of Sessions 24–31 for [Session 32](chapter-32/index.html). Syntax, rules, rule names and notation follow Pierce, _Types and Programming Languages_ (TAPL). The last section lists the source sections. Inference rules, axioms and derivations are as in [A.3](imp-card/index.html#imp-a3). [English–Korean glossary](glossary/index.html)
+The two questions in Part 2 are how a term steps and which type it has. For example, in [C.3](lambda-card/index.html#lambda-c3) the application $`(\lambda x{:}\mathsf{Bool}.x)\,\mathsf{true}` has type $`\mathsf{Bool}` by the typing rules and steps to $`\mathsf{true}` by the evaluation rules. [C.8](lambda-card/index.html#lambda-c8) collects the safety results that connect the two judgments.
 
-*The language.* Part 2 studies one call-by-value language that grows section by section. The *typed language* of Session $`n` consists of the constructs of C.2, C.3, C.4, the let construct of C.5, C.6 and C.7 whose session is at most $`n`. Two further forms erase its type annotations: the untyped fragment of C.1 (Sessions 22–23) and the inference form of C.5 (Sessions 28–29). In a grammar, $`\cdots` stands for the forms given in the earlier sections of the typed language.
+* [C.1](lambda-card/index.html#lambda-c1) gives evaluation and substitution for untyped lambda terms.
+* Use the constructs introduced up to the session you are reading. The typed language starts with [Booleans and natural numbers](lambda-card/index.html#lambda-c2), then adds [functions and Unit](lambda-card/index.html#lambda-c3) and [products and sums](lambda-card/index.html#lambda-c4). In its grammars, $`\cdots` stands for previously introduced forms.
+* [C.5](lambda-card/index.html#lambda-c5) introduces let and type inference. [C.6](lambda-card/index.html#lambda-c6) adds references and a store to the evaluation judgment. [C.7](lambda-card/index.html#lambda-c7) adds type abstraction.
+
+Rule names follow Pierce’s _Types and Programming Languages_. The [source sections](lambda-card/index.html#lambda-sources) identify the passages for each extension.
 
 *Letters.* $`t,s,u` range over terms, $`v` over values, $`x,y,z` over term variables, $`T,S,U` over types, $`X,Y,Z` over type variables, $`\Gamma` over typing contexts, $`\sigma,\gamma` over type substitutions, $`C` over constraint sets, $`l` over locations, $`\mu` over stores and $`\Sigma` over store typings. Subscripts and primes only distinguish metavariables, as in $`t_1`, $`t_{12}` and $`t'`. In Part 1, $`\sigma,\sigma',\sigma''` denote IMP states and $`\sigma_1,\sigma_2` denote intermediate states, $`\mu` is a variant (Session 13), $`\gamma` a concretization (Session 17), and $`C` and $`S` are code and a stack (stack machine card). In Part 2 these letters have the meanings listed here.
 
@@ -70,7 +74,7 @@ tag := "lambda-c2"
 number := false
 %%%
 
-The typed language starts with Booleans and natural numbers. It has no variables yet.
+Use the constructs introduced up to the session you are reading. The typed language starts with Booleans and natural numbers. It has no variables yet.
 
 $$`t ::= \mathsf{true}\mid\mathsf{false}\mid\mathsf{if}\ t\ \mathsf{then}\ t\ \mathsf{else}\ t\mid 0\mid\mathsf{succ}\ t\mid\mathsf{pred}\ t\mid\mathsf{iszero}\ t`
 

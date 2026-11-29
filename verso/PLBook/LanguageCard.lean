@@ -9,7 +9,12 @@ file := "imp-card"
 number := false
 %%%
 
-A.1–A.3 accompany [Arithmetic Expressions](chapter-01/index.html). A.4–A.5 accompany [Big-Step Semantics of Commands](chapter-02/index.html) and supply the rules used in [Inversion and Determinacy](chapter-03/index.html). In the judgment $`\sigma\vdash c\Downarrow\sigma'` the letters $`\sigma,\sigma'` stand for complete states, $`c` for a command, and the down arrow for a terminating execution. Session 4 uses the syntax of A.1 for [expression folds](chapter-04/index.html). A.6 gives the step and path judgments for [Session 5](chapter-05/index.html) and [Session 6](chapter-06/index.html). [English–Korean glossary](glossary/index.html)
+In IMP, $`x+1` is an expression and $`x:=x+1` is a command. If $`\sigma(x)=3`, the two judgments read as follows.
+
+* $`\sigma\vdash x+1\Downarrow 4` gives the integer computed in the original state. See [expression syntax](imp-card/index.html#imp-a1), [states](imp-card/index.html#imp-a2) and [evaluation rules](imp-card/index.html#imp-a3).
+* $`\sigma\vdash x:=x+1\Downarrow\sigma[x\mapsto4]` gives the entire final state. See [guards and commands](imp-card/index.html#imp-a4) and [execution rules](imp-card/index.html#imp-a5).
+
+To follow individual transitions, use [A.6](imp-card/index.html#imp-a6).
 
 *Metavariables.* $`x,y,z` range over variable names, $`n` over integers, $`e` over arithmetic expressions, $`b` over Boolean expressions and $`c,d` over commands. $`\sigma,\sigma',\sigma''` range over states and $`\sigma_1,\sigma_2` name intermediate states in command derivations. In expression judgments, $`m,n,n_1,n_2` denote integers. $`p,q,r` range over configurations.
 
