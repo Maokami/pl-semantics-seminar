@@ -13,8 +13,6 @@ Let us design a language for a calculator. It has integers, variables, addition,
 
 Take the second expression with $`x=3` and $`y=1`. The sum on the left is $`7` and the sum on the right is $`2`, so the difference is $`5`. Suppose we replace $`x+4` with a longer expression. Finding its value may take more work, but the last step is still the same. Once we have the two values, we subtract the one on the right from the one on the left.
 
-An integer gives us its own value. For a variable, we look up the value it has been given. For a sum or a difference, we find the values of the two parts and add or subtract. Now suppose we want to check the answer someone has written down. We can ask them to show how each step follows from the values they started with or the steps they have already justified. We will prove that, once the variables have values, every answer the calculator gives has such a justification, and no other answer does.
-
 # Abstract syntax and states
 %%%
 tag := "ch01-s1"
