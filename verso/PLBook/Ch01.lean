@@ -20,7 +20,7 @@ An integer gives us its own value. For a variable, we look up the value it has b
 tag := "ch01-s1"
 %%%
 
-*Definition 1.1 (Arithmetic expressions).* Let $`x` range over variable names (strings) and $`n` over mathematical integers. An expression is a finite tree. A leaf holds an integer or a variable name. To make a larger tree, join two expression trees under a plus or minus sign:
+*Definition 1.1 (Arithmetic expressions).* Let $`x` range over variable names (strings) and $`n` over mathematical integers. An arithmetic expression is a finite tree. Every expression in this chapter is arithmetic, so from here on we write “expression” for “arithmetic expression”. An integer or a variable name stands on its own. In the tree it is a *leaf*, a node with no children. To make a larger tree, join two expression trees under a plus or minus sign:
 
 $$`e ::= n \mid x \mid (e_1+e_2) \mid (e_1-e_2).`
 
@@ -38,7 +38,11 @@ Every expression has exactly one outermost constructor, and the children of a bi
 
 This is an *inductive definition*: expressions are exactly the trees obtained by finitely many applications of the four constructors. Equivalently, they form the smallest set of trees closed under these constructors. The induction principle follows this construction.
 
-To prove a property $`P(e)` of every expression, first prove it for both kinds of leaf. Then show that whenever it holds for two expressions, it also holds for the sum and the difference built from them. This proof method is *structural induction*. At a binary node, the claims $`P(e_1)` and $`P(e_2)` for its two immediate children are the *induction hypotheses*. The property $`P` is the *induction property*. To prove $`\forall e\in E,\ P(e)`, that is, $`P(e)` for every expression $`e`, it suffices to prove
+How can we show that something holds for every expression we can build? In the tree for $`x+4`, there are two leaves, $`x` and $`4`, and one addition. Try $`(x+4)-1`: now there are three leaves and two operations. Does every expression have one more leaf than it has operations?
+
+An integer or a variable on its own has one leaf and no operations. Now take two expressions, each with one more leaf than it has operations. Joining them keeps all their leaves. Together the two trees had two more leaves than operations, but we have just added one operation at the root, so the leaves now outnumber the operations by one. The same count works for a sum and for a difference. This covers every way to build an expression.
+
+This way of proving a claim by following the construction of the input is *structural induction*. We can use it for other claims too. Write $`P(e)` for the claim we want to prove about expression $`e`. In our example it says that $`e` has one more leaf than it has operations. The property $`P` is the *induction property*. When we join two expressions, the claims $`P(e_1)` and $`P(e_2)` about the two parts are our *induction hypotheses*. To prove $`\forall e\in E,\ P(e)`, it suffices to establish the following four cases.
 
 $$`\begin{aligned}
 &P(n)\ \text{for every integer}\ n,\qquad P(x)\ \text{for every name}\ x,\\
@@ -47,9 +51,9 @@ $$`\begin{aligned}
 
 Here $`\land` reads “and” and $`\Rightarrow` (also written $`\Longrightarrow`) reads “implies”. Why may the binary cases assume $`P(e_1)` and $`P(e_2)`? Take $`x+4`. The leaf cases give $`P(\operatorname{var}(x))` and $`P(\operatorname{lit}(4))`, and the addition case turns these into $`P(x+4)`. Every expression is built from its leaves in finitely many such steps, so the four cases reach every node. The induction hypotheses are the claims already obtained for the children.
 
-*Definition 1.2 (States).* A state records the current integer value of every variable in IMP. We represent it by a total function $`\sigma:\mathrm{Name}\to\mathbb Z`. Write $`\Sigma` for the set of states. The update $`\sigma[x\mapsto n]` is the function whose value at $`x` is $`n` and whose value at each other name $`y` is $`\sigma(y)`. Equality of states means equality at every name.
+*Definition 1.2 (States).* An IMP program starts in an initial state supplied as input. In our model this state assigns an integer to every variable name. Reading a variable before the program first assigns to it gives the value supplied by the initial state. Each state is a function defined on every name, that is, a *total function* $`\sigma:\mathrm{Name}\to\mathbb Z`. Write $`\Sigma` for the set of states. The update $`\sigma[x\mapsto n]` is the function whose value at $`x` is $`n` and whose value at each other name $`y` is $`\sigma(y)`. Equality of states means equality at every name.
 
-For example, let $`\sigma` return $`3` at $`x` and $`0` everywhere else, including at names such as $`y` that do not occur in $`x+4`. The symbol $`x` is an element of $`V`, the tree $`\operatorname{var}(x)` is an element of $`E`, and the value $`\sigma(x) = 3` is an element of $`\mathbb{Z}`. Only the last of these depends on the chosen state.
+For example, let $`\sigma` return $`3` at $`x` and $`0` everywhere else, including at names such as $`y` that do not occur in $`x+4`. The zeros are a choice for this example. Another initial state can assign different integers to those names. The symbol $`x` is an element of $`V`, the tree $`\operatorname{var}(x)` is an element of $`E`, and the value $`\sigma(x) = 3` is an element of $`\mathbb{Z}`. Only the last of these depends on the chosen state.
 
 An update builds a new state and leaves $`\sigma` unchanged: $`\sigma[x\mapsto 8]` has value $`8` at $`x` and $`\sigma(y)` at every other name $`y`, while $`\sigma(x)` is still $`3`.
 
@@ -58,7 +62,7 @@ An update builds a new state and leaves $`\sigma` unchanged: $`\sigma[x\mapsto 8
 tag := "ch01-s2"
 %%%
 
-*Definition 1.3 (Evaluation).* To find the value of $`x+4`, look up the value of the variable and add four. If the left part is itself a sum or a difference, first find the values of its two parts in the same state, then add or subtract. In general, the outermost constructor tells us which equation to use. At a sum or a difference, the function calls itself on the two trees directly below the root (its immediate children). At an integer it returns that integer, and at a variable it looks up the value in the state. This way of defining a function is *structural recursion*. Each recursive call is on a smaller tree and eventually reaches a leaf. The four cases define the evaluation function $`\mathrm{eval}` as follows.
+*Definition 1.3 (Evaluation).* The evaluation function $`\mathrm{eval}` takes an expression and a state and returns an integer. The four equations below define it, one for each constructor. An integer literal has the value it represents. A variable has the value assigned to its name by the state. For a sum or a difference, evaluate both operands in the same state. For a sum, add their values. For a difference, subtract the right value from the left.
 
 $$`\begin{aligned}
 \mathrm{eval}(n,\sigma)&=n & \mathrm{eval}(x,\sigma)&=\sigma(x)\\
@@ -68,7 +72,7 @@ $$`\begin{aligned}
 
 Here $`\mathrm{eval}:E\times\Sigma\to\mathbb Z`. On the left of the first equation, $`n` is the leaf $`\operatorname{lit}(n)`; on the right it is an integer. The expression on the left of the third equation belongs to the *object language*, the language being described. Its plus sign constructs a tree. We write the equations in a *metalanguage*, here the mathematics of functions and integers. The plus sign on the right adds two integers. The Lean formalization encodes the same distinction between an expression constructor and an operation on its values.
 
-Calling $`\mathrm{eval}` only on immediate children is what makes the equations a definition. For each fixed state, the first two equations give the value at every leaf, and a binary equation gives the value at a node from the values at its two children. Every tree is built from its leaves in finitely many steps, so the equations determine a unique total function.
+Each equation follows the way the expression was built. At a sum or a difference, $`\mathrm{eval}` calls itself on the *immediate children* of the expression, the two subtrees directly below its root. At a leaf it returns a value without a recursive call. Defining a function in this way is called *structural recursion*. Each call is on a smaller tree, so on any finite expression the computation reaches leaves whose values are already determined. The four equations therefore determine a unique total function.
 
 Structural recursion defines a value at a parent from the values at its children. Structural induction proves a property at a parent using the induction hypotheses for its children. Both follow the same constructors in the inductive definition. [Session 4](chapter-04/index.html#ch04-s1) studies this pattern of recursion and its uniqueness more generally.
 
