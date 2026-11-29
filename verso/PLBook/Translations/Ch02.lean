@@ -1,4 +1,4 @@
--- English SHA-256: 9ff0be20775b1985db4a12a9f5f6743bd76cc7e80bc3f3c643deb286da079435
+-- English SHA-256: b17e3afacb3b07abcc58054be86703b9278e78b4f83541d898a1318655d7734d
 -- Terminology SHA-256: c44dd512a02e2a93f15463fc315cfe6de1a24fca9d6721bdf69206f476d97686
 import PLBook.Disclosure
 import PLBook.IMP.Determinacy
@@ -96,7 +96,7 @@ $$`\sigma \vdash c\ \text{;}\ d \Downarrow \sigma'\Longleftrightarrow\exists \si
 
 *증명.* $`D`가 $`\sigma\vdash(c;d)\Downarrow\sigma'`의 유도라고 하자. 그 마지막 규칙을 살펴본다.
 
-1. $`D`의 결론에 있는 명령은 순차 합성이다. 정의 2.1의 여섯 규칙 가운데 결론에 순차 합성이 있는 것은 순차 규칙뿐이다. 역전(1회차, §1.4)에 의해 $`D`는 명령 $`c,d`와 상태 $`\sigma,\sigma'`에 순차 규칙을 적용한 것으로 끝난다.
+1. $`D`의 결론에 있는 명령은 순차 합성이다. 정의 2.1의 여섯 규칙 가운데 결론에 순차 합성이 있는 것은 순차 규칙뿐이다. 역전(1회차, §1.3)에 의해 $`D`는 명령 $`c,d`와 상태 $`\sigma,\sigma'`에 순차 규칙을 적용한 것으로 끝난다.
 2. 그 규칙의 전제는 어떤 상태 $`\sigma_1`에 대한 $`\sigma\vdash c\Downarrow\sigma_1`과 $`\sigma_1\vdash d\Downarrow\sigma'`이다. 두 전제의 유도가 오른쪽 변의 증인이 된다.
 3. 거꾸로, 오른쪽 변에서 주어진 상태 $`\sigma_1`과 $`\sigma\vdash c\Downarrow\sigma_1`, $`\sigma_1\vdash d\Downarrow\sigma'`의 유도를 택한다. 순차 규칙을 적용한다. 두 부분 트리가 모두 유한하므로 이 트리도 유한하다. $`\square`
 

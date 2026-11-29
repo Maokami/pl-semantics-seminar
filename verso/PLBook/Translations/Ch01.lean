@@ -1,4 +1,4 @@
--- English SHA-256: 52b83b12bda4acf276cbdfdd211d23948910e721bc6d9c216a5f66a68e535877
+-- English SHA-256: be2ce2f7ca1bf9196ba430199fdacb5d7b9e571cc12b4db0e7b61c4ce1c3cdcc
 -- Terminology SHA-256: b17aa5e3794df7015830dc89b4f486e8a3375778fcf8edb83168156b9e138b3b
 import PLBook.Disclosure
 import PLBook.IMP.Arithmetic
@@ -88,88 +88,18 @@ $$`\begin{aligned}
 
 $`\sigma[x\mapsto8]`에서는 $`\operatorname{var}(x)`에서 조회하는 값만 달라져 결과가 $`8+4=12`가 된다.
 
-두 계산에서 식 $`x+4`는 그대로다. $`x`의 값이 $`3`이면 결과는 $`7`이고, $`8`이면 결과는 $`12`다. 이처럼 상태를 하나 정하면 이 식의 값도 정수 하나로 정해진다. 상태를 받아 그 정수를 돌려주는 함수를 이 식의 *표시*(denotation)라고 한다. 임의의 식 $`e`에 대해 이 함수를 $`\llbracket e\rrbracket:\Sigma\to\mathbb Z`로 쓰며, $`\llbracket e\rrbracket(\sigma)=\mathrm{eval}(e,\sigma)`이다.
-
-# 자유 변수와 일치 보조정리
-%%%
-tag := "ch01-s3"
-%%%
-
-$`x+4`를 계산할 때는 상태에서 $`x`의 값을 찾았다. $`x+(y-x)`를 계산할 때는 어떤 이름을 찾아야 할까? $`x`는 두 번, $`y`는 한 번 찾는다. 두 식 모두 식 안에서 이 이름들에 따로 값을 정해 주는 곳이 없다. 변수가 나올 때마다 식 바깥에서 주어진 상태를 보고 값을 찾는다. 이때 변수의 각 출현은 *자유롭다*고 하고, 그런 자리에 나타난 이름을 이 식의 *자유 변수*(free variable)라고 한다. 두 번째 식의 자유 변수 집합은 $`\{x,y\}`다.
-
-*정의 1.4 (자유 변수).* 함수 $`\operatorname{FV}:E\rightarrow\mathcal{P}(V)`는 각 식에 변수 이름의 집합을 대응시킨다. 여기서 $`\mathcal{P}(V)`는 $`V`의 모든 부분집합의 집합이고, $`\varnothing`는 공집합이며, $`\cup`는 합집합이다. 다음과 같이 정의한다.
-
-$$`\begin{aligned}
-\mathrm{FV}(n)&=\varnothing & \mathrm{FV}(x)&=\{x\}\\
-\mathrm{FV}(e_1+e_2)&=\mathrm{FV}(e_1)\cup\mathrm{FV}(e_2)\\
-\mathrm{FV}(e_1-e_2)&=\mathrm{FV}(e_1)\cup\mathrm{FV}(e_2).
-\end{aligned}`
-
-변수 이름이 붙은 잎 하나가 그 이름의 한 출현이다. *바인더*(binder)는 항의 특정 부분, 곧 자신의 유효 범위에 지역 이름을 도입한다. 변수의 한 출현이 자신을 둘러싼 어떤 바인더에도 묶이지 않으면 *자유롭다*. 함수의 매개변수가 한 예다. 매개변수가 $`x`이고 본문이 $`x+y`인 함수에서 $`y`의 출현은 자유롭고 $`x`의 출현은 매개변수에 묶인다. 우리 언어의 네 생성자는 바인더를 도입하지 않으므로 변수의 모든 출현이 자유롭다. 같은 이름이 두 번 나타나도 집합에는 원소 하나만 들어간다. 우리 예에서는 $`\mathrm{FV}(x+4)=\{x\}\cup\varnothing=\{x\}`이다.
-
-$`S \subseteq V`에 대해 $`\sigma`를 $`S`에 제한한 함수를 $`\sigma \rvert_{S}:S\rightarrow{\mathbb{Z}}`로 쓴다. 따라서 $`\sigma \rvert_{S} = \sigma'\rvert_{S}`, 즉 ‘$`\sigma`와 $`\sigma'`이 $`S` 위에서 일치한다’는 것은 모든 $`x \in S`에 대해 $`\sigma(x) = \sigma'(x)`인 것과 동치다.
-
-상태 $`\sigma'`이 $`\mathrm{FV}(x+4)` 위에서 $`\sigma`와 일치한다면, 즉 $`\sigma'(x)=\sigma(x)`이면 다음과 같다.
-
-$$`\mathrm{eval}(x+4,\sigma)=\sigma(x)+4=\sigma'(x)+4=\mathrm{eval}(x+4,\sigma').`
-
-이 계산에서 노드마다 쓰인 사실을 살펴보자. 잎 $`\operatorname{var}(x)`에서는 $`\sigma'(x)=\sigma(x)`라는 일치를 썼다. 잎 $`\operatorname{lit}(4)`에서는 리터럴이 상태를 읽지 않으므로 상태에 관한 사실이 필요 없었다. 뿌리에서는 덧셈 등식을 썼다. 한 번의 계산으로 모든 형태의 트리를 다룰 수는 없다. 구조적 귀납법을 쓰면 각 노드에서 이런 계산을 할 수 있다.
-
-*보조정리 1.1 (일치).* 모든 $`e \in E`와 $`\sigma,\sigma' \in \Sigma`에 대해 다음이 성립한다.
-
-$$`\sigma \rvert_{\operatorname{FV}{(e)}} = \sigma' \rvert_{\operatorname{FV}{(e)}}\quad\Longrightarrow\quad\operatorname{eval}\left( {e,\sigma} \right) = \operatorname{eval}\left( {e,\sigma'} \right).`
-
-:::disclosure
-보조정리 1.1의 증명
-
-*증명.* $`e`에 대한 구조적 귀납법으로 아래 성질을 보인다. 기호 $`\coloneqq`는 ‘다음과 같이 정의한다’로 읽고, $`\square`는 증명의 끝을 나타낸다.
-
-$$`P(e)\ \coloneqq\ \forall \sigma,\sigma'\in\Sigma,\quad \sigma|_{\mathrm{FV}(e)}=\sigma'|_{\mathrm{FV}(e)}
-\ \Longrightarrow\ \mathrm{eval}(e,\sigma)=\mathrm{eval}(e,\sigma').`
-
-각 경우에 $`\mathrm{FV}(e)` 위에서 일치하는 $`\sigma`와 $`\sigma'`을 고정한다. 목표는 $`\mathrm{eval}(e,\sigma)=\mathrm{eval}(e,\sigma')`이다.
-
-$`e=n`이면 두 평가의 결과가 모두 $`n`이다. $`e=x`이면 $`\mathrm{FV}(e)=\{x\}`이므로 $`\sigma(x)=\sigma'(x)`이고, 따라서 $`\mathrm{eval}(x,\sigma)=\sigma(x)=\sigma'(x)=\mathrm{eval}(x,\sigma')`이다.
-
-$`e=e_1+e_2`이면 귀납가정은 두 자식 각각에 대한 같은 형태의 명제다.
-
-$$`P(e_i):\ \forall \sigma,\sigma'\in\Sigma,\quad \sigma|_{\mathrm{FV}(e_i)}=\sigma'|_{\mathrm{FV}(e_i)}\ \Longrightarrow\ \mathrm{eval}(e_i,\sigma)=\mathrm{eval}(e_i,\sigma')\qquad(i=1,2).`
-
-1. 먼저 $`\sigma`와 $`\sigma'`이 $`P(e_1)`과 $`P(e_2)`에 있는 함의의 전건을 만족함을 보인다. 즉 두 상태가 $`\mathrm{FV}(e_1)` 위에서도 $`\mathrm{FV}(e_2)` 위에서도 일치함을 보인다. $`\mathrm{FV}(e_1)`의 각 이름은 $`\mathrm{FV}(e)=\mathrm{FV}(e_1)\cup\mathrm{FV}(e_2)`에 속하며, 이 집합에서 $`\sigma`와 $`\sigma'`은 일치한다. $`\mathrm{FV}(e_2)`에 대해서도 마찬가지다. 이 단계에서 보조정리가 가정한 일치를 썼다.
-2. 이제 뿌리의 두 값이 같음을 보인다. 덧셈 등식을 적용하고, $`\sigma,\sigma'`에서 $`P(e_1)`과 $`P(e_2)`를 적용한 다음, 다시 덧셈 등식을 쓴다.
-
-$$`\begin{aligned}\mathrm{eval}(e_1+e_2,\sigma)&=\mathrm{eval}(e_1,\sigma)+\mathrm{eval}(e_2,\sigma)\\ &=\mathrm{eval}(e_1,\sigma')+\mathrm{eval}(e_2,\sigma')\\ &=\mathrm{eval}(e_1+e_2,\sigma').\end{aligned}`
-
-$`e=e_1-e_2`이면 $`\mathrm{FV}(e)`는 앞과 같은 합집합이므로 1단계는 그대로다. 피연산자의 값을 원래 순서대로 빼면 다음을 얻는다.
-
-$$`\mathrm{eval}(e,\sigma)=\mathrm{eval}(e_1,\sigma)-\mathrm{eval}(e_2,\sigma)
-=\mathrm{eval}(e_1,\sigma')-\mathrm{eval}(e_2,\sigma')=\mathrm{eval}(e,\sigma').\quad\square`
-:::
-
-자유 변수에서 일치하면 결과가 같지만, 자유 변수가 결과에 반드시 영향을 주는 것은 아니다. 다음 예를 보자.
-
-$$`\mathrm{FV}(x-x)=\{x\},\qquad \mathrm{eval}(x-x,\sigma)=0\quad\text{for every state }\sigma.`
-
-평가 함수는 $`x`의 값을 두 번 읽지만 두 값이 상쇄된다. 자유 변수는 구문에 관한 개념이고, 실제 의존 여부는 이름 하나의 값을 바꾸었을 때 결과가 달라질 수 있는가에 관한 것이다. 심화 문제에서 이 의존성을 정확히 판별하는 기준을 구한다.
-
-*따름정리 1.2 (상태 갱신).* $`x\notin\mathrm{FV}(e)`를 만족하는 모든 $`e\in E`, $`\sigma\in\Sigma`, $`x\in V`, $`n\in\mathbb Z`에 대해 다음이 성립한다.
-
-$$`\operatorname{eval}\left( {e,\sigma\left\lbrack {x\mapsto n} \right\rbrack} \right) = \operatorname{eval}\left( {e,\sigma} \right).`
-
-*증명.* $`y\in\mathrm{FV}(e)`라 하자. $`x\notin\mathrm{FV}(e)`이므로 $`y\neq x`이고, 갱신의 정의에 따라 $`\sigma[x\mapsto n](y)=\sigma(y)`이다. 따라서 $`\sigma[x\mapsto n]`과 $`\sigma`는 $`\mathrm{FV}(e)` 위에서 일치한다. 보조정리 1.1을 적용하면 된다. $`\square`
-
-예를 들어 $`y\notin\mathrm{FV}(x+4)`이므로 이름 $`y`에 따름정리 1.2를 적용하면 $`\mathrm{eval}(x+4,\sigma[y\mapsto5])=\mathrm{eval}(x+4,\sigma)=7`을 얻는다. 갱신하는 이름이 자유 변수가 아니라는 가정은 꼭 필요하다. $`x\in\mathrm{FV}(x+4)`이고, 갱신 $`\sigma[x\mapsto8]`은 값을 $`12`로 바꾼다.
-
 # 평가 판단
 %%%
 tag := "ch01-s4"
 %%%
 
-$`\sigma(x)=3`인 상태 $`\sigma`를 고정하자. $`x+4`의 값이 $`7`임을 어떻게 정당화할 수 있을까? 같은 규칙으로 $`8`도 정당화할 수 있을까? $`\mathrm{eval}`을 실행하지 않고도 제시한 결과를 정당화하는 규칙으로 답해 보자. $`e`가 $`\sigma`에서 $`n`으로 평가된다는 주장을 $`\sigma \vdash e \Downarrow n`로 쓴다. 이런 주장을 *판단*(judgment)이라 한다. 기호 $`\vdash`는 입력 상태와 식을 구분하고, $`\Downarrow` 다음에 나오는 결과는 정수다. $`\sigma\vdash x+4\Downarrow7`과 $`\sigma\vdash x+4\Downarrow8` 모두 판단이며, 어느 판단을 정당화할 수 있는지는 규칙이 정한다.
+앞에서 $`\sigma(x)=3`일 때 $`\mathrm{eval}`로 $`x+4`의 값을 계산해 $`7`을 얻었다. 이번에는 그 답이 어떻게 나왔는지 설명해 보자. 왼쪽 식의 값은 $`3`이고 오른쪽 식의 값은 $`4`이다. 덧셈 규칙에 따라 두 값을 더하면 된다. 만일 왼쪽 식도 덧셈식이라면, 그 값이 어떻게 나왔는지도 같은 규칙으로 설명할 수 있다.
+
+“상태 $`\sigma`에서 식 $`e`의 값은 $`n`이다”라는 주장을 *평가 판단*이라 하고 $`\sigma \vdash e \Downarrow n`으로 쓴다. 예를 들어 $`\sigma\vdash x+4\Downarrow7`에서 화살표 오른쪽의 수는 우리가 설명하려는 답이다. 아래 규칙들은 어떤 전제에서 어떤 판단을 이끌어 낼 수 있는지 알려 준다.
 
 *추론 규칙*에서는 가로선 위에 전제를, 아래에 결론을 적는다. 모든 전제를 정당화하면 결론도 정당화된다. 전제가 없는 규칙을 *공리*(axiom)라고 한다. 평가에는 규칙 네 개를 쓴다. $`n`과 마찬가지로 $`n_1`과 $`n_2`도 정수를 나타낸다.
 
-*정의 1.5 (평가 판단).* 전제가 없는 규칙에서 시작해 아래 규칙들을 유한 번 적용하여 $`\sigma\vdash e\Downarrow n`을 얻을 수 있으면 이 판단이 성립한다.
+*정의 1.5 (평가 판단).* $`\sigma\vdash e\Downarrow n`이 성립한다는 것은 전제가 없는 규칙에서 출발해 아래 규칙들을 유한 번 적용하여 이 판단을 얻을 수 있다는 뜻이다.
 
 $$`\frac{}{\sigma\vdash n\Downarrow n}\qquad\frac{}{\sigma\vdash x\Downarrow\sigma(x)}`
 
@@ -211,14 +141,14 @@ $`8`도 정당화할 수 있을까? 트리를 만드는 과정을 거꾸로 읽�
 유도가 있는 세쌍들은 규칙들에 대해 닫혀 있다. 전제를 유도하는 트리 아래에 규칙을 놓으면 결론의 유도가 되기 때문이다. 또한 모든 닫힌 부분집합은 이 세쌍들을 포함한다. 유도의 잎에서는 각 공리의 결론이 그 집합에 들어가고, 아래로 내려갈 때마다 다음 결론이 들어가 뿌리까지 이른다. 따라서 이 세쌍들이 가장 작은 닫힌 부분집합을 이룬다.
 :::
 
-이처럼 평가는 *귀납적으로 정의된 관계*(inductively defined relation)다. 생성자로 식 트리를 만들고 추론 규칙으로 유도 트리를 만든다. 둘 다 유한 번 만에 구성한다. §1.5에서는 두 종류의 트리에 각각 구조적 귀납법을 적용한다.
+이처럼 평가는 *귀납적으로 정의된 관계*(inductively defined relation)다. 생성자로 식 트리를 만들고 추론 규칙으로 유도 트리를 만든다. 둘 다 유한 번 만에 구성한다. §1.4에서는 두 종류의 트리에 각각 구조적 귀납법을 적용한다.
 
 # 대응과 결정성
 %%%
 tag := "ch01-s5"
 %%%
 
-§1.4에서는 $`x+4`에 대해 유도할 수 있는 결과가 계산으로 얻은 값 $`7` 하나뿐임을 보았다. 다음 정리는 모든 식과 상태에 대해 같은 사실을 말한다.
+지금까지 $`x+4`에 대해 두 가지를 보았다. 규칙으로 계산기와 같은 답 $`7`을 얻을 수 있었고, 다른 답을 얻을 수는 없었다. 여기서 변수 공리만 빠뜨렸다고 생각해 보자. 계산기는 여전히 $`7`을 돌려주지만, 이제 $`x`의 값을 뒷받침할 규칙이 없어 덧셈의 유도를 완성할 수 없다. 네 규칙을 모두 갖추었을 때는 어떤 식에서나 두 방식의 결과가 일치할까?
 
 *정리 1.3 (대응).* 모든 $`e \in E`, $`\sigma \in \Sigma`, $`n \in {\mathbb{Z}}`에 대해 다음이 성립한다.
 
@@ -231,7 +161,7 @@ $$`\sigma \vdash e \Downarrow n\quad\Longleftrightarrow\quad\operatorname{eval}\
 
 *유도에 대한 귀납법*은 유도 트리에 적용하는 구조적 귀납법이다. 직접 부분 트리는 마지막 규칙의 전제 유도들이다. $`\forall D,\ P(D)`를 증명하려면 $`D`가 공리 하나일 때 $`P(D)`를 보이고, $`D`가 $`D_1`과 $`D_2`에 덧셈 또는 뺄셈 규칙을 적용해 끝날 때 $`P(D_1)\land P(D_2)\Rightarrow P(D)`를 보인다. 이때 $`P(D_1)`과 $`P(D_2)`가 귀납가정이다.
 
-*증명 (유도에서 값으로).* 정의 1.5에 따라 $`\sigma\vdash e\Downarrow n`이면 유도 $`D:\sigma\vdash e\Downarrow n`이 있으므로 모든 유도가 다음 성질을 가짐을 보이면 충분하다. $`D:\sigma\vdash e\Downarrow n`에 대해 $`D`의 결론에서 $`\sigma`, $`e`, $`n`을 읽어 다음과 같이 정의한다.
+*증명 (유도에서 값으로).* 정의 1.5에 따라 $`\sigma\vdash e\Downarrow n`이면 유도 $`D:\sigma\vdash e\Downarrow n`이 있으므로 모든 유도가 다음 성질을 가짐을 보이면 충분하다. $`D:\sigma\vdash e\Downarrow n`에 대해 $`D`의 결론에서 $`\sigma`, $`e`, $`n`을 읽어 다음과 같이 정의한다. 기호 $`\coloneqq`는 ‘다음과 같이 정의한다’로 읽고, $`\square`는 증명의 끝을 나타낸다.
 
 $$`P(D)\coloneqq\mathrm{eval}(e,\sigma)=n.`
 
@@ -263,6 +193,76 @@ $$`Q(e)\coloneqq \sigma\vdash e\Downarrow\mathrm{eval}(e,\sigma).`
 
 여기서 평가 함수는 전함수다. 따라서 완전성에 의해 모든 입력에 결과가 존재하고, 건전성에 의해 유도할 수 있는 모든 결과가 그 함숫값과 같다. 전체성(totality)은 존재를, 결정성(determinacy)은 결과가 많아야 하나임을 뜻한다.
 
+# 자유 변수와 일치 보조정리
+%%%
+tag := "ch01-s3"
+%%%
+
+식의 값을 구할 때 상태에 기록된 값이 모두 필요할까? $`x+4`를 계산할 때는 상태에서 $`x`의 값을 찾았다. $`x+(y-x)`를 계산할 때는 어떤 이름을 찾아야 할까? $`x`는 두 번, $`y`는 한 번 찾는다. 두 식 모두 식 안에서 이 이름들에 따로 값을 정해 주는 곳이 없다. 변수가 나올 때마다 식 바깥에서 주어진 상태를 보고 값을 찾는다. 이때 변수의 각 출현은 *자유롭다*고 하고, 그런 자리에 나타난 이름을 이 식의 *자유 변수*(free variable)라고 한다. 두 번째 식의 자유 변수 집합은 $`\{x,y\}`다.
+
+*정의 1.4 (자유 변수).* 함수 $`\operatorname{FV}:E\rightarrow\mathcal{P}(V)`는 각 식에 변수 이름의 집합을 대응시킨다. 여기서 $`\mathcal{P}(V)`는 $`V`의 모든 부분집합의 집합이고, $`\varnothing`는 공집합이며, $`\cup`는 합집합이다. 다음과 같이 정의한다.
+
+$$`\begin{aligned}
+\mathrm{FV}(n)&=\varnothing & \mathrm{FV}(x)&=\{x\}\\
+\mathrm{FV}(e_1+e_2)&=\mathrm{FV}(e_1)\cup\mathrm{FV}(e_2)\\
+\mathrm{FV}(e_1-e_2)&=\mathrm{FV}(e_1)\cup\mathrm{FV}(e_2).
+\end{aligned}`
+
+변수 이름이 붙은 잎 하나가 그 이름의 한 출현이다. *바인더*(binder)는 항의 특정 부분, 곧 자신의 유효 범위에 지역 이름을 도입한다. 변수의 한 출현이 자신을 둘러싼 어떤 바인더에도 묶이지 않으면 *자유롭다*. 함수의 매개변수가 한 예다. 매개변수가 $`x`이고 본문이 $`x+y`인 함수에서 $`y`의 출현은 자유롭고 $`x`의 출현은 매개변수에 묶인다. 우리 언어의 네 생성자는 바인더를 도입하지 않으므로 변수의 모든 출현이 자유롭다. 같은 이름이 두 번 나타나도 집합에는 원소 하나만 들어간다. 우리 예에서는 $`\mathrm{FV}(x+4)=\{x\}\cup\varnothing=\{x\}`이다.
+
+$`S \subseteq V`에 대해 $`\sigma`를 $`S`에 제한한 함수를 $`\sigma \rvert_{S}:S\rightarrow{\mathbb{Z}}`로 쓴다. 따라서 $`\sigma \rvert_{S} = \sigma'\rvert_{S}`, 즉 ‘$`\sigma`와 $`\sigma'`이 $`S` 위에서 일치한다’는 것은 모든 $`x \in S`에 대해 $`\sigma(x) = \sigma'(x)`인 것과 동치다.
+
+상태 $`\sigma'`이 $`\mathrm{FV}(x+4)` 위에서 $`\sigma`와 일치한다면, 즉 $`\sigma'(x)=\sigma(x)`이면 다음과 같다.
+
+$$`\mathrm{eval}(x+4,\sigma)=\sigma(x)+4=\sigma'(x)+4=\mathrm{eval}(x+4,\sigma').`
+
+이 계산에서 노드마다 쓰인 사실을 살펴보자. 잎 $`\operatorname{var}(x)`에서는 $`\sigma'(x)=\sigma(x)`라는 일치를 썼다. 잎 $`\operatorname{lit}(4)`에서는 리터럴이 상태를 읽지 않으므로 상태에 관한 사실이 필요 없었다. 뿌리에서는 덧셈 등식을 썼다. 한 번의 계산으로 모든 형태의 트리를 다룰 수는 없다. 구조적 귀납법을 쓰면 각 노드에서 이런 계산을 할 수 있다.
+
+*보조정리 1.1 (일치).* 모든 $`e \in E`와 $`\sigma,\sigma' \in \Sigma`에 대해 다음이 성립한다.
+
+$$`\sigma \rvert_{\operatorname{FV}{(e)}} = \sigma' \rvert_{\operatorname{FV}{(e)}}\quad\Longrightarrow\quad\operatorname{eval}\left( {e,\sigma} \right) = \operatorname{eval}\left( {e,\sigma'} \right).`
+
+:::disclosure
+보조정리 1.1의 증명
+
+*증명.* $`e`에 대한 구조적 귀납법으로 아래 성질을 보인다.
+
+$$`P(e)\ \coloneqq\ \forall \sigma,\sigma'\in\Sigma,\quad \sigma|_{\mathrm{FV}(e)}=\sigma'|_{\mathrm{FV}(e)}
+\ \Longrightarrow\ \mathrm{eval}(e,\sigma)=\mathrm{eval}(e,\sigma').`
+
+각 경우에 $`\mathrm{FV}(e)` 위에서 일치하는 $`\sigma`와 $`\sigma'`을 고정한다. 목표는 $`\mathrm{eval}(e,\sigma)=\mathrm{eval}(e,\sigma')`이다.
+
+$`e=n`이면 두 평가의 결과가 모두 $`n`이다. $`e=x`이면 $`\mathrm{FV}(e)=\{x\}`이므로 $`\sigma(x)=\sigma'(x)`이고, 따라서 $`\mathrm{eval}(x,\sigma)=\sigma(x)=\sigma'(x)=\mathrm{eval}(x,\sigma')`이다.
+
+$`e=e_1+e_2`이면 귀납가정은 두 자식 각각에 대한 같은 형태의 명제다.
+
+$$`P(e_i):\ \forall \sigma,\sigma'\in\Sigma,\quad \sigma|_{\mathrm{FV}(e_i)}=\sigma'|_{\mathrm{FV}(e_i)}\ \Longrightarrow\ \mathrm{eval}(e_i,\sigma)=\mathrm{eval}(e_i,\sigma')\qquad(i=1,2).`
+
+1. 먼저 $`\sigma`와 $`\sigma'`이 $`P(e_1)`과 $`P(e_2)`에 있는 함의의 전건을 만족함을 보인다. 즉 두 상태가 $`\mathrm{FV}(e_1)` 위에서도 $`\mathrm{FV}(e_2)` 위에서도 일치함을 보인다. $`\mathrm{FV}(e_1)`의 각 이름은 $`\mathrm{FV}(e)=\mathrm{FV}(e_1)\cup\mathrm{FV}(e_2)`에 속하며, 이 집합에서 $`\sigma`와 $`\sigma'`은 일치한다. $`\mathrm{FV}(e_2)`에 대해서도 마찬가지다. 이 단계에서 보조정리가 가정한 일치를 썼다.
+2. 이제 뿌리의 두 값이 같음을 보인다. 덧셈 등식을 적용하고, $`\sigma,\sigma'`에서 $`P(e_1)`과 $`P(e_2)`를 적용한 다음, 다시 덧셈 등식을 쓴다.
+
+$$`\begin{aligned}\mathrm{eval}(e_1+e_2,\sigma)&=\mathrm{eval}(e_1,\sigma)+\mathrm{eval}(e_2,\sigma)\\ &=\mathrm{eval}(e_1,\sigma')+\mathrm{eval}(e_2,\sigma')\\ &=\mathrm{eval}(e_1+e_2,\sigma').\end{aligned}`
+
+$`e=e_1-e_2`이면 $`\mathrm{FV}(e)`는 앞과 같은 합집합이므로 1단계는 그대로다. 피연산자의 값을 원래 순서대로 빼면 다음을 얻는다.
+
+$$`\mathrm{eval}(e,\sigma)=\mathrm{eval}(e_1,\sigma)-\mathrm{eval}(e_2,\sigma)
+=\mathrm{eval}(e_1,\sigma')-\mathrm{eval}(e_2,\sigma')=\mathrm{eval}(e,\sigma').\quad\square`
+:::
+
+자유 변수에서 일치하면 결과가 같지만, 자유 변수가 결과에 반드시 영향을 주는 것은 아니다. 다음 예를 보자.
+
+$$`\mathrm{FV}(x-x)=\{x\},\qquad \mathrm{eval}(x-x,\sigma)=0\quad\text{for every state }\sigma.`
+
+평가 함수는 $`x`의 값을 두 번 읽지만 두 값이 상쇄된다. 자유 변수는 구문에 관한 개념이고, 실제 의존 여부는 이름 하나의 값을 바꾸었을 때 결과가 달라질 수 있는가에 관한 것이다. 심화 문제에서 이 의존성을 정확히 판별하는 기준을 구한다.
+
+*따름정리 1.2 (상태 갱신).* $`x\notin\mathrm{FV}(e)`를 만족하는 모든 $`e\in E`, $`\sigma\in\Sigma`, $`x\in V`, $`n\in\mathbb Z`에 대해 다음이 성립한다.
+
+$$`\operatorname{eval}\left( {e,\sigma\left\lbrack {x\mapsto n} \right\rbrack} \right) = \operatorname{eval}\left( {e,\sigma} \right).`
+
+*증명.* $`y\in\mathrm{FV}(e)`라 하자. $`x\notin\mathrm{FV}(e)`이므로 $`y\neq x`이고, 갱신의 정의에 따라 $`\sigma[x\mapsto n](y)=\sigma(y)`이다. 따라서 $`\sigma[x\mapsto n]`과 $`\sigma`는 $`\mathrm{FV}(e)` 위에서 일치한다. 보조정리 1.1을 적용하면 된다. $`\square`
+
+예를 들어 $`\sigma(x)=3`이라 하자. $`y\notin\mathrm{FV}(x+4)`이므로 이름 $`y`에 따름정리 1.2를 적용하면 $`\mathrm{eval}(x+4,\sigma[y\mapsto5])=\mathrm{eval}(x+4,\sigma)=7`을 얻는다. 갱신하는 이름이 자유 변수가 아니라는 가정은 꼭 필요하다. $`x\in\mathrm{FV}(x+4)`이고, 갱신 $`\sigma[x\mapsto8]`은 값을 $`12`로 바꾼다.
+
 # 연습문제
 %%%
 tag := "ch01-s7"
@@ -284,7 +284,7 @@ $`S` 위에서의 일치가 $`e`의 평가 결과가 같음을 함의할 때 $`S
 
 *1.4.* 정수의 부호를 바꾸는 $`\operatorname{neg}(e)`를 문법에 추가하라. 정의 1.3에 등식 하나를, 정의 1.5에 규칙 하나를 추가하라. 정리 1.3의 두 방향에서 새 경우를 각각 증명하고, 각 증명에서 귀납가정이 주는 것을 정확히 적어라.
 
-*심화 문제.* 이제 정의 1.1처럼 이항 뺄셈도 허용하자. 한 이름에서만 값이 다른 두 상태가 식에 서로 다른 값을 줄 수 있을 때 그 이름이 해당 식에 필수적이라고 하자. §1.3의 예 $`x-x`에서 보았듯 자유 변수라도 필수적이지 않을 수 있다. 이 언어 전체에 대해 필수 여부를 정확히 판별하는 절차를 제시하고 양방향을 정당화하라.
+*심화 문제.* 이제 정의 1.1처럼 이항 뺄셈도 허용하자. 한 이름에서만 값이 다른 두 상태가 식에 서로 다른 값을 줄 수 있을 때 그 이름이 해당 식에 필수적이라고 하자. §1.5의 예 $`x-x`에서 보았듯 자유 변수라도 필수적이지 않을 수 있다. 이 언어 전체에 대해 필수 여부를 정확히 판별하는 절차를 제시하고 양방향을 정당화하라.
 
 ::::proofExercise
 상태 $`\sigma`에서 $`\sigma(x)=3`이다. 평가 함수로 $`x+4`의 값을 계산한 뒤, 같은 결과를 주는 유도 트리를 그려 보라.
@@ -320,7 +320,7 @@ tag := "ch01-s8"
 number := false
 %%%
 
-*정의 · 10분.* §1.4의 덧셈 규칙, §1.2의 덧셈 등식, 정리 1.3을 칠판에 적는다. $`\sigma(x) = 3`로 고정한다. 한 사람은 $`x + 4`를 계산하고, 다른 사람은 두 공리와 이들을 전제로 쓰는 규칙을 그려 결과를 정당화한다. 수 $`7`은 유도의 어디에서 등장하는가? 이어서 $`8`도 정당화할 수 있는지 묻고 트리를 뿌리부터 읽는다. 칠판 풀이가 예 1.2에 있다. 발표자는 책의 증명을 가리고 다음 두 구성을 연습한다.
+*정의 · 10분.* §1.3의 덧셈 규칙, §1.2의 덧셈 등식, 정리 1.3을 칠판에 적는다. $`\sigma(x) = 3`로 고정한다. 한 사람은 $`x + 4`를 계산하고, 다른 사람은 두 공리와 이들을 전제로 쓰는 규칙을 그려 결과를 정당화한다. 수 $`7`은 유도의 어디에서 등장하는가? 이어서 $`8`도 정당화할 수 있는지 묻고 트리를 뿌리부터 읽는다. 칠판 풀이가 예 1.2에 있다. 발표자는 책의 증명을 가리고 다음 두 구성을 연습한다.
 
 *공동 증명 · 30분.* 칠판을 두 열로 나누고 양쪽에 $`e = \operatorname{add}\left( {e_{1},e_{2}} \right)`를 쓴다. 위에는 주어진 정보를, 아래에는 목표를 적는다. 중간 단계는 참가자들이 채울 수 있도록 비워 둔다.
 
@@ -368,7 +368,7 @@ $$`\frac{\sigma \vdash e \Downarrow n_1}{\sigma \vdash \operatorname{neg}(e) \Do
 
 *Concrete Semantics의 평가 함수.* [_Concrete Semantics_, §§3.1.1–3.1.2, 27–29쪽](https://concrete-semantics.org/)에서 Nipkow와 Klein은 리터럴, 변수, 덧셈 생성자를 N, V, Plus로 쓴다. 함수 aval은 먼저 트리를, 그다음 상태를 받는다. 예를 들어 aval (Plus (V x) (N 4)) s는 상태 s에서 예 1.1의 트리를 평가하며 $`s(x)+4`를 계산한다. §1.2에서는 우리 문법의 네 생성자에 대해 같은 방식으로 평가 함수를 정의했다. [동반 자료 AExp의 aval 정의](https://isabelle.in.tum.de/library/HOL/HOL-IMP/AExp.html)
 
-*합성적 해석.* Reynolds는 §§1.1–1.2에서 술어 논리의 생성자를 그 구성 요소의 의미에 대한 연산으로 해석한다. 우리 산술 언어에서 변수가 있을 수 있는 식의 의미는 상태에서 정수로 가는 함수다. $`\llbracket e\rrbracket(\sigma) = \operatorname{eval}\left( {e,\sigma} \right)`라고 쓰자. 리터럴의 의미는 값이 $`n`인 상수 함수다. 변수는 그 이름의 값을 조회하는 함수를 나타낸다. 덧셈을 해석하려면 그런 함수 $`f,g:\Sigma\rightarrow{\mathbb{Z}}` 둘을 받아 점별로 합한다. 즉 $`\sigma`를 $`f(\sigma) + g(\sigma)`로 보내는 함수를 만든다. 그러면 다음이 성립한다.
+*합성적 해석.* Reynolds는 §§1.1–1.2에서 술어 논리의 생성자를 그 구성 요소의 의미에 대한 연산으로 해석한다. 식 $`x+4`는 상태에 따라 값이 달라진다. 일반적으로 식 $`e`의 *표시*(denotation)는 각 상태를 그 상태에서의 $`e`의 값으로 보내는 함수 $`\llbracket e\rrbracket:\Sigma\to\mathbb Z`다. $`\llbracket e\rrbracket(\sigma) = \operatorname{eval}\left( {e,\sigma} \right)`라고 쓰자. 리터럴의 의미는 값이 $`n`인 상수 함수다. 변수는 그 이름의 값을 조회하는 함수를 나타낸다. 덧셈을 해석하려면 그런 함수 $`f,g:\Sigma\rightarrow{\mathbb{Z}}` 둘을 받아 점별로 합한다. 즉 $`\sigma`를 $`f(\sigma) + g(\sigma)`로 보내는 함수를 만든다. 그러면 다음이 성립한다.
 
 $$`\llbracket \operatorname{add}\left( {e_{1},e_{2}} \right)\rrbracket(\sigma) = \llbracket e_{1}\rrbracket(\sigma) + \llbracket e_{2}\rrbracket(\sigma).`
 
@@ -400,7 +400,7 @@ John C. Reynolds, [_Theories of Programming Languages_](https://www.cs.cmu.edu/~
 
 Benjamin C. Pierce, [_Types and Programming Languages_](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf) (MIT Press, 2002), 3장 §§3.2–3.3, 26–31쪽. §1.1의 선택 읽을거리다. Pierce의 문법에서 귀납법의 각 경우를 도출한 뒤 정의 1.1에도 같은 일을 해 보자.
 
-Xavier Leroy의 _Compiler Verification_ 강의, Wojciech Różowski의 Lean 4 이식판. [산술식과 자유 변수](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Imp.lean#L14-L64). §1.3의 선택 읽을거리다. 그 자료의 일치 증명과 보조정리 1.1의 일치 가정을 비교해 보자.
+Xavier Leroy의 _Compiler Verification_ 강의, Wojciech Różowski의 Lean 4 이식판. [산술식과 자유 변수](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Imp.lean#L14-L64). §1.5의 선택 읽을거리다. 그 자료의 일치 증명과 보조정리 1.1의 일치 가정을 비교해 보자.
 
 # 출처와 형식화
 %%%

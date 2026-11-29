@@ -94,7 +94,7 @@ $$`\sigma \vdash c\ \text{;}\ d \Downarrow \sigma'\Longleftrightarrow\exists \si
 
 *Proof.* Suppose $`D` is a derivation of $`\sigma\vdash(c;d)\Downarrow\sigma'`. Examine its last rule.
 
-1. The command in the conclusion of $`D` is a sequence. Among the six rules of Definition 2.1, only the sequence rule has a sequence in its conclusion. By inversion (Session 1, §1.4), $`D` ends with the sequence rule applied to the commands $`c,d` and the states $`\sigma,\sigma'`.
+1. The command in the conclusion of $`D` is a sequence. Among the six rules of Definition 2.1, only the sequence rule has a sequence in its conclusion. By inversion (Session 1, §1.3), $`D` ends with the sequence rule applied to the commands $`c,d` and the states $`\sigma,\sigma'`.
 2. That rule has premises $`\sigma\vdash c\Downarrow\sigma_1` and $`\sigma_1\vdash d\Downarrow\sigma'` for some state $`\sigma_1`. The two premise derivations witness the right side.
 3. Conversely, take the state $`\sigma_1` and the derivations of $`\sigma\vdash c\Downarrow\sigma_1` and $`\sigma_1\vdash d\Downarrow\sigma'` supplied on the right. Apply the sequence rule. The tree is finite because both of its subtrees are finite. $`\square`
 

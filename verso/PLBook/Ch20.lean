@@ -52,7 +52,7 @@ $$`\begin{aligned}
 
 The assignment in $`\mathrm{elim}(x:=e,L)` is *dead* if $`x\notin L`. In a sequence, the first command is transformed with the set live before the second. A loop body is transformed with the loop-head set, because after the body the execution returns to the loop head. Guards are never changed. For the example, $`\mathrm{elim}(c_0,\{z\})=y:=x+1;\ (z:=y+2;\ \mathsf{skip})`.
 
-As in [Session 1, §1.3](chapter-01/index.html#ch01-s3), states $`\sigma` and $`\sigma''` agree on a set $`X` of names, written $`\sigma|_X=\sigma''|_X`, if $`\sigma(y)=\sigma''(y)` for every $`y\in X`. Agreement passes to subsets: if $`X\subseteq Y` and $`\sigma|_Y=\sigma''|_Y`, then $`\sigma|_X=\sigma''|_X`.
+As in [Session 1, §1.5](chapter-01/index.html#ch01-s3), states $`\sigma` and $`\sigma''` agree on a set $`X` of names, written $`\sigma|_X=\sigma''|_X`, if $`\sigma(y)=\sigma''(y)` for every $`y\in X`. Agreement passes to subsets: if $`X\subseteq Y` and $`\sigma|_Y=\sigma''|_Y`, then $`\sigma|_X=\sigma''|_X`.
 
 Run $`c_0` from a state $`\sigma` with $`\sigma(x)=4`, $`\sigma(w)=9` and $`0` at every other name. Run $`\mathrm{elim}(c_0,\{z\})` from a state $`\sigma''` with $`\sigma''(x)=4`, $`\sigma''(y)=100`, $`\sigma''(z)=-3`, $`\sigma''(w)=20` and $`0` at every other name. The two states agree on $`\{x\}`. After the first assignment both hold $`5` at $`y`, so they agree on $`\{y\}`. After the second both hold $`7` at $`z`. The original then writes $`9` to $`x`, and the transformed command skips. The final states agree on $`\{z\}`. They differ at $`x` and at $`w`. At each program point the states agree on the set computed for that point.
 
