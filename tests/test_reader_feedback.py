@@ -9,7 +9,7 @@ import feedback_actions as actions
 
 class IntakeTests(unittest.TestCase):
     def item(self):
-        return {'number': 1, 'title': 'Session 01', 'body': 'Question', 'html_url': 'https://github.com/Maokami/pl-semantics-seminar/discussions/1'}
+        return {'number': 1, 'title': 'Session 01', 'body': 'Question', 'html_url': 'https://github.com/Maokami/programming-languages/discussions/1'}
 
     def test_bot_reply_does_not_requeue_and_human_edit_does(self):
         item = self.item()
@@ -96,6 +96,9 @@ class IntakeTests(unittest.TestCase):
         with patch.object(f, 'pages', return_value=[changed]), patch.object(f, 'api', return_value=blob):
             self.assertEqual(f.pending([item], [pr]), [])
             self.assertEqual(actions.sources(pr), [('issue', '13')])
+            record['source_url'] = f.LEGACY_URL + 'issues/13'
+            blob['content'] = f.base64.b64encode(f.json.dumps(record).encode()).decode()
+            self.assertEqual(f.proposal_records(pr)[0]['url'], f.REPO_URL + 'issues/13')
             record['source_url'] = 'https://github.com/someone/else/issues/13'
             blob['content'] = f.base64.b64encode(f.json.dumps(record).encode()).decode()
             with self.assertRaises(ValueError):

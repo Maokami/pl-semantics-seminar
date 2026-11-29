@@ -81,7 +81,7 @@ def notification(pr, published=False, record=None, revision=None):
         lines.append(f'게시 리비전 [{revision[:7]}](https://github.com/{REPO}/commit/{revision})')
         target = record.get('target') or ''
         if re.fullmatch(r'(?:ko/)?chapter-(?:0[1-9]|[12][0-9]|3[0-8])/#ch[0-9]{2}[-a-z0-9]*', target):
-            lines.append('[교재 문단 보기](https://maokami.github.io/pl-semantics-seminar/' + target + ')')
+            lines.append('[교재 문단 보기](https://maokami.github.io/programming-languages/' + target + ')')
         if disposition == 'change':
             lines.append('Issue에 `close after publication` 라벨이 있으면 게시 확인 후 완료로 닫습니다. '
                          '추가 문제가 있으면 Reopen하고 댓글을 남겨 주세요. 같은 PR로 다시 닫지 않습니다.')

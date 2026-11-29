@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent
 THREADS = json.loads((ROOT / "static/study-threads.json").read_text())
 LAB_REVISION = "75e26a2974b0b802b4fd2b439cc790b4e14a26e0"
 LAB_REPO = "https://github.com/Maokami/pl-semantics-labs"
-REPO = "https://github.com/Maokami/pl-semantics-seminar"
+REPO = "https://github.com/Maokami/programming-languages"
 
 
 def practice(number, ko):
