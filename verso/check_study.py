@@ -76,6 +76,17 @@ for i in range(1, 39):
         assert any(link.endswith("/discussions/" + thread) for link in chapter.links)
 for asset in ("study.js", "study-math.js", "composer.js", "composer.css", "workbook.js"):
     assert (ROOT / "static" / asset).is_file(), asset
+
+# Old reader bookmarks must still select the same result in both languages.
+for edition, theorem in (("", "Theorem 1.1 (Correspondence)"), ("ko", "정리 1.1 (대응)")):
+    page = (ROOT / edition / "chapter-01/index.html").read_text()
+    for anchor, result in (
+        ("ch01-s5-p-theorem-1-3", theorem),
+        ("ch01-notes-p-corollary-1-2", "Arithmetic.html#updateIrrelevant"),
+        ("ch01-notes-p-corollary-1-4", "Arithmetic.html#uniqueValue"),
+    ):
+        paragraph = page.split(f'id="{anchor}"', 1)[1].split("</p>", 1)[0]
+        assert result in paragraph, (edition, anchor, result)
 print("38 chapters checked, including the three Lean exercises and discussion threads.")
 
 from translation import state

@@ -9,6 +9,17 @@ ELEMENT = re.compile(r'<h[1-3]\b[^>]*\bid="(?P<section>[^"]+)"[^>]*>|'
 LABEL = re.compile(r'<strong>\s*(Definition|Lemma|Theorem|Proposition|Corollary|Example|Exercise)'
                    r'\s+(\d+(?:\.\d+)+)\b')
 
+# Keep previously shared Chapter 1 links attached to the same result after
+# reordering the chapter. The proof-status list uses the same keys.
+CH01_PUBLISHED_KEYS = {
+    'definition-1-4': 'definition-1-5',
+    'definition-1-5': 'definition-1-4',
+    'theorem-1-1': 'theorem-1-3',
+    'corollary-1-2': 'corollary-1-4',
+    'lemma-1-3': 'lemma-1-1',
+    'corollary-1-4': 'corollary-1-2',
+}
+
 
 def address_passages(page):
     start = page.index('<section>', page.index('<main>'))
@@ -32,6 +43,8 @@ def address_passages(page):
         label = LABEL.match(content)
         key = (label[1].lower() + '-' + label[2].replace('.', '-') if label
                else hashlib.sha256(text.encode()).hexdigest()[:12])
+        if label and section.startswith('ch01-'):
+            key = CH01_PUBLISHED_KEYS.get(key, key)
         base = f'{section}-p-{key}'
         counts[base] = count = counts.get(base, 0) + 1
         if label:

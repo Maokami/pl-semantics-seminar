@@ -13,8 +13,6 @@ Let us design a language for a calculator. It has integers, variables, addition,
 
 Take the second expression with $`x=3` and $`y=1`. The sum on the left is $`7` and the sum on the right is $`2`, so the difference is $`5`. Suppose we replace $`x+4` with a longer expression. Finding its value may take more work, but the last step is still the same. Once we have the two values, we subtract the one on the right from the one on the left.
 
-An integer gives us its own value. For a variable, we look up the value it has been given. For a sum or a difference, we find the values of the two parts and add or subtract. Now suppose we want to check the answer someone has written down. We can ask them to show how each step follows from the values they started with or the steps they have already justified. We will prove that, once the variables have values, every answer the calculator gives has such a justification, and no other answer does.
-
 # Abstract syntax and states
 %%%
 tag := "ch01-s1"
@@ -91,13 +89,13 @@ In $`\sigma[x\mapsto8]` only the lookup at $`\operatorname{var}(x)` changes, and
 tag := "ch01-s4"
 %%%
 
-With $`\sigma(x)=3`, we used $`\mathrm{eval}` to compute $`7` for $`x+4`. Suppose we want to show someone why that answer follows. We start with the two operands. The left operand has value $`3` and the right operand has value $`4`. The rule for addition lets us add those two values. If the left operand were itself a sum, we could use the same rule to justify its value in turn.
+With $`\sigma(x)=3`, we used $`\mathrm{eval}` to compute $`x+4` and obtained $`7`. Now start with the proposed answer: “In this state the expression has value 7.” What would count as a proof of that claim?
 
-The claim that expression $`e` has value $`n` in state $`\sigma` is an *evaluation judgment*, written $`\sigma \vdash e \Downarrow n`. For example, in $`\sigma\vdash x+4\Downarrow7` the number to the right of the arrow is the answer we want to justify. The rules below tell us which judgments we can draw from which premises.
+The claim that expression $`e` has value $`n` in state $`\sigma` is an *evaluation judgment*, written $`\sigma \vdash e \Downarrow n`. We can write down both $`\sigma\vdash x+4\Downarrow7` and $`\sigma\vdash x+4\Downarrow8`. The rules below specify which of these judgments have proofs.
 
 An *inference rule* puts its premises above the line and its conclusion below. Once every premise is justified, so is the conclusion. A rule with no premises is an *axiom*. Four rules govern evaluation. Like $`n`, the letters $`n_1` and $`n_2` stand for integers.
 
-*Definition 1.5 (Evaluation judgment).* The judgment $`\sigma\vdash e\Downarrow n` holds exactly when it can be obtained by finitely many applications of the rules below, starting with rules that have no premises.
+*Definition 1.4 (Evaluation judgment).* The judgment $`\sigma\vdash e\Downarrow n` holds exactly when it can be obtained by finitely many applications of the rules below, starting with rules that have no premises.
 
 $$`\frac{}{\sigma\vdash n\Downarrow n}\qquad\frac{}{\sigma\vdash x\Downarrow\sigma(x)}`
 
@@ -127,7 +125,7 @@ Could $`8` be justified? Read the construction backwards. Suppose any tree built
 
 Both activities have names. A *derivation* is a finite tree of rule applications whose root is the judgment proved and whose children derive the premise judgments. The tree of Example 1.2 is a derivation. If $`D` is a derivation whose root is the judgment $`J`, we write $`D:J` and say that $`D` derives $`J`. The *last rule* of a derivation is the rule applied at its root. *Inversion* recovers the possible last rules of a derivation, together with the premises and equalities forced by their conclusions. The backward reading in steps 1–4 was inversion.
 
-From here on, a statement $`\sigma\vdash e\Downarrow n`, as in Theorem 1.3, asserts that the judgment has a derivation. A phrase such as “the judgment $`\sigma\vdash x+4\Downarrow8`” only names the claim.
+From here on, a statement $`\sigma\vdash e\Downarrow n`, as in Theorem 1.1, asserts that the judgment has a derivation. A phrase such as “the judgment $`\sigma\vdash x+4\Downarrow8`” only names the claim.
 
 Each constructor appears in the conclusion of exactly one rule. So the outermost constructor in a judgment fixes the last rule of each of its derivations, as at the root for $`x+4`.
 
@@ -139,7 +137,7 @@ Identify the judgment $`\sigma\vdash e\Downarrow n` with a triple $`(\sigma,e,n)
 The triples with derivations are closed under the rules, since a rule placed under derivations of its premises gives a derivation of its conclusion. Every closed subset contains them: it contains the conclusion of each axiom at the leaves of a derivation, and then each conclusion below, down to the root. So they form the least closed subset.
 :::
 
-Thus evaluation is an *inductively defined relation*. Constructors build expression trees; inference rules build derivation trees. Both use finitely many construction steps. Section 1.4 uses structural induction on each kind of tree.
+Thus evaluation is an *inductively defined relation*: it contains exactly the judgments derivable by the rules. Fix an expression and a state. Can we always derive at least one result? Could we ever derive two different results?
 
 # Correspondence and determinacy
 %%%
@@ -148,7 +146,7 @@ tag := "ch01-s5"
 
 For $`x+4` we established two facts: the rules justify the calculator’s answer, $`7`, and they justify no other answer. Imagine leaving out the variable axiom. The calculator would still return $`7`, but we would have no rule for the value of $`x` and could no longer complete the derivation for the sum. With all four rules in place, do the two accounts agree for every expression?
 
-*Theorem 1.3 (Correspondence).* For every $`e \in E`, $`\sigma \in \Sigma`, and $`n \in {\mathbb{Z}}`,
+*Theorem 1.1 (Correspondence).* For every $`e \in E`, $`\sigma \in \Sigma`, and $`n \in {\mathbb{Z}}`,
 
 $$`\sigma \vdash e \Downarrow n\quad\Longleftrightarrow\quad\operatorname{eval}\left( {e,\sigma} \right) = n.`
 
@@ -159,7 +157,7 @@ We name both directions relative to the evaluator: *soundness* says that every r
 
 *Induction on derivations* is structural induction for derivation trees, whose immediate subtrees are the premise derivations of the last rule. To prove $`\forall D,\ P(D)`, prove $`P(D)` when $`D` is a single axiom, and $`P(D_1)\land P(D_2)\Rightarrow P(D)` when $`D` ends with the addition or subtraction rule applied to $`D_1` and $`D_2`. Here $`P(D_1)` and $`P(D_2)` are the induction hypotheses.
 
-*Proof (from a derivation to a value).* By Definition 1.5, $`\sigma\vdash e\Downarrow n` gives a derivation $`D:\sigma\vdash e\Downarrow n`, so it suffices to prove a property of every derivation. For $`D:\sigma\vdash e\Downarrow n`, read $`\sigma`, $`e` and $`n` from the conclusion of $`D`, and let The symbol $`\coloneqq` reads “is defined as”, and $`\square` marks the end of a proof.
+*Proof (from a derivation to a value).* By Definition 1.4, if $`\sigma\vdash e\Downarrow n` holds, there is a derivation $`D:\sigma\vdash e\Downarrow n`. It therefore suffices to prove the following property of every derivation. Here $`\coloneqq` means “is defined as” and $`\square` marks the end of a proof. For a derivation $`D:\sigma\vdash e\Downarrow n`, read $`\sigma`, $`e` and $`n` from its conclusion and define the property of $`D` by
 
 $$`P(D)\coloneqq\mathrm{eval}(e,\sigma)=n.`
 
@@ -185,11 +183,9 @@ For subtraction, use the subtraction rule on the same two child derivations. Its
 
 The induction on syntax builds a derivation of the computed integer, but the theorem speaks of any candidate integer $`n`. The final sentence of the reverse proof uses the assumption $`\mathrm{eval}(e,\sigma)=n` to identify the two. For $`x+4` the construction rebuilds the tree of Example 1.2.
 
-*Corollary 1.4 (Unique result).* For every $`e\in E` and $`\sigma\in\Sigma` there is an integer $`n` with $`\sigma\vdash e\Downarrow n`, and if also $`\sigma\vdash e\Downarrow m` then $`n=m`. In words, the evaluation judgment is *total* (every expression has a result in every state) and *deterministic* (it has at most one result).
+*Corollary 1.2 (Unique result).* For every $`e\in E` and $`\sigma\in\Sigma` there is an integer $`n` with $`\sigma\vdash e\Downarrow n`, and if also $`\sigma\vdash e\Downarrow m` then $`n=m`. In words, the evaluation judgment is *total* (every expression has a result in every state) and *deterministic* (it has at most one result).
 
-*Proof.* Take $`n=\mathrm{eval}(e,\sigma)`. The reverse direction of Theorem 1.3 gives $`\sigma\vdash e\Downarrow n`. If $`\sigma\vdash e\Downarrow m`, the forward direction gives $`\mathrm{eval}(e,\sigma)=m`, so $`n=m`. $`\square`
-
-Here the evaluator is a total function. Completeness therefore supplies a result for every input, and soundness forces every derivable result to equal that function value. Totality asserts existence; determinacy asserts at most one result.
+*Proof.* Take $`n=\mathrm{eval}(e,\sigma)`. The reverse direction of Theorem 1.1 gives $`\sigma\vdash e\Downarrow n`. If $`\sigma\vdash e\Downarrow m`, the forward direction gives $`\mathrm{eval}(e,\sigma)=m`, so $`n=m`. $`\square`
 
 # Free variables and the coincidence lemma
 %%%
@@ -198,7 +194,7 @@ tag := "ch01-s3"
 
 Do we need every value in the state to evaluate an expression? To evaluate $`x+4` we looked up $`x` in the state. Which names do we look up for $`x+(y-x)`? We look up $`x` twice and $`y` once. Nothing inside either expression gives these names a local value. Each occurrence gets its value from the surrounding state. We call these occurrences *free*, and the names at those occurrences the *free variables* of the expression. The second expression has the set of free variables $`\{x,y\}`.
 
-*Definition 1.4 (Free variables).* The function $`\operatorname{FV}:E\rightarrow\mathcal{P}(V)` assigns a set of variable names to each expression. Here $`\mathcal{P}(V)` is the set of all subsets of $`V`, $`\varnothing` is the empty set, and $`\cup` denotes set union. Define
+*Definition 1.5 (Free variables).* The function $`\operatorname{FV}:E\rightarrow\mathcal{P}(V)` assigns a set of variable names to each expression. Here $`\mathcal{P}(V)` is the set of all subsets of $`V`, $`\varnothing` is the empty set, and $`\cup` denotes set union. Define
 
 $$`\begin{aligned}
 \mathrm{FV}(n)&=\varnothing & \mathrm{FV}(x)&=\{x\}\\
@@ -216,12 +212,12 @@ $$`\mathrm{eval}(x+4,\sigma)=\sigma(x)+4=\sigma'(x)+4=\mathrm{eval}(x+4,\sigma')
 
 This calculation used one fact per node: the agreement $`\sigma'(x)=\sigma(x)` at the leaf $`\operatorname{var}(x)`, no fact about the states at the leaf $`\operatorname{lit}(4)`, since a literal does not read the state, and the addition equation at the root. No single calculation covers every shape of tree. Structural induction supplies such a calculation node by node.
 
-*Lemma 1.1 (Coincidence).* For every $`e \in E` and $`\sigma,\sigma' \in \Sigma`,
+*Lemma 1.3 (Coincidence).* For every $`e \in E` and $`\sigma,\sigma' \in \Sigma`,
 
 $$`\sigma \rvert_{\operatorname{FV}{(e)}} = \sigma' \rvert_{\operatorname{FV}{(e)}}\quad\Longrightarrow\quad\operatorname{eval}\left( {e,\sigma} \right) = \operatorname{eval}\left( {e,\sigma'} \right).`
 
 :::disclosure
-Proof of Lemma 1.1
+Proof of Lemma 1.3
 
 *Proof.* By structural induction on $`e` we prove the property below.
 
@@ -253,13 +249,13 @@ $$`\mathrm{FV}(x-x)=\{x\},\qquad \mathrm{eval}(x-x,\sigma)=0\quad\text{for every
 
 The evaluator reads $`x` twice, but the values cancel. Free variables describe the syntax; actual dependence concerns whether changing a name's value can change the result. The further problem gives an exact test for that dependence.
 
-*Corollary 1.2 (State update).* For every $`e\in E`, $`\sigma\in\Sigma`, $`x\in V` and $`n\in\mathbb Z` with $`x\notin\mathrm{FV}(e)`,
+*Corollary 1.4 (State update).* For every $`e\in E`, $`\sigma\in\Sigma`, $`x\in V` and $`n\in\mathbb Z` with $`x\notin\mathrm{FV}(e)`,
 
 $$`\operatorname{eval}\left( {e,\sigma\left\lbrack {x\mapsto n} \right\rbrack} \right) = \operatorname{eval}\left( {e,\sigma} \right).`
 
-*Proof.* Let $`y\in\mathrm{FV}(e)`. Since $`x\notin\mathrm{FV}(e)`, $`y\neq x`, so $`\sigma[x\mapsto n](y)=\sigma(y)` by the definition of update. Thus $`\sigma[x\mapsto n]` and $`\sigma` agree on $`\mathrm{FV}(e)`. Apply Lemma 1.1. $`\square`
+*Proof.* Let $`y\in\mathrm{FV}(e)`. Since $`x\notin\mathrm{FV}(e)`, $`y\neq x`, so $`\sigma[x\mapsto n](y)=\sigma(y)` by the definition of update. Thus $`\sigma[x\mapsto n]` and $`\sigma` agree on $`\mathrm{FV}(e)`. Apply Lemma 1.3. $`\square`
 
-For instance, take $`\sigma(x)=3`. Since $`y\notin\mathrm{FV}(x+4)`, Corollary 1.2 applied to the name $`y` gives $`\mathrm{eval}(x+4,\sigma[y\mapsto5])=\mathrm{eval}(x+4,\sigma)=7`. The hypothesis that the updated name is not free is needed: $`x\in\mathrm{FV}(x+4)`, and the update $`\sigma[x\mapsto8]` changes the value to $`12`.
+For instance, take $`\sigma(x)=3`. Since $`y\notin\mathrm{FV}(x+4)`, Corollary 1.4 applied to the name $`y` gives $`\mathrm{eval}(x+4,\sigma[y\mapsto5])=\mathrm{eval}(x+4,\sigma)=7`. The hypothesis that the updated name is not free is needed: $`x\in\mathrm{FV}(x+4)`, and the update $`\sigma[x\mapsto8]` changes the value to $`12`.
 
 # Exercises
 %%%
@@ -267,20 +263,20 @@ tag := "ch01-s7"
 number := false
 %%%
 
-*1.1.* Let $`e = \operatorname{add}\left( {\operatorname{var}(x),\operatorname{add}\left( {\operatorname{lit}(4),\operatorname{var}(z)} \right)} \right)`, with $`x,y,z` distinct. Suppose $`\sigma(x) = 2`, $`\sigma(y) = 9`, and $`\sigma(z) = 5`. Compute $`\operatorname{eval}\left( {e,\sigma} \right)` and $`\operatorname{FV}(e)` using their defining equations. Use Corollary 1.2 to determine $`\operatorname{eval}\left( {e,\sigma\left\lbrack {y\mapsto - 1} \right\rbrack} \right)`.
+*1.1.* Let $`e = \operatorname{add}\left( {\operatorname{var}(x),\operatorname{add}\left( {\operatorname{lit}(4),\operatorname{var}(z)} \right)} \right)`, with $`x,y,z` distinct. Suppose $`\sigma(x) = 2`, $`\sigma(y) = 9`, and $`\sigma(z) = 5`. Compute $`\operatorname{eval}\left( {e,\sigma} \right)` and $`\operatorname{FV}(e)` using their defining equations. Use Corollary 1.4 to determine $`\operatorname{eval}\left( {e,\sigma\left\lbrack {y\mapsto - 1} \right\rbrack} \right)`.
 
 *1.2.* Let $`e = \operatorname{add}\left( {\operatorname{var}(x),\operatorname{var}(y)} \right)`, with $`x \neq y`.
 
 1. Give two states that agree at $`x` and yield different values for $`e`.
-2. Give two states that disagree at both $`x` and $`y` and yield the same value for $`e`. State the converse of Lemma 1.1 and explain why this example refutes it.
+2. Give two states that disagree at both $`x` and $`y` and yield the same value for $`e`. State the converse of Lemma 1.3 and explain why this example refutes it.
 
 *1.3.* Write $`{\mathbb{N}} = \left\{ {0,1,2,\ldots} \right\}` for the natural numbers. Let $`E_+` be the expressions built from literals, variables and addition. For each $`x \in V`, define $`m_{x}:E_+\rightarrow{\mathbb{N}}` by structural recursion so that $`m_{x}(e)` counts the occurrences of $`x` in $`e`. Prove by structural induction that for every $`e \in E_+`, every $`\sigma \in \Sigma`, and every $`k \in {\mathbb{Z}}`,
 
 $$`\operatorname{eval}\left( {e,\sigma\left\lbrack {x\mapsto \sigma(x) + k} \right\rbrack} \right) = \operatorname{eval}\left( {e,\sigma} \right) + k \cdot m_{x}(e).`
 
-Call $`S \subseteq V` sufficient for $`e` if agreement on $`S` implies equal evaluations of $`e`. Use Lemma 1.1 and the equation with $`k = 1` to show that $`\operatorname{FV}(e)` is the least sufficient set under inclusion.
+Call $`S \subseteq V` sufficient for $`e` if agreement on $`S` implies equal evaluations of $`e`. Use Lemma 1.3 and the equation with $`k = 1` to show that $`\operatorname{FV}(e)` is the least sufficient set under inclusion.
 
-*1.4.* Extend the grammar with $`\operatorname{neg}(e)` for integer negation. Add one equation to Definition 1.3 and one rule to Definition 1.5. Prove the new case in each direction of Theorem 1.3. Write down exactly what your induction hypothesis supplies in each proof.
+*1.4.* Extend the grammar with $`\operatorname{neg}(e)` for integer negation. Add one equation to Definition 1.3 and one rule to Definition 1.4. Prove the new case in each direction of Theorem 1.1. Write down exactly what your induction hypothesis supplies in each proof.
 
 *Further problem.* Now include binary subtraction, as in Definition 1.1. Say that a name is essential to an expression if two states differing only at that name can give different values. The example $`x-x` in §1.5 shows that a free name need not be essential. Give an exact decision procedure for the full language and justify both directions.
 
@@ -318,14 +314,14 @@ tag := "ch01-s8"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Copy the addition rule from §1.3, the addition equation from §1.2 and Theorem 1.3 onto the board. Fix $`\sigma(x) = 3`. Ask one participant to compute $`x + 4` and another to justify the result by drawing the two axioms and the rule that uses them. Where does the number $`7` enter the derivation? Then ask whether $`8` could be justified, and read the tree from its root. Example 1.2 gives the board solution. The presenter covers the printed proof and rehearses the two constructions below.
+*Definitions · 10 minutes.* Copy the addition rule from §1.3, the addition equation from §1.2 and Theorem 1.1 onto the board. Fix $`\sigma(x) = 3`. Ask one participant to compute $`x + 4` and another to justify the result by drawing the two axioms and the rule that uses them. Where does the number $`7` enter the derivation? Then ask whether $`8` could be justified, and read the tree from its root. Example 1.2 gives the board solution. The presenter covers the printed proof and rehearses the two constructions below.
 
 *Joint proof · 30 minutes.* Divide the board into two columns. Use $`e = \operatorname{add}\left( {e_{1},e_{2}} \right)` in both. Write the given information at the top and the goal at the bottom. Leave room for participants to supply the intermediate steps.
 
 1. *Given a derivation of* $`\sigma \vdash e \Downarrow n`. Recover its last rule. Label the two premise results $`n_1` and $`n_2`. Which fact about $`n` comes from the rule itself? What further equality comes from applying the induction hypothesis to each premise? Combine the three equalities to compute $`\operatorname{eval}\left( {e,\sigma} \right)`.
 2. *Given the tree* $`e`. The goal is a derivation of $`\sigma \vdash e \Downarrow \operatorname{eval}\left( {e,\sigma} \right)`. Write the two child judgments that structural induction supplies, including their results. Use the addition rule to assemble them and check the result at the root against the goal.
 
-*Proof review · 20 minutes.* Test the two implications. Consider two independent changes to Definition 1.5. In each case keep the evaluator and the other rules fixed, and take the least relation generated by the modified rules.
+*Proof review · 20 minutes.* Test the two implications. Consider two independent changes to Definition 1.4. In each case keep the evaluator and the other rules fixed, and take the least relation generated by the modified rules.
 
 1. Delete the variable axiom. Can a derivable result disagree with the evaluator? Does every expression still have a derivation? Test $`\operatorname{var}(x)`.
 2. Restore the variable axiom and add an axiom allowing $`\operatorname{lit}(0)` to evaluate to $`1` in any state. Does every computed result still have a derivation? Does every derivation give the computed result? Test $`\operatorname{lit}(0)`.
@@ -338,17 +334,17 @@ tag := "ch01-s9"
 number := false
 %%%
 
-*Reading for the Seminar.* Deleting the variable axiom leaves a subset of the original derivations. Every remaining derivation therefore gives the evaluator’s result, by the forward implication of Theorem 1.3 for the original rules. But no remaining rule concludes a judgment about $`\operatorname{var}(x)`, although $`\operatorname{eval}\left( {\operatorname{var}(x),\sigma} \right) = \sigma(x)`. Thus completeness fails, while soundness is preserved.
+*Reading for the Seminar.* Deleting the variable axiom leaves a subset of the original derivations. Every remaining derivation therefore gives the evaluator’s result, by the forward implication of Theorem 1.1 for the original rules. But no remaining rule concludes a judgment about $`\operatorname{var}(x)`, although $`\operatorname{eval}\left( {\operatorname{var}(x),\sigma} \right) = \sigma(x)`. Thus completeness fails, while soundness is preserved.
 
 Adding the extra axiom preserves every original derivation. The reverse implication still holds. The new axiom derives $`\sigma \vdash \operatorname{lit}(0) \Downarrow 1`, while $`\operatorname{eval}\left( {\operatorname{lit}(0),\sigma} \right) = 0`. Thus soundness fails, while completeness is preserved, and the original literal axiom gives a second result for this same tree and state.
 
-*1.1.* The evaluation equations give $`\operatorname{eval}\left( {e,\sigma} \right) = 2 + \left( {4 + 5} \right) = 11`. The free-variable equations give $`\operatorname{FV}(e) = \left\{ x \right\} \cup \left( {\varnothing \cup \left\{ z \right\}} \right) = \left\{ {x,z} \right\}`. Since $`y \notin \operatorname{FV}(e)`, Corollary 1.2 gives $`\operatorname{eval}\left( {e,\sigma\left\lbrack {y\mapsto - 1} \right\rbrack} \right) = 11`.
+*1.1.* The evaluation equations give $`\operatorname{eval}\left( {e,\sigma} \right) = 2 + \left( {4 + 5} \right) = 11`. The free-variable equations give $`\operatorname{FV}(e) = \left\{ x \right\} \cup \left( {\varnothing \cup \left\{ z \right\}} \right) = \left\{ {x,z} \right\}`. Since $`y \notin \operatorname{FV}(e)`, Corollary 1.4 gives $`\operatorname{eval}\left( {e,\sigma\left\lbrack {y\mapsto - 1} \right\rbrack} \right) = 11`.
 
 *1.2.* Write the coordinates in the order $`\left( {x,y} \right)` and give every other name value zero. The states $`\left( {1,2} \right)` and $`\left( {1,3} \right)` agree at $`x` but yield $`3` and $`4`. The states $`\left( {1,2} \right)` and $`\left( {2,1} \right)` both yield $`3`, although they disagree at both free names. Thus equal results at two states do not imply agreement on the free variables.
 
 *1.3.* A literal has occurrence count zero. A variable leaf has count one if it carries $`x` and zero otherwise. At an addition, add the two counts. For a literal, the value changes by zero. For a variable, updating the state changes its value by $`k` exactly when the leaf carries $`x`. For an addition, the two induction hypotheses say the changes in its children are $`k \cdot m_{x}\left( e_{1} \right)` and $`k \cdot m_{x}\left( e_{2} \right)`. Adding these changes gives $`k \cdot m_{x}\left( {\operatorname{add}\left( {e_{1},e_{2}} \right)} \right)`.
 
-Lemma 1.1 proves sufficiency of $`\operatorname{FV}(e)`. If a sufficient set $`S` omits some $`x \in \operatorname{FV}(e)`, then the occurrence count at $`x` is positive. Take any state and increase only its value at $`x` by one. The states agree on $`S` but the equation just proved gives different evaluation results. This contradicts sufficiency. Therefore $`\operatorname{FV}(e) \subseteq S` for every sufficient $`S`.
+Lemma 1.3 proves sufficiency of $`\operatorname{FV}(e)`. If a sufficient set $`S` omits some $`x \in \operatorname{FV}(e)`, then the occurrence count at $`x` is positive. Take any state and increase only its value at $`x` by one. The states agree on $`S` but the equation just proved gives different evaluation results. This contradicts sufficiency. Therefore $`\operatorname{FV}(e) \subseteq S` for every sufficient $`S`.
 
 *1.4.* The equation is $`\operatorname{eval}\left( {\operatorname{neg}(e),\sigma} \right) = - \operatorname{eval}\left( {e,\sigma} \right)`. The new rule is
 
@@ -358,7 +354,7 @@ Given a derivation ending with that rule, the induction hypothesis for its premi
 
 *Further problem.* The variable `x` occurs twice in `x − x`, yet its value is zero in every state. To decide whether a name matters, assign each name a signed integer coefficient. Its coefficient in a literal is zero. In a variable leaf it is one when the names agree and zero otherwise. Add the coefficients at an addition node and subtract the right coefficient from the left at a subtraction node.
 
-Fix a name and two states that agree elsewhere, and let `d` be the second state's value at that name minus the first state's value there. Structural induction gives a stronger statement: the second evaluation minus the first is the coefficient times `d`. For a same-name leaf the difference is exactly `d`; at a subtraction node the two induction hypotheses give `a*d − b*d = (a−b)*d`. The literal, other-name, and addition cases follow directly from their evaluation equations. If the coefficient vanishes, the difference always vanishes. If it is nonzero, choose a state and increase that coordinate by one. The values then differ by the nonzero coefficient. This calculation also explains why the coincidence lemma (Lemma 1.1) holds in the full language although free variables need not be essential.
+Fix a name and two states that agree elsewhere, and let `d` be the second state's value at that name minus the first state's value there. Structural induction gives a stronger statement: the second evaluation minus the first is the coefficient times `d`. For a same-name leaf the difference is exactly `d`; at a subtraction node the two induction hypotheses give `a*d − b*d = (a−b)*d`. The literal, other-name, and addition cases follow directly from their evaluation equations. If the coefficient vanishes, the difference always vanishes. If it is nonzero, choose a state and increase that coordinate by one. The values then differ by the nonzero coefficient. This calculation also explains why the coincidence lemma (Lemma 1.3) holds in the full language although free variables need not be essential.
 
 *Further reading · Syntax and meaning.*
 
@@ -374,23 +370,23 @@ This is precisely the third evaluation equation. The definition is *compositiona
 
 *Further reading · Free variables.*
 
-An expression is *closed* if its set of free variables is empty. Any two states agree on the empty set, which has no name at which they could differ. So by Lemma 1.1 a closed expression has the same value in every state.
+An expression is *closed* if its set of free variables is empty. Any two states agree on the empty set, which has no name at which they could differ. So by Lemma 1.3 a closed expression has the same value in every state.
 
 Only the restriction of a state to the finite set of free names matters. Any two extensions of this restricted assignment to all names give the same value: take the two extensions as the states in the coincidence lemma. Thus an evaluator supplied with a full state also defines a value from just the restricted assignment, and choosing zero or any other default for the missing names gives the same result. This is why a later data-flow analysis can reason about sets of names even though the execution rules operate on complete states.
 
 *Further reading · Judgments.*
 
-*Notation in the source.* Winskel writes $`\langle a,\sigma\rangle \rightarrow n` (§2.2, p. 13) and $`\langle c,\sigma\rangle \rightarrow \sigma'` (§2.4, p. 19) for complete expression and command evaluations. Here the double downward arrow serves that role in both judgments. His addition rule makes the sum of the two premise results a side condition on the conclusion. Definition 1.5 writes that sum directly in the conclusion. [Winskel, §§2.2, 2.4](https://doi.org/10.7551/mitpress/3054.001.0001)
+*Notation in the source.* Winskel writes $`\langle a,\sigma\rangle \rightarrow n` (§2.2, p. 13) and $`\langle c,\sigma\rangle \rightarrow \sigma'` (§2.4, p. 19) for complete expression and command evaluations. Here the double downward arrow serves that role in both judgments. His addition rule makes the sum of the two premise results a side condition on the conclusion. Definition 1.4 writes that sum directly in the conclusion. [Winskel, §§2.2, 2.4](https://doi.org/10.7551/mitpress/3054.001.0001)
 
 The BigStep chapter of _PLFA_ uses $`\gamma \vdash M \Downarrow V` for evaluation of a lambda term. Its $`\gamma` is an environment that binds variables to closures (terms paired with environments for their free variables). In our imperative language the object supplied to the left of the turnstile is the current state of integer variables. [PLFA, BigStep](https://plfa.github.io/BigStep/#big-step-evaluation)
 
-*A direct proof of determinacy.* In §3.2, Proposition 3.3, Winskel proves uniqueness directly from the rules by structural induction on the expression. Here is the addition case for our grammar. Fix $`e = \operatorname{add}\left( {e_{1},e_{2}} \right)` and suppose two derivations have results $`n` and $`n'` in the same state. Inverting their last rules produces child results $`n_1,n_2` and $`n_1',n_2'`, with $`n = n_1 + n_2` and $`n' = n_1' + n_2'`. The induction hypothesis for $`e_{1}` applies to its two evaluations in this state, so $`n_1 = n_1'`. The hypothesis for $`e_{2}` gives $`n_2 = n_2'`. Hence $`n = n'`. The axiom cases force the results to be the literal or the value stored at the given name. This proof establishes uniqueness even before an evaluator has been defined. Existence is a separate assertion, supplied here by the reverse direction of Theorem 1.3.
+*A direct proof of determinacy.* In §3.2, Proposition 3.3, Winskel proves uniqueness directly from the rules by structural induction on the expression. Here is the addition case for our grammar. Fix $`e = \operatorname{add}\left( {e_{1},e_{2}} \right)` and suppose two derivations have results $`n` and $`n'` in the same state. Inverting their last rules produces child results $`n_1,n_2` and $`n_1',n_2'`, with $`n = n_1 + n_2` and $`n' = n_1' + n_2'`. The induction hypothesis for $`e_{1}` applies to its two evaluations in this state, so $`n_1 = n_1'`. The hypothesis for $`e_{2}` gives $`n_2 = n_2'`. Hence $`n = n'`. The axiom cases force the results to be the literal or the value stored at the given name. This proof establishes uniqueness even before an evaluator has been defined. Existence is a separate assertion, supplied here by the reverse direction of Theorem 1.1.
 
-Induction on the expression works here because each premise of a rule concerns a child of the expression in the conclusion. The forward direction of Theorem 1.3 could be proved the same way. In Session 2 a premise of the loop iteration rule concerns the same loop in a new state: a smaller derivation, but not a smaller command. Induction on derivations still gives a hypothesis for that premise, and induction on command syntax does not.
+Induction on the expression works here because each premise of a rule concerns a child of the expression in the conclusion. The forward direction of Theorem 1.1 could be proved the same way. In Session 2 a premise of the loop iteration rule concerns the same loop in a new state: a smaller derivation, but not a smaller command. Induction on derivations still gives a hypothesis for that premise, and induction on command syntax does not.
 
 *Further reading · Sources.*
 
-Glynn Winskel, [_The Formal Semantics of Programming Languages: An Introduction_](https://doi.org/10.7551/mitpress/3054.001.0001) (MIT Press, 1993). In chapter 2, [§§2.1–2.2, pp. 11–16](https://doi.org/10.7551/mitpress/3054.001.0001), read the formation rules, the definition of a state and the evaluations of a number, a location and a sum. Our grammar includes subtraction and takes strings as variable names. In chapter 3, [§3.2, Proposition 3.3, p. 30](https://doi.org/10.7551/mitpress/3054.001.0001), trace the two derivations for a sum. Proposition 3.3 proves determinacy, and Exercise 3.4 on the same page asks for existence. Theorem 1.3 of this chapter supplies both facts by relating the rules to a function. The corresponding graph equality is Winskel’s §5.3, Lemma 5.3.
+Glynn Winskel, [_The Formal Semantics of Programming Languages: An Introduction_](https://doi.org/10.7551/mitpress/3054.001.0001) (MIT Press, 1993). In chapter 2, [§§2.1–2.2, pp. 11–16](https://doi.org/10.7551/mitpress/3054.001.0001), read the formation rules, the definition of a state and the evaluations of a number, a location and a sum. Our grammar includes subtraction and takes strings as variable names. In chapter 3, [§3.2, Proposition 3.3, p. 30](https://doi.org/10.7551/mitpress/3054.001.0001), trace the two derivations for a sum. Proposition 3.3 proves determinacy, and Exercise 3.4 on the same page asks for existence. Theorem 1.1 of this chapter supplies both facts by relating the rules to a function. The corresponding graph equality is Winskel’s §5.3, Lemma 5.3.
 
 Tobias Nipkow and Gerwin Klein, [_Concrete Semantics with Isabelle/HOL_](https://concrete-semantics.org/), chapter 3, §§3.1.1–3.1.2, pp. 27–29. For §1.2, read from the datatype for arithmetic expressions to the equations for aval. [Isabelle theory and worked evaluations.](https://isabelle.in.tum.de/library/HOL/HOL-IMP/AExp.html)
 
@@ -398,7 +394,7 @@ John C. Reynolds, [_Theories of Programming Languages_](https://www.cs.cmu.edu/~
 
 Benjamin C. Pierce, [_Types and Programming Languages_](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf) (MIT Press, 2002), chapter 3, §§3.2–3.3, pp. 26–31. Optional for §1.1. Derive the induction cases from Pierce’s grammar, then do the same for Definition 1.1.
 
-Xavier Leroy’s _Compiler Verification_ course, Lean 4 port by Wojciech Różowski. [Arithmetic expressions and free variables](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Imp.lean#L14-L64). Optional for §1.5. Compare the coincidence proof there with the agreement hypothesis of Lemma 1.1.
+Xavier Leroy’s _Compiler Verification_ course, Lean 4 port by Wojciech Różowski. [Arithmetic expressions and free variables](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Imp.lean#L14-L64). Optional for §1.5. Compare the coincidence proof there with the agreement hypothesis of Lemma 1.3.
 
 # Sources and Formalization
 %%%
@@ -408,8 +404,8 @@ number := false
 
 The syntax, states and evaluation function follow the arithmetic fragment of Leroy’s IMP. The four evaluation rules are formulated here on that syntax. Winskel identifies the graph of an expression’s meaning, the set of pairs of a state and the value in that state, with the pairs of states and integers justified by his rules. [Source and proof references](imp-card/index.html#imp-sources) · [Winskel, §5.3, pp. 61–62](https://doi.org/10.7551/mitpress/3054.001.0001)
 
-* *Lemma 1.1.* Formulated in this book. Checked in Lean ([`coincidence`](lean/Arithmetic.html#coincidence) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Corollary 1.2.* Formulated in this book. Checked in Lean ([`updateIrrelevant`](lean/Arithmetic.html#updateIrrelevant) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Theorem 1.3.* Formulated in this book. Corresponds to Winskel Lemma 5.3. Checked in Lean ([`correspondence`](lean/Arithmetic.html#correspondence) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Corollary 1.4.* Formulated in this book. Checked in Lean ([`uniqueValue`](lean/Arithmetic.html#uniqueValue) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Definition 1.5.* Formulated in this book.
+* *Definition 1.4.* Formulated in this book.
+* *Theorem 1.1.* Formulated in this book. Corresponds to Winskel Lemma 5.3. Checked in Lean ([`correspondence`](lean/Arithmetic.html#correspondence) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Corollary 1.2.* Formulated in this book. Checked in Lean ([`uniqueValue`](lean/Arithmetic.html#uniqueValue) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 1.3.* Formulated in this book. Checked in Lean ([`coincidence`](lean/Arithmetic.html#coincidence) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Corollary 1.4.* Formulated in this book. Checked in Lean ([`updateIrrelevant`](lean/Arithmetic.html#updateIrrelevant) · [IMP card references](imp-card/index.html#imp-sources)).

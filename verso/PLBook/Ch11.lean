@@ -177,7 +177,7 @@ number := false
 
 *11.3.* A proposed forward rule concludes $`\{Q\}\,x:=e\,\{Q[e/x]\}`. Give an assertion $`Q`, an expression $`e` and a state that show this triple is not valid in general.
 
-*11.4.* Suppose $`x\notin\mathrm{FV}(a_i)` for every $`i`, where $`\mathrm{FV}` is the free-variable set of [Session 1, Definition 1.4](chapter-01/index.html#ch01-s3). Prove $`a_i[e/x]=a_i` and conclude $`\models\{Q\}\,x:=e\,\{Q\}` for $`Q=\varphi(a_1,\ldots,a_j)`. Which result of Session 1 gives the same conclusion without substitution?
+*11.4.* Suppose $`x\notin\mathrm{FV}(a_i)` for every $`i`, where $`\mathrm{FV}` is the free-variable set of [Session 1, Definition 1.5](chapter-01/index.html#ch01-s3). Prove $`a_i[e/x]=a_i` and conclude $`\models\{Q\}\,x:=e\,\{Q\}` for $`Q=\varphi(a_1,\ldots,a_j)`. Which result of Session 1 gives the same conclusion without substitution?
 
 *11.5.* Let $`W=\mathsf{while\ true\ do\ skip}`. Explain why every triple $`\{P\}\,W\,\{Q\}` is valid. Then show that $`\{P\}\,(W;c)\,\{Q\}` is valid for every command $`c`.
 
@@ -221,7 +221,7 @@ number := false
 
 *11.3.* Take $`Q` to be $`x=0` and $`e=x+1`. By Lemma 11.6, $`Q[e/x]` is $`x+1=0`. Start in a state with $`x=0`, so $`Q` holds. The final state has $`x=1`, where $`x+1=0` fails.
 
-*11.4.* By structural induction on $`a`: a literal is unchanged; a variable leaf is a name $`y\neq x`, since $`x\notin\mathrm{FV}(y)=\{y\}`; at a binary node $`x` is in neither child’s set, and the two induction hypotheses give the result. Lemma 11.6 then gives $`Q[e/x]=\varphi(a_1,\ldots,a_j)=Q`, and Theorem 11.7 gives the triple. Without substitution, [Session 1, Corollary 1.2](chapter-01/index.html#ch01-s3) gives $`\mathrm{eval}(a_i,\sigma[x\mapsto n])=\mathrm{eval}(a_i,\sigma)` for every $`n`, so $`Q` holds at $`\sigma` exactly when it holds at the updated state.
+*11.4.* By structural induction on $`a`: a literal is unchanged; a variable leaf is a name $`y\neq x`, since $`x\notin\mathrm{FV}(y)=\{y\}`; at a binary node $`x` is in neither child’s set, and the two induction hypotheses give the result. Lemma 11.6 then gives $`Q[e/x]=\varphi(a_1,\ldots,a_j)=Q`, and Theorem 11.7 gives the triple. Without substitution, [Session 1, Corollary 1.4](chapter-01/index.html#ch01-s3) gives $`\mathrm{eval}(a_i,\sigma[x\mapsto n])=\mathrm{eval}(a_i,\sigma)` for every $`n`, so $`Q` holds at $`\sigma` exactly when it holds at the updated state.
 
 *11.5.* No state $`\sigma'` satisfies $`\sigma\vdash W\Downarrow\sigma'`, so the premise of validity never holds. An execution $`\sigma\vdash(W;c)\Downarrow\sigma'` would give, by [Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3), a state $`\sigma_1` with $`\sigma\vdash W\Downarrow\sigma_1`. There is none, so $`\{P\}\,(W;c)\,\{Q\}` is valid as well. Session 12, Exercise 12.4, derives $`\{P\}\,W\,\{Q\}` in the proof system of that session.
 
