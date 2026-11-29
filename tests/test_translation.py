@@ -1,12 +1,14 @@
 from pathlib import Path
 import sys
 import unittest
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'verso'), str(ROOT / 'scripts')]
 import translation
 import translation_intake as intake
+import korean_site
 
 
 class TranslationTests(unittest.TestCase):
@@ -36,6 +38,23 @@ class TranslationTests(unittest.TestCase):
             self.assertNotEqual(initial[1], translation.stamps(src)[1])
         with patch.dict(records['free variable'], ko='새 표기'):
             self.assertEqual(initial, translation.stamps(src))
+
+    def test_stale_edition_preserves_inbound_url_without_presenting_old_text(self):
+        with TemporaryDirectory() as tmp:
+            site = Path(tmp)
+            (site / 'index.html').write_text('<h1>Book</h1>')
+            for n in range(1, 39):
+                dest = site / f'chapter-{n:02}' / 'index.html'
+                dest.parent.mkdir()
+                dest.write_text('<h1>Chapter</h1>')
+            with patch.object(korean_site, 'state', lambda n: 'stale' if n == 1 else 'missing'):
+                korean_site.publish(site, site)
+            outdated = (site / 'ko/chapter-01/index.html').read_text()
+            self.assertIn('번역 갱신 대기', outdated)
+            self.assertIn('href="../../chapter-01/index.html"', outdated)
+            self.assertIn('location.hash', outdated)
+            self.assertFalse((site / 'ko/chapter-02/index.html').exists())
+            self.assertIn('ko/index.html#ch02', (site / 'chapter-02/index.html').read_text())
 
     def test_human_translation_pr_holds_queue(self):
         def pages(url):

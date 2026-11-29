@@ -90,9 +90,6 @@ safe-outputs:
       - verso/PLBook/MachineCard.lean
       - verso/PLBook/LambdaCard.lean
       - verso/PLBook/Translations/Ch*.lean
-      - verso/PLBook/Ko/Ch*.lean
-      - verso/PLBook/Ko/Glossary.lean
-      - verso/PLBook/Ko/LanguageCard.lean
       - feedback/reviews/*.json
     max-patch-files: 8
     max-patch-size: 256
@@ -123,8 +120,7 @@ Prepare ONE small PR for the selected items. Prefer precise, justified edits ove
 adding new theory. For a ko/chapter-NN reader link, compare the paragraph in PLBook/Translations/ChNN.lean
 with the English original. Correct translation-only errors there and retain ko/ in the record target.
 For an English source change, the translation queue owns retranslation.
-Keep an existing legacy Ko counterpart consistent when the same
-passage is affected; do not create new chapter translations. For each item create
+Leave archived Ko manuscripts in their historical edition. For each item create
 feedback/reviews/<key>.json with fields
 key, source_url, disposition (change/no-change/needs-discussion), reason_ko,
 target (chapter-NN/#existing-section-or-passage, prefixed with ko/ for translation corrections), sections (array), validation (array of actually performed checks).
