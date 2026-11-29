@@ -24,7 +24,7 @@ $$`E:\quad\frac{\dfrac{}{\sigma\vdash x:=1\Downarrow\sigma_2}\qquad\dfrac{}{\sig
 
 To compare the executions of the second assignment from the same state, we first need $`\sigma_1=\sigma_2`. Here both left leaves give $`\sigma[x\mapsto1]`. The right leaves give $`\sigma'=\sigma_1[x\mapsto2]` and $`\sigma''=\sigma_2[x\mapsto2]`. In §3.2 the first command can itself be a loop, so identifying the intermediate states will require an induction hypothesis.
 
-Use derivations as in [Session 1, Definition 1.5](chapter-01/index.html#ch01-s4) and their heights as in [Session 2, §2.4](chapter-02/index.html#ch02-s4). Each assignment leaf above has height zero, and each sequence root has height one.
+Use derivations as in [Session 1, Definition 1.4](chapter-01/index.html#ch01-s4) and their heights as in [Session 2, §2.4](chapter-02/index.html#ch02-s4). Each assignment leaf above has height zero, and each sequence root has height one.
 
 Apply [Session 1, §1.4](chapter-01/index.html#ch01-s5) to execution trees. To prove $`\forall D,\ P(D)`, the induction hypotheses now concern the immediate execution premises of Session 2, Definition 2.1. A loop premise may concern exactly the command at the root, yet the premise tree has smaller height. Induction on syntax alone would give a hypothesis for the body and none for the next execution of the loop.
 
@@ -104,7 +104,7 @@ tag := "ch03-s3"
 
 Consider $`x\neq y` and the command `x := y; y := x + 1`. Take two states $`\sigma` and $`\sigma'` with $`\sigma(y)=\sigma'(y)=5`. Both executions end with 5 at $`x` and 6 at $`y`. If $`\sigma` and $`\sigma'` differ at a third variable $`z`, the final states also differ at $`z`. So "the same initial state" in Theorem 3.2 means equality of complete functions.
 
-Determinacy states that there is *at most one* final state. As [Session 1, Corollary 1.4](chapter-01/index.html#ch01-s5) called the evaluation judgment deterministic, we call a command *deterministic* when it has at most one final state from each initial state. Theorem 3.2 says that every IMP command is deterministic. For example, let $`W=\mathsf{while\ true\ do\ skip}`. The least-height argument in [Session 2, §2.4](chapter-02/index.html#ch02-s4) proves that this loop has no terminating derivation. The empty set of final states satisfies the uniqueness claim.
+Determinacy states that there is *at most one* final state. As [Session 1, Corollary 1.2](chapter-01/index.html#ch01-s5) called the evaluation judgment deterministic, we call a command *deterministic* when it has at most one final state from each initial state. Theorem 3.2 says that every IMP command is deterministic. For example, let $`W=\mathsf{while\ true\ do\ skip}`. The least-height argument in [Session 2, §2.4](chapter-02/index.html#ch02-s4) proves that this loop has no terminating derivation. The empty set of final states satisfies the uniqueness claim.
 
 A *partial function* from states to states gives at most one output for each input. At some inputs it may give none. Its *graph* is the set of its input–output pairs. Fix a command $`c`. By Theorem 3.2, for each state $`\sigma` the set of states $`\sigma'` with $`\sigma\vdash c\Downarrow\sigma'` is empty or has one element. So the pairs $`(\sigma,\sigma')` with $`\sigma\vdash c\Downarrow\sigma'` form the graph of a partial function. At $`\sigma` take the unique $`\sigma'` if there is one, and leave the function undefined otherwise.
 

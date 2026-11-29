@@ -6,7 +6,7 @@
 
 ## 모임 전 · 이번 장 읽기
 
-1장의 한 시간 모임에서는 예 1.2의 유도 트리를 그린 뒤 정리 1.3의 두 방향을 증명합니다. 전체 해답과 원전 해설은 필요할 때 펼쳐 보세요. [예 1.2](https://maokami.github.io/programming-languages/chapter-01/#ch01-s4-p-example-1-2) · [정리 1.3](https://maokami.github.io/programming-languages/chapter-01/#ch01-s5-p-theorem-1-3)
+1장의 한 시간 모임에서는 예 1.2의 유도 트리를 그린 뒤 정리 1.1의 두 방향을 증명합니다. 전체 해답과 원전 해설은 필요할 때 펼쳐 보세요. [예 1.2](https://maokami.github.io/programming-languages/chapter-01/#ch01-s4-p-example-1-2) · [정리 1.1](https://maokami.github.io/programming-languages/chapter-01/#ch01-s5-p-theorem-1-3)
 
 본문을 읽다가 증명의 한 단계가 걸리면 그 문장을 선택하세요. 수식을 선택하기 어려우면 장 끝의 **문단 선택**(Choose a passage)를 누르고 문단을 고를 수 있습니다.
 
