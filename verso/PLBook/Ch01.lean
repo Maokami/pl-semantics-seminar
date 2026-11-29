@@ -20,7 +20,7 @@ An integer gives us its own value. For a variable, we look up the value it has b
 tag := "ch01-s1"
 %%%
 
-*Definition 1.1 (Arithmetic expressions).* Let $`x` range over variable names (strings) and $`n` over mathematical integers. An arithmetic expression is a finite tree. Every expression in this chapter is arithmetic, so from here on we write “expression” for “arithmetic expression”. A leaf holds an integer or a variable name. To make a larger tree, join two expression trees under a plus or minus sign:
+*Definition 1.1 (Arithmetic expressions).* Let $`x` range over variable names (strings) and $`n` over mathematical integers. An arithmetic expression is a finite tree. Every expression in this chapter is arithmetic, so from here on we write “expression” for “arithmetic expression”. An integer or a variable name stands on its own. In the tree it is a *leaf*, a node with no children. To make a larger tree, join two expression trees under a plus or minus sign:
 
 $$`e ::= n \mid x \mid (e_1+e_2) \mid (e_1-e_2).`
 
@@ -38,7 +38,11 @@ Every expression has exactly one outermost constructor, and the children of a bi
 
 This is an *inductive definition*: expressions are exactly the trees obtained by finitely many applications of the four constructors. Equivalently, they form the smallest set of trees closed under these constructors. The induction principle follows this construction.
 
-To prove a property $`P(e)` of every expression, first prove it for both kinds of leaf. Then show that whenever it holds for two expressions, it also holds for the sum and the difference built from them. This proof method is *structural induction*. At a binary node, the claims $`P(e_1)` and $`P(e_2)` for its two immediate children are the *induction hypotheses*. The property $`P` is the *induction property*. To prove $`\forall e\in E,\ P(e)`, that is, $`P(e)` for every expression $`e`, it suffices to prove
+How can we show that something holds for every expression we can build? In the tree for $`x+4`, there are two leaves, $`x` and $`4`, and one addition. Try $`(x+4)-1`: now there are three leaves and two operations. Does every expression have one more leaf than it has operations?
+
+An integer or a variable on its own has one leaf and no operations. Now take two expressions, each with one more leaf than it has operations. Joining them keeps all their leaves. Together the two trees had two more leaves than operations, but we have just added one operation at the root, so the leaves now outnumber the operations by one. The same count works for a sum and for a difference. This covers every way to build an expression.
+
+This way of proving a claim by following the construction of the input is *structural induction*. We can use it for other claims too. Write $`P(e)` for the claim we want to prove about expression $`e`. In our example it says that $`e` has one more leaf than it has operations. The property $`P` is the *induction property*. When we join two expressions, the claims $`P(e_1)` and $`P(e_2)` about the two parts are our *induction hypotheses*. To prove $`\forall e\in E,\ P(e)`, it suffices to establish the following four cases.
 
 $$`\begin{aligned}
 &P(n)\ \text{for every integer}\ n,\qquad P(x)\ \text{for every name}\ x,\\
