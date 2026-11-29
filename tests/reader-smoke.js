@@ -11,6 +11,7 @@ window.addEventListener('load', async () => {
     block.click();
   }
   const message = dialog.querySelector('textarea');
+  const subject = dialog.querySelector('input[name=subject]');
   const close = () => dialog.querySelector('.cancel').click();
   try {
     const expected = 'ch01-s4-p-example-1-2-equation-1';
@@ -47,16 +48,17 @@ window.addEventListener('load', async () => {
     const rect = menu.getBoundingClientRect();
     check(rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth + 1, 'Passage menu overflow');
     menu.children[1].click();
+    subject.value = 'First passage';
     message.value = 'A question about the first passage';
     message.dispatchEvent(new Event('input'));
     close();
     pick(blocks[1]);
     menu.children[1].click();
-    check(message.value === '', 'Question draft leaked into another passage');
+    check(message.value === '' && subject.value === '', 'Question draft leaked into another passage');
     close();
     pick(blocks[0]);
     menu.children[1].click();
-    check(message.value === 'A question about the first passage', 'Returning to the original passage lost its draft');
+    check(subject.value === 'First passage' && message.value === 'A question about the first passage', 'Returning to the original passage lost its draft');
     close();
     pick(blocks[0]);
     menu.children[4].click();
@@ -81,12 +83,15 @@ window.addEventListener('load', async () => {
     for (const action of [1, 2]) {
       pick(equation);
       menu.children[action].click();
-      message.value = 'Test the destination';
+      subject.value = 'Clarify the terminology';
+      message.value = 'A detailed account of the proposed change. '.repeat(5);
       message.dispatchEvent(new Event('input'));
       let destination;
       window.open = target => { destination = new URL(target); };
       dialog.querySelector('form').requestSubmit();
       check(destination.pathname.endsWith(action === 1 ? '/discussions/new' : '/issues/new')
+        && destination.searchParams.get('title') === '[Session 01] Clarify the terminology'
+        && destination.searchParams.get('body').includes(message.value.trim())
         && destination.searchParams.get('body').includes(publicPath + '#' + expected),
         'GitHub handoff lost its edition or intent');
       close();

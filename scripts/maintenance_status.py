@@ -6,14 +6,14 @@ import os
 from pathlib import Path
 import subprocess
 
-from maintenance_intake import DASHBOARD_TITLE, digest
+from maintenance_intake import DASHBOARD_TITLE, digest, head_checks, korean_time, textbook_result
 from reader_feedback import api, pages, REPO
 
 DASHBOARD = 27
 MARKER = '<!-- maintenance-live-status -->'
-WORKFLOWS = ('reader-feedback.lock.yml', 'maintenance-triage.lock.yml')
+WORKFLOWS = ('reader-feedback.lock.yml', 'korean-translation.lock.yml', 'maintenance-triage.lock.yml')
 PRODUCERS = {'Publish textbook', 'Reader feedback checks and decisions',
-             'Feedback automation tests', 'Continuous reader feedback', 'Continuous issue and PR triage'}
+             'Feedback automation tests', 'Continuous reader feedback', 'Continuous Korean translation', 'Continuous issue and PR triage'}
 
 
 def qualifies(name, event):
@@ -38,17 +38,22 @@ def snapshot():
     for item in pages(f'repos/{REPO}/issues?state=open'):
         if item['number'] == DASHBOARD or 'pull_request' in item:
             continue
-        linked = {}
+        linked, open_prs = {}, []
         for event in pages(f'repos/{REPO}/issues/{item["number"]}/timeline'):
             source = (event.get('source') or {}).get('issue') or {}
             pr = source.get('pull_request') or {}
             # Use API-provided merge evidence, never infer resolution from mentions.
-            if pr.get('merged_at') and source.get('repository_url') == f'https://api.github.com/repos/{REPO}':
+            if not pr or source.get('repository_url') != f'https://api.github.com/repos/{REPO}':
+                continue
+            if source.get('state') == 'open':
+                open_prs.append(source['number'])
+            if pr.get('merged_at'):
                 linked[source['number']] = source['number']
-        issues.append({'number': item['number'], 'title': item['title'], 'merged_prs': sorted(linked),
+        issues.append({'number': item['number'], 'title': item['title'], 'merged_prs': sorted(linked), 'open_prs': sorted(set(open_prs)),
                        'close_after_publication': any(l['name'] == 'close after publication' for l in item['labels'])})
     for pr in pages(f'repos/{REPO}/pulls?state=open'):
-        prs.append({'number': pr['number'], 'title': pr['title'], 'draft': pr['draft'], 'sha': pr['head']['sha']})
+        prs.append({'number': pr['number'], 'title': pr['title'], 'draft': pr['draft'], 'sha': pr['head']['sha'],
+                    'verification': textbook_result(*head_checks(pr['head']['sha']))})
     recent = api(f'repos/{REPO}/pulls?state=closed&sort=updated&direction=desc&per_page=10')
     merged = [{'number': p['number'], 'title': p['title'], 'merged_at': p['merged_at']}
               for p in recent if p.get('merged_at')]
@@ -69,7 +74,7 @@ def snapshot():
 def render(data, now):
     link = f'https://github.com/{REPO}'
     lines = [MARKER, '<!-- maintenance-live-snapshot: ' + digest(data) + ' -->',
-             '## 자동 현황 · AI 없이 갱신', f'마지막 상태 변경 확인: {now} (UTC)',
+             '## 자동 현황 · AI 없이 갱신', f'목록·검사 상태를 확인한 시각 · {now}',
              'GitHub API로 집계한 현재 상태입니다. 본문의 AI 권고는 그 검토 시점의 기록이며, 이 댓글과 시점이 다를 수 있습니다.',
              f'열린 Issue **{len(data["issues"])}개** (#27 제외), 열린 PR **{len(data["prs"])}개**.',
              '| 열린 항목 | 현재 확인된 상태 |', '| --- | --- |']
@@ -77,6 +82,8 @@ def render(data, now):
         state = '열림'
         if item['number'] == 6:
             state = 'gh-aw 관리 진단 기록 · 유지'
+        if item.get('open_prs'):
+            state += ' · 연결된 열린 PR ' + ', '.join(f'[#{n}]({link}/pull/{n})' for n in item['open_prs'])
         if item['merged_prs']:
             refs = ', '.join(f'[#{n}]({link}/pull/{n})' for n in item['merged_prs'])
             state += f' · 연결 PR 병합됨: {refs}. 요청 전체 해결·게시 여부 확인 후 닫기'
@@ -85,13 +92,22 @@ def render(data, now):
         lines.append(f'| [#{item["number"]}]({link}/issues/{item["number"]}) {cell(item["title"])} | {state} |')
     for pr in data['prs']:
         state = '초안' if pr['draft'] else '검토 대기'
-        lines.append(f'| [PR #{pr["number"]}]({link}/pull/{pr["number"]}) {cell(pr["title"])} | {state} · `{pr["sha"][:7]}` · [검사]({link}/pull/{pr["number"]}/checks) |')
+        lines.append(f'| [PR #{pr["number"]}]({link}/pull/{pr["number"]}) {cell(pr["title"])} | {state} · `{pr["sha"][:7]}` · [교재 검사 {pr["verification"]}]({link}/pull/{pr["number"]}/checks) |')
     if not data['issues'] and not data['prs']:
         lines.append('| 없음 | 열린 항목 없음 |')
     lines += ['', '### 최근 병합', '최근 갱신된 닫힌 PR 10개 중 병합된 항목입니다. 병합만으로 게시 완료를 뜻하지 않습니다.']
-    lines += [f'- [PR #{p["number"]}]({link}/pull/{p["number"]}) {cell(p["title"])} · {p["merged_at"]}' for p in data['recent_merged']]
-    lines += ['', '### 자동 검토 실행 상태', '아래는 각 워크플로의 최신 실행입니다. `skipped`/`not-created`는 AI 검토 완료가 아닙니다.']
-    lines += [f'- [{cell(r["name"])}]({link}/actions/runs/{r["id"]}): 실행 `{r["conclusion"] or r["status"]}`, AI agent `{r["agent"]}`.' for r in data['runs']]
+    lines += [f'- [PR #{p["number"]}]({link}/pull/{p["number"]}) {cell(p["title"])} · {korean_time(datetime.fromisoformat(p["merged_at"].replace("Z", "+00:00")))}' for p in data['recent_merged']]
+    lines += ['', '### 최근 워크플로 실행', '각 행은 가장 최근에 접수한 실행 한 건의 상태입니다.']
+    states = {'pending': '대기 중', 'queued': '대기 중', 'waiting': '대기 중', 'in_progress': '진행 중',
+              'success': '성공', 'failure': '실패', 'cancelled': '취소', 'skipped': '생략'}
+    for run in data['runs']:
+        result = run['conclusion'] or run['status']
+        agent = run['agent']
+        if agent == 'not-created':
+            activity = 'AI 작업 시작 전' if run['status'] != 'completed' else 'AI 작업 미실행'
+        else:
+            activity = 'AI 작업 ' + states.get(agent, agent)
+        lines.append(f'- [{cell(run["name"])}]({link}/actions/runs/{run["id"]}) · 실행 {states.get(result, result)} · {activity}')
     lines += ['', f'[수동 검토·서비스 복구 안내]({link}/blob/curriculum-v1.2/docs/review-recovery.ko.md)',
               '이 집계는 Issue를 닫거나 PR을 병합하지 않습니다. 관리자 판단·사유는 원래 글의 댓글에 남겨 주세요.']
     return '\n\n'.join(lines[:6]) + '\n\n' + '\n'.join(lines[6:]) + '\n'
@@ -114,7 +130,7 @@ def main():
     if existing and marker in existing['body']:
         print('No state change; preserving the existing factual snapshot')
         return
-    body = render(data, datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M'))
+    body = render(data, korean_time(datetime.now(timezone.utc)))
     if existing:
         subprocess.run(['gh', 'api', f'repos/{REPO}/issues/comments/{existing["id"]}', '--method', 'PATCH', '--input', '-'],
                        input=json.dumps({'body': body}), text=True, capture_output=True, check=True)

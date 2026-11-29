@@ -14,6 +14,7 @@
     <div class="composer-heading"><div><small></small><h2 id="composer-title"></h2></div><button type="button" class="dismiss" aria-label="${t('Close editor', '작성 창 닫기')}">×</button></div>
     <label>${t('Section', '절')}<select name="section"></select></label>
     <blockquote hidden></blockquote>
+    <label>${t('Title (one line, up to 120 characters)', '제목 (한 줄, 120자 이내)')}<input name="subject" required></label>
     <label><span class="prompt"></span><textarea name="message" rows="5" required></textarea></label>
     <details class="math-help"><summary>${t('Insert a formula', '수식 넣기')}</summary>
       <div class="quote-choices"><span>${t('From this passage', '이 문단의 수식')}</span><div></div></div>
@@ -27,6 +28,7 @@
   </form>`;
   document.body.append(dialog);
   const form = dialog.querySelector('form');
+  const subject = form.elements.subject;
   const select = form.elements.section, message = form.elements.message;
   const quoteBox = dialog.querySelector('blockquote');
   const help = dialog.querySelector('.math-help');
@@ -64,7 +66,7 @@
   let mode, quoted, passage, focusOrigin, draftScope;
   const draftKey = () => 'pl-composer:' + edition + session + ':' + mode + ':' + draftScope;
   function storeDraft() {
-    try { sessionStorage.setItem(draftKey(), JSON.stringify({text:message.value, section:select.value, quote:quoted, passage})); } catch {}
+    try { sessionStorage.setItem(draftKey(), JSON.stringify({subject:subject.value, text:message.value, section:select.value, quote:quoted, passage})); } catch {}
   }
   function open(modeName, selection) {
     focusOrigin = document.activeElement;
@@ -82,6 +84,7 @@
     if (select.selectedIndex < 0) select.selectedIndex = 0;
     quoted = selection?.quote || (draft.section === select.value && draft.quote) || '';
     passage = selection ? selection.passage : draft.section === select.value && draft.passage;
+    subject.value = draft.subject || '';
     message.value = draft.text || '';
     help.open = false;
     showQuote();
@@ -92,30 +95,33 @@
     dialog.querySelector('h2').textContent = question ? t('Ask a question', '질문하기') : t('Suggest a correction', '정정 제안');
     dialog.querySelector('.prompt').textContent = question ? t('What would you like to ask?', '무엇이 궁금한가요?') : t('What would you change?', '어디를 고치면 좋을까요?');
     message.placeholder = question ? t('Which step is unclear?', '어느 단계에서 막혔나요?') : t('Describe the change and why it would help.', '바꾸려는 내용과 이유를 적어 주세요.');
-    dialog.showModal(); message.focus();
+    subject.placeholder = question ? t('What is your question about?', '어떤 내용에 대한 질문인가요?') : t('Briefly name the correction', '예: 정의 1.1에서 ‘산술식’과 ‘식’의 관계 설명');
+    dialog.showModal(); (subject.value ? message : subject).focus();
     update();
   }
   function payload() {
     const sectionURL = new URL(publicChapter); sectionURL.hash = passage || select.value;
-    const titleLine = message.value.trim().split(/\n/)[0];
     const body = [message.value.trim(), quoted && '> ' + quoted.replaceAll('\n', '\n> '),
-      sectionURL.href, 'Session: ' + session, 'Revision: ' + revision].filter(Boolean).join('\n\n');
+      sectionURL.href, 'Session: ' + session, 'Edition: ' + (edition ? 'ko' : 'en'), 'Revision: ' + revision].filter(Boolean).join('\n\n');
     const target = new URL(root + (mode === 'question' ? '/discussions/new' : '/issues/new'));
     target.searchParams.set(mode === 'question' ? 'category' : 'template', mode === 'question' ? 'q-a' : 'correction.md');
-    target.searchParams.set('title', '[Session ' + session + '] ' + Array.from(titleLine).slice(0, 72).join(''));
+    target.searchParams.set('title', '[Session ' + session + '] ' + subject.value.trim());
     target.searchParams.set('body', body);
     return {target, body};
   }
   function update() {
+    const tooLong = Array.from(subject.value.trim()).length > 120;
+    subject.setCustomValidity(tooLong ? t('Shorten the title to 120 characters.', '제목을 120자 이내로 줄여 주세요.') : '');
     const formulas = studyMath.render(preview.lastElementChild, message.value);
     preview.hidden = !formulas.length;
     const {target, body} = payload();
     const needsCopy = target.href.length >= 7000;
     dialog.querySelector('.long-draft').hidden = !needsCopy;
     dialog.querySelector('.copy').textContent = copiedBody === body ? t('Copied', '복사됨') : t('Copy draft', '초안 복사');
-    dialog.querySelector('.primary').disabled = !message.value.trim() || (needsCopy && copiedBody !== body);
+    dialog.querySelector('.primary').disabled = !subject.value.trim() || !message.value.trim() || (needsCopy && copiedBody !== body);
     storeDraft();
   }
+  subject.addEventListener('input', update);
   message.addEventListener('input', update);
   select.onchange = () => { quoted = ''; passage = ''; showQuote(); update(); };
   dialog.querySelector('.copy').onclick = async () => {
