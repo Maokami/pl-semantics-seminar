@@ -24,6 +24,27 @@ python3 scripts/reader_feedback.py --queue
 
 복구 후 관리자는 `TEXTBOOK_AI_MODE`를 `auto`로 되돌리고 필요한 워크플로 하나를 **Run workflow**로 실행할 수 있습니다. 사람이 요청한 실행은 실패 대기 시간을 건너뜁니다. 상태가 자동으로 유료 자격 증명으로 전환되지는 않습니다. 원래 피드백에 대한 검토·PR, 정확한 PR head의 검사, 병합 후 배포와 문단 링크를 순서대로 확인합니다. 로컬 빌드는 미리보기를 제공하며 GitHub의 필수 검사나 Pages 게시 완료를 대신 기록하지 않습니다.
 
+## 미리보기 artifact 다운로드가 403일 때
+
+먼저 artifact가 만료됐는지와 실패한 연결 단계를 구분합니다. PR #36 검토 환경에서는 GitHub API가 유효한 다운로드 주소를 `302`로 반환했고 artifact도 만료되지 않았습니다. 하지만 `productionresultssa19.blob.core.windows.net:443`으로 연결하는 프록시의 CONNECT 응답이 `403`이었으며, 본문은 `Cloudflare egress requires HTTP inspection`이었습니다. Azure 저장소의 HTTP 응답을 받기 전의 차단이므로 GitHub 저장소 권한이나 API 토큰을 바꾸어 해결할 문제가 아닙니다.
+
+이 오류는 환경의 네트워크 검사 경로를 관리하는 플랫폼 운영자에게 문의합니다. 발생 시각, 대상 호스트와 포트, 위 오류 문구, 환경 식별자를 전달하되 토큰과 서명된 다운로드 URL은 공유하지 않습니다. 환경이 ‘제한 없음’으로 표시돼도 플랫폼의 HTTP 검사 요구가 없어지는 것은 아닙니다. 프록시나 TLS 검증을 끄지 않습니다.
+
+artifact를 받지 못해도 검토할 소스에서 동일한 빌드 명령으로 미리보기를 만들 수 있습니다. [elan](https://github.com/leanprover/elan#installation)으로 Lean/Lake를 설치하면 `verso/lean-toolchain`에 고정된 버전을 사용합니다. Python 3, Node.js 및 브라우저 검사에 필요한 Chrome/Chromium도 준비합니다. 원래 작업 디렉터리를 보존하려면 별도 worktree를 사용합니다. 아래의 `36`은 검토할 PR 번호로 바꿉니다.
+
+```sh
+git fetch origin pull/36/head
+git worktree add --detach ../textbook-preview FETCH_HEAD
+cd ../textbook-preview
+git rev-parse HEAD
+python3 verso/build_site.py
+python3 verso/check_study.py
+python3 scripts/check_reader_browser.py
+python3 -m http.server 3000 --bind 127.0.0.1 --directory verso/site/html-multi
+```
+
+출력된 커밋이 검토할 PR의 head와 같은지 확인한 뒤 `http://127.0.0.1:3000/chapter-01/`을 엽니다. 원격 환경에서 사용자에게 공유할 때는 그 환경의 인증된 HTTP 미리보기 기능을 사용합니다. 이 방법은 다운로드 차단의 해제나 GitHub CI 성공을 대신하지 않으며, GitHub Pages에 미승인 원고를 게시하지도 않습니다.
+
 ## 필수 검사 적용
 
 이 변경이 기본 브랜치에 반영된 뒤 사람 PR과 자동 제안 PR에서 `Textbook verification`이 실제 head에 생성되는지 확인합니다. Settings → Rules → Rulesets에서 `curriculum-v1.2` 대상 PR과 이 검사를 요구하도록 설정할 수 있습니다. 생성 전 이름을 필수화하면 이전 PR이 병합 대기 상태에 머물 수 있습니다. [GitHub 보호 브랜치](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
