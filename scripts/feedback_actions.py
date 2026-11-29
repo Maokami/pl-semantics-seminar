@@ -163,6 +163,8 @@ def notify_discussion(number, source_url, marker, body):
     transition = '<!-- reader-notice-version: ' + hashlib.sha256(state.encode()).hexdigest() + ' -->'
     if matching:
         post = matching[-1]
+        if '게시 리비전 [' in post['body'] and '게시 리비전 [' not in body:
+            return  # Replaying an old merge event cannot undo a published notice.
         if post['body'] == body or transition in post['body']:
             return
         try:
