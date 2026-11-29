@@ -4,6 +4,7 @@ import json
 import re
 import subprocess
 
+from study import board_exercise
 from translation import ROOT, chapter_paths, state, terms, verify
 
 BLOCK = re.compile(r'<(?P<tag>p|pre)\b(?P<attrs>[^>]*)>(?P<body>.*?)</(?P=tag)>', re.S)
@@ -21,6 +22,7 @@ def localized_page(en, ko, number, available):
     start, end = manuscript(en)
     left, right = manuscript(ko)
     original, translated = en[start:end], ko[left:right]
+    board = board_exercise(number, translated, korean=True)
     english_blocks = list(BLOCK.finditer(original))
     if len(english_blocks) != len(list(BLOCK.finditer(translated))):
         raise ValueError(f'Chapter {number}: paragraph alignment failed')
@@ -49,6 +51,10 @@ def localized_page(en, ko, number, available):
         # Verso's sidebar and page title omit the section number.
         a, b = [re.sub(r'^\d+(?:\.\d+)*\.\s*', '', s.strip()) for s in (old, new)]
         shell = shell.replace('>' + a + '<', '>' + b + '<')
+    shell, count = re.subn(r'(<div class="meeting-tools"[^>]*>).*?(?=<div class="lean-lab"|<details class="presenter")',
+                           lambda m: m[1] + board, shell, count=1, flags=re.S)
+    if count != 1:
+        raise ValueError(f'Chapter {number}: missing board exercise')
     page = shell.replace('⟪chapter⟫', translated)
     page = page.replace('<html lang="en">', '<html lang="ko">').replace('<base href="./../">', '<base href="../../">')
     page = page.replace(f'/verso/PLBook/Ch{number:02}.lean', f'/verso/PLBook/Translations/Ch{number:02}.lean')

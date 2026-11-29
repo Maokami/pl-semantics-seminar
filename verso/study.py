@@ -27,27 +27,47 @@ PROOFS = {
 }
 
 
-def board_exercise(number, page):
-    if number in PROOFS:
-        question, *steps = PROOFS[number]
-        hints = zip(("Hint", "Premises", "Conclusion"), steps)
+KOREAN_PROOFS = {
+    1: ("σ(x) = 3일 때 x + 4의 값을 유도하라.", "덧셈 규칙을 쓴다. 두 피연산자에 각각 어떤 근거가 필요한가?",
+        "변수 공리로 σ ⊢ x ⇓ 3을, 리터럴 공리로 σ ⊢ 4 ⇓ 4를 얻는다.", "덧셈 규칙으로 σ ⊢ x + 4 ⇓ 7을 얻는다."),
+    2: ("모든 값이 0인 상태 σ에서 x := 1; y := x + 3의 실행을 유도하라.", "두 명령 사이의 상태를 정하라.",
+        "첫 대입은 μ = σ[x ↦ 1]을 준다. 둘째 대입은 μ(x)를 읽어 τ = μ[y ↦ 4]를 준다.",
+        "순차 합성 규칙으로 중간 상태 μ에서 두 전제를 이어 σ ⊢ (x := 1; y := x + 3) ⇓ τ를 얻는다."),
+    3: ("σ에서 시작한 c; d의 두 실행이 τ와 υ에서 끝났다. τ = υ임을 보여라.",
+        "두 번째 순차 합성의 유도를 역전하라. 두 중간 상태를 μ와 ν라 하자.",
+        "σ에서 시작한 c의 두 실행에 첫 귀납가정을 적용하면 μ = ν이다.",
+        "이 등식으로 치환하면 d의 두 실행이 모두 μ에서 시작한다. 둘째 귀납가정으로 τ = υ를 얻는다."),
+}
+
+
+def board_exercise(number, page, korean=False):
+    proofs = KOREAN_PROOFS if korean else PROOFS
+    if number in proofs:
+        question, *steps = proofs[number]
+        labels = ("힌트", "전제", "결론") if korean else ("Hint", "Premises", "Conclusion")
+        hints = zip(labels, steps)
     else:
         # Reuse the edited session card, including Verso's links and math markup.
-        card = page.partition('<strong>In this session.</strong>')[2].partition('</ul>')[0]
+        heading = '이번 시간에 다룰 내용.' if korean else 'In this session.'
+        card = page.partition('<strong>' + heading + '</strong>')[2].partition('</ul>')[0]
         def card_item(label):
             match = re.search(r'<strong>' + re.escape(label) + r'</strong>\s*(.*?)</p>', card, re.S)
             if not match:
                 raise ValueError(f"Session {number} is missing its {label} card entry")
             return match[1]
-        question = card_item("Board case.")
-        hints = [("Show proof outline", card_item("Proof outline."))]
-    if number == 1:
+        question = card_item("칠판에서 풀 사례." if korean else "Board case.")
+        hints = [("증명 개요 보기", card_item("증명 개요."))] if korean else [("Show proof outline", card_item("Proof outline."))]
+    if number == 1 and korean:
+        hints = [*hints, ("유도에서 계산으로", "각 전제의 귀납가정에서 eval(eᵢ, σ) = nᵢ를 얻는다. 덧셈 등식으로 n₁ + n₂를 얻는다."),
+                 ("계산에서 유도로", "구조적 귀납법으로 각 피연산자의 계산 결과를 유도한다. 덧셈 규칙으로 두 트리를 잇는다.")]
+    elif number == 1:
         hints = [*hints, ("From derivation to calculation",
                  "For each premise the induction hypothesis gives eval(eᵢ, σ) = nᵢ. The addition equation yields n₁ + n₂."),
                  ("From calculation to derivation",
                  "Structural induction supplies a derivation for each computed operand. Join the two trees with the addition rule.")]
     details = "".join(f'<details><summary>{label}</summary><p>{step}</p></details>' for label, step in hints)
-    return f'<details class="board" id="board-exercise"><summary>Reconstruct the proof</summary><p>{question}</p>{details}</details>'
+    summary = '증명 직접 구성하기' if korean else 'Reconstruct the proof'
+    return f'<details class="board" id="board-exercise"><summary>{summary}</summary><p>{question}</p>{details}</details>'
 
 
 def chapter_tools(number, title, revision, page, reviews=''):

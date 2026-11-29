@@ -26,6 +26,10 @@
   const board = panel.querySelector('.board');
   if (board && exercises) {
     exercises.append(board);
+    if (location.hash === '#board-exercise') {
+      exercises.open = board.open = true;
+      board.scrollIntoView();
+    }
     const lab = panel.querySelector('.lean-lab');
     if (lab) board.after(lab);
     const tools = panel.querySelector('.meeting-tools');
