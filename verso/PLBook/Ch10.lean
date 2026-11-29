@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 import PLBook.IMP.Correspondence
 
 open Verso.Genre Manual
@@ -10,15 +10,6 @@ file := "chapter-10"
 %%%
 
 Take $`\mathsf{while}\ x<2\ \mathsf{do}\ x:=x+1` and a state with $`x=0`. The rules of Session 2 derive a final state with $`x=2`. The meaning computed in Session 9 returns the same state, first at stage 3. This session connects the operational and denotational semantics of IMP. Given an initial state $`\sigma`, the meaning of a command returns a final state $`\sigma'` exactly when the execution rules derive a run from $`\sigma` to $`\sigma'`. The intermediate state in sequencing is where they meet. For a loop the bridge is the number of finite unfoldings needed by an execution.
-
-*In this session.*
-
-* *Definitions.* The execution rules ([Session 2, Definition 2.1](chapter-02/index.html#ch02-s2); [A.5](imp-card/index.html#imp-a5)). Partial function and graph ([Session 3, §3.3](chapter-03/index.html#ch03-s3)). The set $`\mathrm{Exec}(c)` of initial–final state pairs ([Session 7, Definition 7.1](chapter-07/index.html#ch07-s1)). Outcomes $`\Sigma_\bot`, state transformers, strict extension $`h^\dagger` and the meanings $`f_c` ([Session 8, Definitions 8.1–8.4](chapter-08/index.html#ch08-s1)). The information order and increasing sequences of outcomes ([Session 8, Definition 8.7 and Lemma 8.10](chapter-08/index.html#ch08-s4)). The unfolding operator $`F`, the approximations $`w_n` and the loop meaning $`f_W` ([Session 9, Definitions 9.1 and 9.4](chapter-09/index.html#ch09-s1)), the increasing approximations ([Session 9, Lemma 9.3](chapter-09/index.html#ch09-s2)), and the least fixed-point theorem ([Session 9, Theorem 9.5](chapter-09/index.html#ch09-s3)).
-* *New terms.* Relational composition, nested induction. [Glossary](glossary/index.html)
-* *Theorem 10.2 (Correspondence).* For every command $`c` and states $`\sigma,\sigma'`, $`\sigma\vdash c\Downarrow\sigma'` if and only if $`f_c(\sigma)=\sigma'`.
-* *Board case.* From a derivation to a meaning, loop iteration. Apply one induction hypothesis to the body and one to the loop from the intermediate state $`\sigma_1`, and join them with the fixed-point equation of Session 9, Theorem 9.5(a).
-* *Proof outline.* From derivations to meanings: induction on the derivation $`D:\sigma\vdash c\Downarrow\sigma'` with $`P(D)\coloneqq f_c(\sigma)=\sigma'`. From meanings to derivations: structural induction on $`c` with $`Q(c)\coloneqq\forall\sigma,\sigma'\in\Sigma,\ f_c(\sigma)=\sigma'\Rightarrow\sigma\vdash c\Downarrow\sigma'`. In the loop case a nested induction on the stage $`n` proves $`Q_W(n)\coloneqq\forall\sigma,\sigma'\in\Sigma,\ w_n(\sigma)=\sigma'\Rightarrow\sigma\vdash W\Downarrow\sigma'`.
-* *From Session 9.* Session 9 defined the loop meaning $`f_W` as the least upper bound of the approximations $`w_n` and proved that it is the least fixed point of $`F`. The direction from derivations to meanings uses only the fixed-point equation $`f_W=F(f_W)`. The other direction uses the approximations themselves, and this is where leastness matters.
 
 # Two accounts of one loop
 %%%
@@ -94,7 +85,7 @@ This direction uses only this equation.
 
 *Loop exit.* If $`D` ends by the loop exit rule, then $`B(b,\sigma)=\mathsf{false}` and $`\sigma'=\sigma`. The fixed-point equation gives $`f_W(\sigma)=F(f_W)(\sigma)=\sigma`.
 
-*Loop iteration (board case).* Write $`W=\mathsf{while}\ b\ \mathsf{do}\ c_1`. We must show $`f_W(\sigma)=\sigma'`. Suppose $`D` ends with the loop iteration rule. Its side condition is $`B(b,\sigma)=\mathsf{true}`. Its premises are $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash W\Downarrow\sigma'`. The induction hypotheses are
+*Loop iteration.* Write $`W=\mathsf{while}\ b\ \mathsf{do}\ c_1`. We must show $`f_W(\sigma)=\sigma'`. Suppose $`D` ends with the loop iteration rule. Its side condition is $`B(b,\sigma)=\mathsf{true}`. Its premises are $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash W\Downarrow\sigma'`. The induction hypotheses are
 
 $$`\begin{aligned}
 P(D_1)&:\quad f_{c_1}(\sigma)=\sigma_1,\\
@@ -185,6 +176,16 @@ number := false
 *10.3.* Derive Session 3, Theorem 3.2 from Theorem 10.2. Then add the command `choose c or d` of Session 3, Exercise 3.2. Show that no state transformer, taken as the meaning of `choose x := 0 or x := 1`, can satisfy Theorem 10.2.
 
 *Further problem.* Characterize the commands $`c` whose set $`\mathrm{Exec}(c)` is included in the diagonal $`\{(\sigma,\sigma)\mid\sigma\in\Sigma\}`. Use Theorem 10.2 to describe the meaning of $`c;d` for an arbitrary $`d`. Give an example showing why this inclusion alone does not justify deleting $`c`.
+
+::::proofExercise
+Start with a big-step derivation ending in loop iteration. Use the two premise derivations and the fixed-point equation to find the meaning of the loop at the initial state.
+
+:::disclosure
+Proof outline
+
+From derivations to meanings: induction on the derivation $`D:\sigma\vdash c\Downarrow\sigma'` with $`P(D)\coloneqq f_c(\sigma)=\sigma'`. From meanings to derivations: structural induction on $`c` with $`Q(c)\coloneqq\forall\sigma,\sigma'\in\Sigma,\ f_c(\sigma)=\sigma'\Rightarrow\sigma\vdash c\Downarrow\sigma'`. In the loop case a nested induction on the stage $`n` proves $`Q_W(n)\coloneqq\forall\sigma,\sigma'\in\Sigma,\ w_n(\sigma)=\sigma'\Rightarrow\sigma\vdash W\Downarrow\sigma'`.
+:::
+::::
 
 # Reading for the Seminar
 %%%

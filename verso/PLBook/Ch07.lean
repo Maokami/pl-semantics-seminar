@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 import PLBook.IMP.Equivalence
 
 open Verso.Genre Manual
@@ -10,15 +10,6 @@ file := "chapter-07"
 %%%
 
 A compiler may replace `while b do c` by `if b then (c; while b do c) else skip`. The new command tests the guard and runs the body once before it reaches the loop. Its syntax tree is larger, and its derivations use different rules. In what sense do the two commands do the same thing? This session fixes one answer: from each initial state they reach the same final states. We then prove that the rewrite meets it.
-
-*In this session.*
-
-* *Definitions.* The six execution rules: skip, assignment, sequence, conditional, loop exit and loop iteration ([IMP language card A.5](imp-card/index.html#imp-a5); Session 2, Definition 2.1). The derived rules for a true guard and for a false guard ([Session 2, §2.2](chapter-02/index.html#ch02-s2)). Inversion ([Session 1, §1.4](chapter-01/index.html#ch01-s4)) and sequence inversion ([Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3)). Determinacy ([Session 3, Theorem 3.2](chapter-03/index.html#ch03-s2)).
-* *New terms.* Program equivalence, observation, loop unfolding. [Glossary](glossary/index.html)
-* *Theorem 7.3 (Loop unfolding).* For every guard $`b`, command $`c` and states $`\sigma,\sigma'`, $`\sigma\vdash\mathsf{while}\ b\ \mathsf{do}\ c\Downarrow\sigma'` if and only if $`\sigma\vdash\mathsf{if}\ b\ \mathsf{then}\ (c;\mathsf{while}\ b\ \mathsf{do}\ c)\ \mathsf{else}\ \mathsf{skip}\Downarrow\sigma'`.
-* *Board case.* The direction from the loop to its unfolding, when the loop derivation ends with the loop iteration rule. Then the short case of the loop exit rule.
-* *Proof outline.* Case analysis on the last rule, with no induction. In each direction, invert the last rule of the given derivation and place its premises under other rules. The loop derivation from the intermediate state $`\sigma_1` is reused unchanged.
-* *From Session 6.* Session 6 compared two descriptions of the runs of one command: execution trees and paths to skip. Here we compare two different commands by one description, their initial–final state pairs, and ignore the shape and size of the evidence.
 
 # Equivalence of commands
 %%%
@@ -145,6 +136,16 @@ number := false
 *7.4.* Prove $`(\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ c)\equiv c`. Which property of the single conditional rule makes each direction one step?
 
 *Further problem.* Decide whether $`\mathsf{if}\ b\ \mathsf{then}\ (c;a)\ \mathsf{else}\ (d;a)` and $`(\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d);a` are equivalent for all commands. Then examine the counterpart that moves a common *prefix* out of the branches: compare $`\mathsf{if}\ b\ \mathsf{then}\ (a;c)\ \mathsf{else}\ (a;d)` with $`a;(\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d)`. Give a sufficient condition on $`a` and $`b`, and a counterexample when it fails.
+
+::::proofExercise
+Given a derivation of a terminating loop, construct a derivation for its unfolding. Work out both possible last rules, loop iteration and loop exit.
+
+:::disclosure
+Proof outline
+
+Case analysis on the last rule, with no induction. In each direction, invert the last rule of the given derivation and place its premises under other rules. The loop derivation from the intermediate state $`\sigma_1` is reused unchanged.
+:::
+::::
 
 # Reading for the Seminar
 %%%

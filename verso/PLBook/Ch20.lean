@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-20"
 %%%
 
 Run `y := x + 1; z := y + 2; x := w` and afterwards read only $`z`. The last assignment cannot change $`z`, so a compiler may replace it by skip. The two programs then end in different states. After the original, $`x` holds the initial value of $`w`. After the transformed program, $`x` keeps its initial value. A correctness theorem must say which names are compared at the end. Its proof must also say on which names the two runs agree at the start, and that set changes from one program point to the next.
-
-*In this session.*
-
-* *Definitions.* Commands, states, update and big-step execution ([IMP language card A.2, A.4–A.5](imp-card/index.html#imp-a5)). Free variables $`\mathrm{FV}(e)`, the restriction $`\sigma|_X` and the coincidence lemma ([Session 1, Definition 1.4 and Lemma 1.1](chapter-01/index.html#ch01-s3)). Induction on execution derivations with a quantified induction property ([Session 3, §3.2](chapter-03/index.html#ch03-s2)). Free variables of a guard $`\mathrm{FV}(b)`, the observed set and the liveness transfer $`\mathrm{live}(c,L)` ([Session 19, Definitions 19.1–19.3](chapter-19/index.html#ch19-s1)). The loop-head inclusions ([Session 19, Theorem 19.6](chapter-19/index.html#ch19-s3)).
-* *New terms.* Dead assignment, dead-assignment elimination. [Glossary](glossary/index.html)
-* *Theorem 20.2 (Correctness of dead-assignment elimination).* For every command $`c`, finite set of names $`L` and states $`\sigma,\sigma',\sigma''`: if $`\sigma\vdash c\Downarrow\sigma'` and $`\sigma|_{\mathrm{live}(c,L)}=\sigma''|_{\mathrm{live}(c,L)}`, then some state $`\sigma'''` satisfies $`\sigma''\vdash\mathrm{elim}(c,L)\Downarrow\sigma'''` and $`\sigma'|_L=\sigma'''|_L`.
-* *Board case.* Assignment $`x:=e`, in both subcases: $`x\in L`, where the assignment is kept, and $`x\notin L`, where it is replaced by skip.
-* *Proof outline.* Induct on $`D:\sigma\vdash c\Downarrow\sigma'` with $`P(D)\coloneqq\forall L,\ \forall\sigma'',\ \sigma|_{\mathrm{live}(c,L)}=\sigma''|_{\mathrm{live}(c,L)}\Rightarrow\exists\sigma''',\ (\sigma''\vdash\mathrm{elim}(c,L)\Downarrow\sigma''')\land\sigma'|_L=\sigma'''|_L`. Keep $`L` and $`\sigma''` inside $`P(D)`: the sequence case applies the first hypothesis at the set $`\mathrm{live}(c_2,L)`, and the loop iteration case applies the body hypothesis at the loop-head set. Lemma 20.1 compares guards. The loop cases use only the three inclusions of Theorem 19.6.
-* *From Session 19.* Session 19 computed the names live before a command and proved three inclusions for the loop-head set. Here those sets become the hypothesis of a theorem that relates a run of the original command to a run of the transformed command.
 
 # Observations and the transformation
 %%%
@@ -90,7 +81,7 @@ Taking $`\sigma''=\sigma` gives the familiar form: from the same initial state, 
 
 $$`P(D)\coloneqq\forall L,\ \forall\sigma'',\quad\sigma|_{\mathrm{live}(c,L)}=\sigma''|_{\mathrm{live}(c,L)}\ \Rightarrow\ \exists\sigma''',\ \bigl(\sigma''\vdash\mathrm{elim}(c,L)\Downarrow\sigma'''\bigr)\land\sigma'|_L=\sigma'''|_L.`
 
-*Assignment (board case).* Suppose $`D` ends with the assignment rule. Then $`c=(x:=e)` and $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. The rule has no execution premises, so there is no induction hypothesis. Fix $`L` and $`\sigma''`, and assume
+*Assignment.* Suppose $`D` ends with the assignment rule. Then $`c=(x:=e)` and $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. The rule has no execution premises, so there is no induction hypothesis. Fix $`L` and $`\sigma''`, and assume
 
 $$`(\mathrm{A})\qquad\sigma|_{\mathrm{live}(x:=e,L)}=\sigma''|_{\mathrm{live}(x:=e,L)}.`
 
@@ -179,6 +170,16 @@ number := false
 *20.4.* Suppose evaluating an expression could also print a value. Give a dead assignment whose deletion changes what is printed. What must a correctness theorem for that language compare besides the names in $`L`?
 
 *Further problem.* Let $`c` contain no loop. Prove $`\mathrm{live}(\mathrm{elim}(c,L),L)=\mathrm{live}(c,L)` and $`\mathrm{elim}(\mathrm{elim}(c,L),L)=\mathrm{elim}(c,L)` for every $`L`. Explain why the first claim is needed in the sequence case of the second.
+
+::::proofExercise
+Prove Theorem 20.2 for $`x:=e`. Compare the final states on $`L` both when $`x\in L` and when $`x\notin L`.
+
+:::disclosure
+Proof outline
+
+Induct on $`D:\sigma\vdash c\Downarrow\sigma'` with $`P(D)\coloneqq\forall L,\ \forall\sigma'',\ \sigma|_{\mathrm{live}(c,L)}=\sigma''|_{\mathrm{live}(c,L)}\Rightarrow\exists\sigma''',\ (\sigma''\vdash\mathrm{elim}(c,L)\Downarrow\sigma''')\land\sigma'|_L=\sigma'''|_L`. Keep $`L` and $`\sigma''` inside $`P(D)`: the sequence case applies the first hypothesis at the set $`\mathrm{live}(c_2,L)`, and the loop iteration case applies the body hypothesis at the loop-head set. Lemma 20.1 compares guards. The loop cases use only the three inclusions of Theorem 19.6.
+:::
+::::
 
 # Reading for the Seminar
 %%%

@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-16"
 %%%
 
 Compile $`x:=0;\ \mathsf{while}\ x\le1\ \mathsf{do}\ x:=x+1` and run the code from any state. The code of the loop starts at position 2. The machine passes position 2 three times, with $`x` equal to $`0`, $`1` and $`2`. Each pass begins a run of the loop code that ends at position 10, the end of the program, and each later run is the final part of the earlier ones. To prove that the run from the first pass is correct, we need the same claim for the run from the second pass. That claim is about the code of the whole loop, from the same position, in a different state. It is not a claim about the body. The derivation of the loop execution contains a matching premise: the last premise of the loop iteration rule is an execution of the same loop. This session proves, by induction on that derivation, that the code of every terminating command changes the state as the command does.
-
-*In this session.*
-
-* *Definitions.* Commands, the six execution rules and the height of an execution derivation ([IMP language card A.4–A.5](imp-card/index.html#imp-a4)). Induction on execution derivations by height ([Session 3, §3.1](chapter-03/index.html#ch03-s1)). A variable quantified inside the induction property ([Session 3, §3.2](chapter-03/index.html#ch03-s2)). Code, code at a position $`\mathrm{at}(C,\mathit{pc},K)` with its three facts, machine configurations, transitions, finite paths and joining, and the compilers $`\mathrm{cexp}`, $`\mathrm{cbexp}` and $`\mathrm{ccom}` ([Stack machine card B.1–B.8](machine-card/index.html#machine-b1)). Whole programs and their three behaviours ([B.9](machine-card/index.html#machine-b9)). Compiled expressions on the machine ([Session 14, Corollary 14.4](chapter-14/index.html#ch14-s3)). The selection $`\mathrm{sel}` and the contract of compiled Boolean expressions ([Session 15, Definition 15.1 and Theorem 15.2](chapter-15/index.html#ch15-s2)).
-* *New terms.* Test, backward branch, layout of a compiled command, contract of compiled commands. [Glossary](glossary/index.html)
-* *Theorem 16.2 (Compiled commands meet the contract).* For every command $`c` and states $`\sigma,\sigma'`, if $`\sigma\vdash c\Downarrow\sigma'`, then for every code $`C`, position $`\mathit{pc}` and stack $`S` with $`\mathrm{at}(C,\mathit{pc},\mathrm{ccom}(c))`, $`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{ccom}(c)|,S,\sigma'\rangle`.
-* *Board case.* Loop iteration with a true guard. The test reaches the start of the body. The hypothesis for the body reaches the backward branch, and the branch returns to the start of the loop code. There the hypothesis for the rest of the loop applies, at the same position and in the state left by the body. Seven steps.
-* *Proof outline.* Induction on the derivation $`D:\sigma\vdash c\Downarrow\sigma'` with $`P(D)\coloneqq\forall C,\mathit{pc},S,\ \mathrm{at}(C,\mathit{pc},\mathrm{ccom}(c))\Rightarrow C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{ccom}(c)|,S,\sigma'\rangle`. Each case splits the block with B.2 and joins paths: Corollary 14.4 for an assignment, Theorem 15.2 for every guard, one transition for each branch instruction, and the induction hypotheses for the parts. The position is quantified inside $`P(D)` because the hypotheses are applied at the start of each part.
-* *From Session 15.* Session 15 proved, by structural induction on the Boolean expression, that its code ends at the true exit or at the false exit. Here that code heads every conditional and loop, with the distances $`0` and $`|K_1|+1`, where $`K_1` is the code of the first branch of a conditional or of the body of a loop. The induction is now on derivations. The code of a loop runs again from its own start, and only the derivation of a loop execution has a premise about the same loop.
 
 # Compiled commands and their layout
 %%%
@@ -119,7 +110,7 @@ The position is quantified inside $`P(D)`, as the final state was in [Session 3,
 
 *Loop exit.* Suppose $`D` ends with the loop exit rule. Then $`c=W=\mathsf{while}\ b\ \mathsf{do}\ c_1`, $`B(b,\sigma)=\mathsf{false}` and $`\sigma'=\sigma`. Assume $`\mathrm{at}(C,\mathit{pc},\mathrm{ccom}(W))`. By B.2, fact 2, $`K_b` is at $`\mathit{pc}`. Theorem 15.2 with $`\mathrm{sel}(\mathsf{false},0,|K_1|+1)=|K_1|+1` gives $`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|K_b|+|K_1|+1,S,\sigma\rangle`, which is $`\langle\mathit{pc}+|\mathrm{ccom}(W)|,S,\sigma'\rangle`. No hypothesis is used.
 
-*Loop iteration (board case).* Suppose $`D` ends with the loop iteration rule. Then $`c=W=\mathsf{while}\ b\ \mathsf{do}\ c_1` (we write $`c_1` for the body because $`c` names the whole command), and $`D` gives $`B(b,\sigma)=\mathsf{true}`, $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash W\Downarrow\sigma'` for some state $`\sigma_1`. Write
+*Loop iteration.* Suppose $`D` ends with the loop iteration rule. Then $`c=W=\mathsf{while}\ b\ \mathsf{do}\ c_1` (we write $`c_1` for the body because $`c` names the whole command), and $`D` gives $`B(b,\sigma)=\mathsf{true}`, $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash W\Downarrow\sigma'` for some state $`\sigma_1`. Write
 
 $$`K_1=\mathrm{ccom}(c_1),\qquad K_b=\mathrm{cbexp}(b,0,|K_1|+1),\qquad d=-(|K_b|+|K_1|+1).`
 
@@ -173,11 +164,21 @@ number := false
 
 *16.1.* Compile $`\mathsf{if}\ x=0\ \mathsf{then}\ y:=1\ \mathsf{else}\ y:=2` and place the code at position $`3` of a larger program. Give the start of each part, the end of the block, and the target of each branch instruction. Run the code from states with $`\sigma(x)=0` and $`\sigma(x)=5`. In each run, at which position does the conditional case apply its induction hypothesis?
 
-*16.2.* Suppose the induction property fixed the position before the induction: $`P_{\mathit{pc}}(D)\coloneqq\forall C,S,\ \mathrm{at}(C,\mathit{pc},\mathrm{ccom}(c))\Rightarrow C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{ccom}(c)|,S,\sigma'\rangle`. Which cases of the proof fail, and at which position does each need its hypothesis? Which step of the board case still goes through? What fails if $`C` and $`S` are fixed instead and the position stays quantified?
+*16.2.* Suppose the induction property fixed the position before the induction: $`P_{\mathit{pc}}(D)\coloneqq\forall C,S,\ \mathrm{at}(C,\mathit{pc},\mathrm{ccom}(c))\Rightarrow C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{ccom}(c)|,S,\sigma'\rangle`. Which cases of the proof fail, and at which position does each need its hypothesis? Which step of the loop iteration case still goes through? What fails if $`C` and $`S` are fixed instead and the position stays quantified?
 
-*16.3.* Suppose the compiler ended every loop with $`\mathsf{branch}(-(|K_b|+|K_1|))`. Compile $`x:=0;\ \mathsf{while}\ x\le1\ \mathsf{do}\ x:=x+1` with this change and run it from the stack $`[7]`. Where does the run end, and with which stack and which value of $`x`? What happens from the empty stack? Which step of the board case fails?
+*16.3.* Suppose the compiler ended every loop with $`\mathsf{branch}(-(|K_b|+|K_1|))`. Compile $`x:=0;\ \mathsf{while}\ x\le1\ \mathsf{do}\ x:=x+1` with this change and run it from the stack $`[7]`. Where does the run end, and with which stack and which value of $`x`? What happens from the empty stack? Which step of the loop iteration case fails?
 
 *Further problem.* Add a command $`\mathsf{if}\ b\ \mathsf{then}\ c_1` with two rules: if $`B(b,\sigma)=\mathsf{true}` and $`\sigma\vdash c_1\Downarrow\sigma'`, then $`\sigma\vdash\mathsf{if}\ b\ \mathsf{then}\ c_1\Downarrow\sigma'`; if $`B(b,\sigma)=\mathsf{false}`, then $`\sigma\vdash\mathsf{if}\ b\ \mathsf{then}\ c_1\Downarrow\sigma`. Compile it to $`\mathrm{cbexp}(b,0,|K_1|)\mathbin{+\!\!+}K_1` with $`K_1=\mathrm{ccom}(c_1)`. Draw its layout and prove the two new cases of Theorem 16.2. Why does this code need no branch instruction of its own?
+
+::::proofExercise
+Prove Theorem 16.2 for a loop iteration with a true guard. Track the program counter, state and stack through the test, the body and the backward branch. Where can you apply the induction hypothesis for the rest of the loop?
+
+:::disclosure
+Proof outline
+
+Induction on the derivation $`D:\sigma\vdash c\Downarrow\sigma'` with $`P(D)\coloneqq\forall C,\mathit{pc},S,\ \mathrm{at}(C,\mathit{pc},\mathrm{ccom}(c))\Rightarrow C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{ccom}(c)|,S,\sigma'\rangle`. Each case splits the block with B.2 and joins paths: Corollary 14.4 for an assignment, Theorem 15.2 for every guard, one transition for each branch instruction, and the induction hypotheses for the parts. The position is quantified inside $`P(D)` because the hypotheses are applied at the start of each part.
+:::
+::::
 
 # Reading for the Seminar
 %%%
@@ -187,7 +188,7 @@ number := false
 
 *Definitions · 10 minutes.* Write the five clauses of $`\mathrm{ccom}`. Compile $`x:=0;\ \mathsf{while}\ x\le1\ \mathsf{do}\ x:=x+1`, mark the layout of the loop, and compute the targets of $`\mathsf{ble}(0,5)` and $`\mathsf{branch}(-8)`.
 
-*Joint proof · 30 minutes.* Write $`P(D)` with its three quantifiers. Do the sequence case as a warm-up. Then write $`P(D_1)` and $`P(D_2)` for the loop iteration rule and the seven steps of the board case. Check step 5 on the example.
+*Joint proof · 30 minutes.* Write $`P(D)` with its three quantifiers. Do the sequence case as a warm-up. Then write $`P(D_1)` and $`P(D_2)` for the loop iteration rule and the seven steps of the loop iteration case. Check step 5 on the example.
 
 *Proof review · 20 minutes.* Do the conditional and loop exit cases. Use Exercise 16.2 to find which quantifier each case needs. Compile $`\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}` and say what Theorem 16.2 says about it.
 
@@ -201,9 +202,9 @@ number := false
 
 *16.1.* Here $`K_1=[\mathsf{push}(1),\mathsf{setvar}(y)]`, $`K_2=[\mathsf{push}(2),\mathsf{setvar}(y)]` and $`K_t=\mathrm{cbexp}(x=0,0,3)=[\mathsf{load}(x),\mathsf{push}(0),\mathsf{beq}(0,3)]`. At position $`3` the test occupies 3–5, $`K_1` occupies 6–7, $`\mathsf{branch}(2)` sits at 8, $`K_2` occupies 9–10, and the block ends at 11. The $`\mathsf{beq}(0,3)` at 5 continues at $`5+1+0=6` or at $`5+1+3=9`. The branch at 8 continues at $`8+1+2=11`. With $`\sigma(x)=0` the test reaches 6, the code of $`y:=1` reaches 8 with $`y=1`, and the branch reaches 11. The hypothesis is applied at position 6, to the premise $`\sigma\vdash y:=1\Downarrow\sigma[y\mapsto1]`. With $`\sigma(x)=5` the test reaches 9, and the code of $`y:=2` reaches 11 with $`y=2`. The hypothesis is applied at position 9.
 
-*16.2.* Skip, assignment and loop exit use no hypothesis and still go through. The sequence case needs the hypothesis for $`c_2` at $`\mathit{pc}+|K_1|`. The conditional case needs it at $`\mathit{pc}+|K_t|` or at $`\mathit{pc}+|K_t|+|K_1|+1`. The board case needs $`P(D_1)` at $`\mathit{pc}+|K_b|` in step 4, so step 4 fails. Step 6 still goes through, because the backward branch returns to $`\mathit{pc}` itself. If $`C` and $`S` are fixed instead, nothing fails: every hypothesis is applied with the code and the stack of its case.
+*16.2.* Skip, assignment and loop exit use no hypothesis and still go through. The sequence case needs the hypothesis for $`c_2` at $`\mathit{pc}+|K_1|`. The conditional case needs it at $`\mathit{pc}+|K_t|` or at $`\mathit{pc}+|K_t|+|K_1|+1`. The loop iteration case needs $`P(D_1)` at $`\mathit{pc}+|K_b|` in step 4, so step 4 fails. Step 6 still goes through, because the backward branch returns to $`\mathit{pc}` itself. If $`C` and $`S` are fixed instead, nothing fails: every hypothesis is applied with the code and the stack of its case.
 
-*16.3.* The branch at position 9 is now $`\mathsf{branch}(-7)` and continues at $`9+1-7=3`, one instruction after the start of the test. The first iteration runs as before and reaches position 9 with $`x=1` and the stack $`[7]`. The branch moves to 3, where $`\mathsf{push}(1)` gives $`[1,7]`. The $`\mathsf{ble}(0,5)` at 4 pops $`n_2=1` and $`n_1=7`. Since $`7\le1` fails, it continues at $`4+1+5=10` with the empty stack. The run ends at the end of the code with $`x=1`, whereas the source program ends with $`x=2`, and the stack $`[7]` is lost. From the empty stack the $`\mathsf{ble}` at 4 finds only one integer, so that configuration has no transition. In the whole program it goes wrong (B.9). In the board case the equation of step 5 becomes $`(\mathit{pc}+|K_b|+|K_1|)+1-(|K_b|+|K_1|)=\mathit{pc}+1`. The code of $`W` is not at $`\mathit{pc}+1`, so step 6 cannot apply $`P(D_2)`.
+*16.3.* The branch at position 9 is now $`\mathsf{branch}(-7)` and continues at $`9+1-7=3`, one instruction after the start of the test. The first iteration runs as before and reaches position 9 with $`x=1` and the stack $`[7]`. The branch moves to 3, where $`\mathsf{push}(1)` gives $`[1,7]`. The $`\mathsf{ble}(0,5)` at 4 pops $`n_2=1` and $`n_1=7`. Since $`7\le1` fails, it continues at $`4+1+5=10` with the empty stack. The run ends at the end of the code with $`x=1`, whereas the source program ends with $`x=2`, and the stack $`[7]` is lost. From the empty stack the $`\mathsf{ble}` at 4 finds only one integer, so that configuration has no transition. In the whole program it goes wrong (B.9). In the loop iteration case the equation of step 5 becomes $`(\mathit{pc}+|K_b|+|K_1|)+1-(|K_b|+|K_1|)=\mathit{pc}+1`. The code of $`W` is not at $`\mathit{pc}+1`, so step 6 cannot apply $`P(D_2)`.
 
 *Further problem.* At $`\mathit{pc}` the test $`K_t=\mathrm{cbexp}(b,0,|K_1|)` starts at $`\mathit{pc}`, $`K_1` at $`\mathit{pc}+|K_t|`, and the block ends at $`\mathit{pc}+|K_t|+|K_1|`. The false exit of the test is the end of the block. If $`B(b,\sigma)=\mathsf{true}`, Theorem 15.2 reaches $`\langle\mathit{pc}+|K_t|,S,\sigma\rangle`, the hypothesis for the premise $`\sigma\vdash c_1\Downarrow\sigma'` at $`\mathit{pc}+|K_t|` reaches $`\langle\mathit{pc}+|K_t|+|K_1|,S,\sigma'\rangle`, and the two paths are joined. If $`B(b,\sigma)=\mathsf{false}`, Theorem 15.2 reaches $`\langle\mathit{pc}+|K_t|+|K_1|,S,\sigma\rangle` directly, and $`\sigma'=\sigma`. The two-armed conditional needs $`\mathsf{branch}(|K_2|)` to skip $`K_2` after $`K_1`. Here nothing follows $`K_1` inside the block, so the end of $`K_1` is already the end of the block.
 

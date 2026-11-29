@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-29"
 %%%
 
 The identity $`\lambda x.x` has type $`\mathsf{Nat}\to\mathsf{Nat}` and type $`\mathsf{Bool}\to\mathsf{Bool}` (C.5). The program $`\mathsf{let}\ \mathit{id}=\lambda x.x\ \mathsf{in}\ \{\mathit{id}\ 0,\mathit{id}\ \mathsf{true}\}` evaluates to $`\{0,\mathsf{true}\}`. If the context gives $`\mathit{id}` one type, the first component forces its domain to be Nat and the second forces Bool, so the program has no type. The substituted program $`\{(\lambda x.x)\ 0,(\lambda x.x)\ \mathsf{true}\}` has type $`\mathsf{Nat}\times\mathsf{Bool}`, because the two copies of $`\lambda x.x` are typed separately. This session gives $`\mathit{id}` the type scheme $`\forall X.X\to X`, and each occurrence takes its own instance. The question is which type variables a let may quantify. A type variable that is free in the context may not be quantified. §29.3 shows a program that would otherwise be typed and get stuck.
-
-*In this session.*
-
-* *Definitions.* The let construct, E-LetV, E-Let and T-Let; type schemes, their instances and free variables, T-VarInst, T-LetGen, CT-VarInst and CT-LetGen ([C.5](lambda-card/index.html#lambda-c5)). The inference form, the unannotated T-Abs, type variables, $`\mathrm{FV}(T)`, type substitutions, constraint typing and $`\mathrm{unify}` (C.5, Session 28). Pairs and T-Pair ([C.4](lambda-card/index.html#lambda-c4), Session 27). Stuck terms ([C.2](lambda-card/index.html#lambda-c2)). The weakening and substitution lemmas (Session 25) and the safety table ([C.8](lambda-card/index.html#lambda-c8)). Inversion and induction on derivations ([Session 1, §§1.4–1.5](chapter-01/index.html#ch01-s4)).
-* *New terms.* Let-polymorphism, type scheme, instance, generalization, generalization condition. [Glossary](glossary/index.html)
-* *Theorem 29.3 (Generalization) and Proposition 29.4 (The condition is needed).* (Generalization) For every context $`\Gamma`, term $`t`, type $`T` and type variables $`X_1,\ldots,X_n` of the inference form: if $`\Gamma\vdash t:T` and $`\{X_1,\ldots,X_n\}\cap\mathrm{FV}(\Gamma)=\varnothing`, then $`\Gamma\vdash t:S` for every instance $`S` of $`\forall X_1\ldots X_n.T`. (The condition is needed) If the last premise of T-LetGen is dropped, the closed term $`u=\mathsf{let}\ f=\lambda y.(\mathsf{let}\ k=y\ \mathsf{in}\ k)\ \mathsf{in}\ \mathsf{if}\ f\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` has type Bool and reaches the stuck term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` in three steps.
-* *Board case.* Two derivations in the inference form. (a) Derive $`\vdash\mathsf{let}\ \mathit{id}=\lambda x.x\ \mathsf{in}\ \{\mathit{id}\ 0,\mathit{id}\ \mathsf{true}\}:\mathsf{Nat}\times\mathsf{Bool}`, giving each occurrence of $`\mathit{id}` its own instance of $`\forall X.X\to X`. (b) Derive $`\vdash u:\mathsf{Bool}` with the last premise of T-LetGen dropped, mark the generalization that violates it, and evaluate $`u` to the stuck term.
-* *Proof outline.* Lemma 29.2 by induction on the typing derivation $`D` of $`\Gamma\vdash t:T`, with $`P(D)\coloneqq\forall\sigma,\ \sigma\Gamma\vdash t:\sigma T`. Its case T-LetGen renames the quantified variables, and the renaming leaves $`\Gamma` unchanged because of the generalization condition. Theorem 29.3: apply Lemma 29.2 to $`\sigma=[X_1\mapsto S_1,\ldots,X_n\mapsto S_n]`; the condition gives $`\sigma\Gamma=\Gamma`. Proposition 29.4: build the derivation of board case (b), then apply E-LetV, E-AppAbs and E-LetV.
-* *From Session 28.* In Session 28 a variable bound by an abstraction has one type at all its occurrences, possibly with type variables that unification later fixes. Here a variable bound by let receives a type scheme, and each occurrence may take a different instance. Unification is unchanged. CT-LetGen calls it on the right-hand side of a let before it generalizes.
 
 # Let in the typed language
 %%%
@@ -67,7 +58,7 @@ $$`\frac{\Gamma\vdash t_1:T_1\quad\Gamma,x{:}\forall X_1\ldots X_n.T_1\vdash t_2
 
 T-VarInst types an occurrence of $`x` at an instance of its scheme. T-LetGen performs *generalization*: it quantifies type variables of the type $`T_1` of $`t_1`. Its last premise is the *generalization condition*: no quantified variable may be free in $`\Gamma`. *Let-polymorphism* is the resulting ability to use a let-bound variable at several instances. T-VarInst is the only rule whose conclusion types a variable, and T-LetGen is the only rule whose conclusion types a let.
 
-*Board case (a).* We must show $`\vdash\mathsf{let}\ \mathit{id}=\lambda x.x\ \mathsf{in}\ \{\mathit{id}\ 0,\mathit{id}\ \mathsf{true}\}:\mathsf{Nat}\times\mathsf{Bool}`. The term is a let, so the derivation ends with T-LetGen. Write $`\Gamma_1=\mathit{id}{:}\forall X.X\to X`.
+*Typing the polymorphic identity.* We must show $`\vdash\mathsf{let}\ \mathit{id}=\lambda x.x\ \mathsf{in}\ \{\mathit{id}\ 0,\mathit{id}\ \mathsf{true}\}:\mathsf{Nat}\times\mathsf{Bool}`. The term is a let, so the derivation ends with T-LetGen. Write $`\Gamma_1=\mathit{id}{:}\forall X.X\to X`.
 
 1. Right-hand side. T-VarInst with $`n=0` gives $`x{:}X\vdash x:X`. T-Abs gives $`\vdash\lambda x.x:X\to X`.
 2. Generalization condition. The context of the let is empty, and $`\{X\}\cap\mathrm{FV}(\varnothing)=\varnothing`. So T-LetGen may quantify $`X`, and the body is typed under $`\Gamma_1`.
@@ -124,7 +115,7 @@ With $`\textsf{T-LetGen}^{-}` in place of T-LetGen, $`\vdash u:\mathsf{Bool}`. M
 
 The function $`\lambda y.(\mathsf{let}\ k=y\ \mathsf{in}\ k)` returns its argument, as $`\lambda x.x` does. The proof gives it the scheme $`\forall Y\,Z.Y\to Z`, which turns a number into a Boolean.
 
-*Board case (b).* We must show $`\vdash u:\mathsf{Bool}` with $`\textsf{T-LetGen}^{-}`, and that $`u` reaches a stuck term. Write $`\Gamma_2=y{:}Y`, $`\Gamma_3=y{:}Y,k{:}\forall Y.Y` and $`\Gamma_4=f{:}\forall Y\,Z.Y\to Z`. In $`\Gamma_3` the quantifier binds the same $`Y` that is free in the type of $`y`.
+*Typing without the generalization condition.* We must show $`\vdash u:\mathsf{Bool}` with $`\textsf{T-LetGen}^{-}`, and that $`u` reaches a stuck term. Write $`\Gamma_2=y{:}Y`, $`\Gamma_3=y{:}Y,k{:}\forall Y.Y` and $`\Gamma_4=f{:}\forall Y\,Z.Y\to Z`. In $`\Gamma_3` the quantifier binds the same $`Y` that is free in the type of $`y`.
 
 1. T-VarInst with $`n=0` gives $`\Gamma_2\vdash y:Y`.
 2. Quantify $`Y` at the inner let, so that $`k` receives $`\forall Y.Y`. T-LetGen would require $`\{Y\}\cap\mathrm{FV}(\Gamma_2)=\varnothing`, but $`\mathrm{FV}(\Gamma_2)=\{Y\}`. This premise fails, and $`\textsf{T-LetGen}^{-}` does not check it.
@@ -148,7 +139,7 @@ Session 28 computes types by constraint typing. Two rules of C.5 handle schemes.
 3. Quantify $`\{Y_1,\ldots,Y_n\}=\mathrm{FV}(\sigma S_1)\setminus\mathrm{FV}(\sigma\Gamma)`.
 4. Type $`t_2` under $`\sigma\Gamma,x{:}\forall Y_1\ldots Y_n.\sigma S_1`, and keep $`C_1\cup C_2` in the conclusion.
 
-Step 3 is the generalization condition, checked against the solved context $`\sigma\Gamma`. In board case (a), step 1 gives $`\vdash\lambda x.x:X\to X\mid_{\{X\}}\varnothing`. Then $`\sigma=[\,]`, and step 3 quantifies $`\mathrm{FV}(X\to X)\setminus\varnothing=\{X\}`. CT-VarInst gives the two occurrences of $`\mathit{id}` the types $`Y_1\to Y_1` and $`Y_2\to Y_2`. CT-App adds $`Y_1\to Y_1=\mathsf{Nat}\to Z_1` and $`Y_2\to Y_2=\mathsf{Bool}\to Z_2`, and CT-Pair gives the pair the type $`Z_1\times Z_2`. Unification sets $`Y_1=Z_1=\mathsf{Nat}` and $`Y_2=Z_2=\mathsf{Bool}`, so the principal type is $`\mathsf{Nat}\times\mathsf{Bool}`.
+Step 3 is the generalization condition, checked against the solved context $`\sigma\Gamma`. In the identity example, step 1 gives $`\vdash\lambda x.x:X\to X\mid_{\{X\}}\varnothing`. Then $`\sigma=[\,]`, and step 3 quantifies $`\mathrm{FV}(X\to X)\setminus\varnothing=\{X\}`. CT-VarInst gives the two occurrences of $`\mathit{id}` the types $`Y_1\to Y_1` and $`Y_2\to Y_2`. CT-App adds $`Y_1\to Y_1=\mathsf{Nat}\to Z_1` and $`Y_2\to Y_2=\mathsf{Bool}\to Z_2`, and CT-Pair gives the pair the type $`Z_1\times Z_2`. Unification sets $`Y_1=Z_1=\mathsf{Nat}` and $`Y_2=Z_2=\mathsf{Bool}`, so the principal type is $`\mathsf{Nat}\times\mathsf{Bool}`.
 
 The solved context matters when unification learns something about a variable of $`\Gamma`. Consider $`\lambda f.\mathsf{let}\ h=\lambda x.f\ x\ \mathsf{in}\ \{h\ 0,h\ \mathsf{true}\}`. CT-AbsInf gives $`f` a fresh variable $`F`. Under $`f{:}F`, step 1 gives $`\lambda x.f\ x:X\to Z\mid_{\{X,Z\}}\{F=X\to Z\}`, where $`X` is the type of $`x` and $`Z` the type of $`f\ x`. Step 2 gives $`\sigma=[F\mapsto X\to Z]`, so $`\sigma S_1=X\to Z` and $`\sigma\Gamma=f{:}X\to Z`. Step 3 quantifies $`\{X,Z\}\setminus\{X,Z\}=\varnothing`, and $`h` receives the type $`X\to Z`. The body then requires $`X=\mathsf{Nat}` and $`X=\mathsf{Bool}`, so the constraint set of the whole term has no unifier. This is correct: $`h` passes both arguments to the one function $`f`.
 
@@ -166,9 +157,19 @@ number := false
 
 *29.3.* Derive $`\vdash\mathsf{let}\ \mathit{id}=\lambda x.x\ \mathsf{in}\ (\mathsf{let}\ h=\mathit{id}\ \mathit{id}\ \mathsf{in}\ \{h\ 0,h\ \mathsf{true}\}):\mathsf{Nat}\times\mathsf{Bool}`. Name the instance at each occurrence of $`\mathit{id}`. Then show that $`\lambda x.x\ x` has no type.
 
-*29.4.* With $`\textsf{T-LetGen}^{-}`, steps 1–4 of board case (b) give $`y{:}Y\vdash\mathsf{let}\ k=y\ \mathsf{in}\ k:Z`. Show that $`y{:}\mathsf{Nat}\vdash\mathsf{let}\ k=y\ \mathsf{in}\ k:\mathsf{Bool}` is not derivable, even with $`\textsf{T-LetGen}^{-}`. Which result of §29.3 fails for $`\textsf{T-LetGen}^{-}`, and at which step of which case does its proof break?
+*29.4.* With $`\textsf{T-LetGen}^{-}`, steps 1–4 of the counterexample give $`y{:}Y\vdash\mathsf{let}\ k=y\ \mathsf{in}\ k:Z`. Show that $`y{:}\mathsf{Nat}\vdash\mathsf{let}\ k=y\ \mathsf{in}\ k:\mathsf{Bool}` is not derivable, even with $`\textsf{T-LetGen}^{-}`. Which result of §29.3 fails for $`\textsf{T-LetGen}^{-}`, and at which step of which case does its proof break?
 
 *Further problem.* Give a scheme for $`\mathit{dup}` in $`\mathsf{let}\ \mathit{dup}=\lambda x.\{x,x\}\ \mathsf{in}\ \{\mathit{dup}\ 0,\mathit{dup}\ \mathsf{true}\}`, and the type of this term. Can T-LetGen give $`\mathit{dup}` the scheme $`\forall X\,Y.X\to X\times Y`?
+
+::::proofExercise
+Two derivations in the inference form. (a) Derive $`\vdash\mathsf{let}\ \mathit{id}=\lambda x.x\ \mathsf{in}\ \{\mathit{id}\ 0,\mathit{id}\ \mathsf{true}\}:\mathsf{Nat}\times\mathsf{Bool}`, giving each occurrence of $`\mathit{id}` its own instance of $`\forall X.X\to X`. (b) Derive $`\vdash u:\mathsf{Bool}` with the last premise of T-LetGen dropped, mark the generalization that violates it, and evaluate $`u` to the stuck term.
+
+:::disclosure
+Proof outline
+
+Lemma 29.2 by induction on the typing derivation $`D` of $`\Gamma\vdash t:T`, with $`P(D)\coloneqq\forall\sigma,\ \sigma\Gamma\vdash t:\sigma T`. Its case T-LetGen renames the quantified variables, and the renaming leaves $`\Gamma` unchanged because of the generalization condition. Theorem 29.3: apply Lemma 29.2 to $`\sigma=[X_1\mapsto S_1,\ldots,X_n\mapsto S_n]`; the condition gives $`\sigma\Gamma=\Gamma`. Proposition 29.4: build the derivation of the counterexample, then apply E-LetV, E-AppAbs and E-LetV.
+:::
+::::
 
 # Reading for the Seminar
 %%%
@@ -178,7 +179,7 @@ number := false
 
 *Definitions · 10 minutes.* Write $`\forall X.X\to X\times Y` and two of its instances. Circle the variable that never changes. Compute $`\mathrm{FV}` of the context $`y{:}Y,k{:}\forall X.X\to X\times Y`.
 
-*Joint proof · 30 minutes.* Present board case (a), with each instance of $`\mathit{id}` in its own colour. Then present board case (b). Stop at step 2 and compute $`\mathrm{FV}(\Gamma_2)` before quantifying. Finish with the three evaluation steps.
+*Joint proof · 30 minutes.* Present the identity example, with each instance of $`\mathit{id}` in its own colour. Then present the counterexample. Stop at step 2 and compute $`\mathrm{FV}(\Gamma_2)` before quantifying. Finish with the three evaluation steps.
 
 *Proof review · 20 minutes.* Read the T-LetGen case of Lemma 29.2 and locate its one use of the generalization condition. Do Exercise 29.4. Compare the two free-variable computations for $`\lambda f.\mathsf{let}\ h=\lambda x.f\ x\ \mathsf{in}\ \{h\ 0,h\ \mathsf{true}\}` in §29.4.
 
@@ -190,13 +191,13 @@ tag := "ch29-s7"
 number := false
 %%%
 
-*29.1.* Both occurrences receive $`Y\to Y`. The body has the constraint set $`\{Y\to Y=\mathsf{Nat}\to Z_1,\ Y\to Y=\mathsf{Bool}\to Z_2\}`. The arrow case of $`\mathrm{unify}` turns it into $`Y=\mathsf{Nat}`, $`Y=Z_1`, $`Y=\mathsf{Bool}` and $`Y=Z_2`. The equations $`Y=\mathsf{Nat}` and $`Y=\mathsf{Bool}` conflict: after one of them is solved, the other becomes an equation between Nat and Bool, and $`\mathrm{unify}` fails. Fresh variables keep the two instances apart, as steps 3 and 4 of board case (a) do.
+*29.1.* Both occurrences receive $`Y\to Y`. The body has the constraint set $`\{Y\to Y=\mathsf{Nat}\to Z_1,\ Y\to Y=\mathsf{Bool}\to Z_2\}`. The arrow case of $`\mathrm{unify}` turns it into $`Y=\mathsf{Nat}`, $`Y=Z_1`, $`Y=\mathsf{Bool}` and $`Y=Z_2`. The equations $`Y=\mathsf{Nat}` and $`Y=\mathsf{Bool}` conflict: after one of them is solved, the other becomes an equation between Nat and Bool, and $`\mathrm{unify}` fails. Fresh variables keep the two instances apart, as steps 3 and 4 of the identity example do.
 
 *29.2.* (a) Under $`\Gamma`, $`\lambda x.y` has type $`X\to Y`. Since $`\mathrm{FV}(\Gamma)=\{Y\}`, only $`X` may be quantified, and $`k{:}\forall X.X\to Y`. The instances $`\mathsf{Nat}\to Y` and $`\mathsf{Bool}\to Y` give the pair the type $`Y\times Y`, and the let has this type. (b) Now $`\lambda x.\{x,y\}:X\to X\times Y` and $`k{:}\forall X.X\to X\times Y`. The let has type $`(\mathsf{Nat}\times Y)\times(\mathsf{Bool}\times Y)`. The first components follow the argument. The second components are both $`Y`, the one type of $`y`.
 
-*29.3.* Write $`\Gamma_1=\mathit{id}{:}\forall X.X\to X`. In $`\mathit{id}\ \mathit{id}`, the first occurrence takes the instance $`(Y\to Y)\to(Y\to Y)` and the second takes $`Y\to Y`. T-App gives $`\Gamma_1\vdash\mathit{id}\ \mathit{id}:Y\to Y`. Since $`\mathrm{FV}(\Gamma_1)=\varnothing`, T-LetGen may quantify $`Y`, and $`h{:}\forall Y.Y\to Y`. The body is typed as in steps 3–5 of board case (a), and two uses of T-LetGen give $`\mathsf{Nat}\times\mathsf{Bool}`. For $`\lambda x.x\ x`, T-Abs gives $`x` one type $`T_1`, and T-VarInst gives both occurrences the type $`T_1`. T-App then requires $`T_1=T_1\to S` for some $`S`. A type is never a proper part of itself, so no $`T_1` exists. In $`\mathit{id}\ \mathit{id}` the two instances are different types, and this equation does not arise.
+*29.3.* Write $`\Gamma_1=\mathit{id}{:}\forall X.X\to X`. In $`\mathit{id}\ \mathit{id}`, the first occurrence takes the instance $`(Y\to Y)\to(Y\to Y)` and the second takes $`Y\to Y`. T-App gives $`\Gamma_1\vdash\mathit{id}\ \mathit{id}:Y\to Y`. Since $`\mathrm{FV}(\Gamma_1)=\varnothing`, T-LetGen may quantify $`Y`, and $`h{:}\forall Y.Y\to Y`. The body is typed as in steps 3–5 of the identity example, and two uses of T-LetGen give $`\mathsf{Nat}\times\mathsf{Bool}`. For $`\lambda x.x\ x`, T-Abs gives $`x` one type $`T_1`, and T-VarInst gives both occurrences the type $`T_1`. T-App then requires $`T_1=T_1\to S` for some $`S`. A type is never a proper part of itself, so no $`T_1` exists. In $`\mathit{id}\ \mathit{id}` the two instances are different types, and this equation does not arise.
 
-*29.4.* Under $`y{:}\mathsf{Nat}`, T-VarInst gives $`y` only the type Nat. Any scheme for $`k` is then $`\forall Z_1\ldots Z_m.\mathsf{Nat}`, whose only instance is Nat, so the let has only the type Nat. Lemma 29.2 with $`\sigma=[Y\mapsto\mathsf{Nat},Z\mapsto\mathsf{Bool}]` would turn the first judgment into the second. So Lemma 29.2 fails for $`\textsf{T-LetGen}^{-}`. Its proof breaks in the case T-LetGen, at step 1: $`\rho\Gamma=\Gamma` needs the quantified variable $`Y` not to be free in $`\Gamma=y{:}Y`. Theorem 29.3 fails with it. By inversion of T-Abs, $`\lambda y.(\mathsf{let}\ k=y\ \mathsf{in}\ k)` has no type $`\mathsf{Nat}\to\mathsf{Bool}`, although step 5 of board case (b) gives $`f` a scheme with this instance.
+*29.4.* Under $`y{:}\mathsf{Nat}`, T-VarInst gives $`y` only the type Nat. Any scheme for $`k` is then $`\forall Z_1\ldots Z_m.\mathsf{Nat}`, whose only instance is Nat, so the let has only the type Nat. Lemma 29.2 with $`\sigma=[Y\mapsto\mathsf{Nat},Z\mapsto\mathsf{Bool}]` would turn the first judgment into the second. So Lemma 29.2 fails for $`\textsf{T-LetGen}^{-}`. Its proof breaks in the case T-LetGen, at step 1: $`\rho\Gamma=\Gamma` needs the quantified variable $`Y` not to be free in $`\Gamma=y{:}Y`. Theorem 29.3 fails with it. By inversion of T-Abs, $`\lambda y.(\mathsf{let}\ k=y\ \mathsf{in}\ k)` has no type $`\mathsf{Nat}\to\mathsf{Bool}`, although step 5 of the counterexample gives $`f` a scheme with this instance.
 
 *Further problem.* $`\vdash\lambda x.\{x,x\}:X\to X\times X`, so $`\mathit{dup}{:}\forall X.X\to X\times X`, and the term has type $`(\mathsf{Nat}\times\mathsf{Nat})\times(\mathsf{Bool}\times\mathsf{Bool})`. The scheme $`\forall X\,Y.X\to X\times Y` would need $`\vdash\lambda x.\{x,x\}:X\to X\times Y`. Inverting T-Abs and T-Pair gives $`x{:}X\vdash x:Y`, but T-VarInst gives $`x` only the type $`X`, and $`X\neq Y`. A quantified variable may change between uses of $`\mathit{dup}`. Within one instance, all its occurrences are replaced by the same type.
 

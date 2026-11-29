@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-32"
 %%%
 
 Let $`u=\mathsf{case}\ (\mathsf{inr}\ (\mathsf{ref}\ 0)\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat})\ \mathsf{of}\ \mathsf{inl}\ y\Rightarrow\{y,\mathsf{ref}\ y\}\mid\mathsf{inr}\ x\Rightarrow\{{!}x,x\}`. It has type $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`. From the empty store it allocates a cell, selects the right branch, reads the cell and ends at a pair. Type safety says that no such run gets stuck. The rows of the safety table behind that claim were proved in Sessions 24, 26, 27, 29 and 30, each for its own language and each with premises hidden in its notation. Session 24 wrote $`\vdash t:T` for a language without variables. Sessions 26 and 27 used the same notation for the empty context. Throughout Part 2, $`\vdash t:T` abbreviates $`\varnothing\mid\varnothing\vdash t:T` (Lambda card, Judgments). From Session 30 the store typing may be nonempty, and progress also needs a well-typed store. This session writes every premise back, runs $`u` through progress and preservation for two steps, and states what type safety does not say.
-
-*In this session.*
-
-* *Definitions.* The typed language and the judgment $`\Gamma\mid\Sigma\vdash t:T` ([Lambda card, Judgments](lambda-card/index.html)). Closed terms and $`\to^*` ([C.1](lambda-card/index.html#lambda-c1)). Stuck terms ([C.2](lambda-card/index.html#lambda-c2)). Injections and case terms ([C.4](lambda-card/index.html#lambda-c4)). Stores, store typings, $`\Sigma\subseteq\Sigma'` and well-typed stores ([C.6](lambda-card/index.html#lambda-c6)). The general statements, safety and Rows 1–6 of the safety table ([C.8](lambda-card/index.html#lambda-c8)). Free variables of a typed term ([Session 25, Lemma 25.1](chapter-25/index.html#ch25-s1)). Inversion for products and sums and the substitution lemma ([Session 27, Lemmas 27.1 and 27.4](chapter-27/index.html#ch27-s1)). Store weakening and canonical forms for Ref ([Session 30, Lemmas 30.2 and 30.4](chapter-30/index.html#ch30-s2)).
-* *New terms.* None. [Glossary](glossary/index.html)
-* *Safety (C.8) with the invariant of Session 30, §30.4.* For every $`\Sigma`, $`\mu`, $`t`, $`t'`, $`\mu'` and $`T`: if $`\varnothing\mid\Sigma\vdash t:T`, $`\varnothing\mid\Sigma\vdash\mu` and $`t\mid\mu\to^*t'\mid\mu'`, then there is a store typing $`\Sigma'` with $`\varnothing\mid\Sigma'\vdash t':T` and $`\varnothing\mid\Sigma'\vdash\mu'`, and $`t'` is a value or $`t'\mid\mu'\to t''\mid\mu''` for some $`t''` and $`\mu''`. There is no new theorem: §32.1 restates this statement and [Session 30, Theorems 30.5–30.6](chapter-30/index.html#ch30-s3) with every premise, and names the premises that [Session 24, Theorems 24.3–24.4](chapter-24/index.html#ch24-s3), [Session 26, Theorem 26.3](chapter-26/index.html#ch26-s2) and [Session 27, Theorem 27.3](chapter-27/index.html#ch27-s2) wrote into their notation.
-* *Board case.* Row 3 of the safety table with every premise, applied to the first two steps of $`u` (§32.2). Six steps: progress and preservation for each step, then the premises used.
-* *Proof outline.* No induction. Each entry of the table is applied in three moves: check its premises, name the rule that steps or the lemma that retypes, and read off the next term, store and store typing.
-* *From Session 31.* Session 31 added Row 6 without proof. This last session of Part 2 collects the rows proved in Sessions 24, 26, 27, 29 and 30 in their final form, with the premises that each session left implicit.
 
 # The safety table with its premises
 %%%
@@ -51,13 +42,13 @@ Collected, the table of [C.8](lambda-card/index.html#lambda-c8) reads as follows
 tag := "ch32-s2"
 %%%
 
-The typing derivation $`D_0` of $`\varnothing\mid\varnothing\vdash u:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` ends with T-Case. Its premises are (i) $`\varnothing\mid\varnothing\vdash\mathsf{inr}\ (\mathsf{ref}\ 0)\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}:\mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}`, by T-Inr above T-Ref above T-Zero; (ii) $`y{:}\mathsf{Nat}\mid\varnothing\vdash\{y,\mathsf{ref}\ y\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, by T-Pair from T-Var and T-Ref; and (iii) $`x{:}\mathsf{Ref}\ \mathsf{Nat}\mid\varnothing\vdash\{{!}x,x\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, by T-Pair from T-Deref and T-Var. Let $`l` be a location, $`\mu_1=(\varnothing,l\mapsto 0)`, $`\Sigma_1=(\varnothing,l{:}\mathsf{Nat})`, and let $`u'` be $`u` with $`\mathsf{ref}\ 0` replaced by $`l`. The board case uses Row 3 in the language of Session 30, with every premise written out. Fix a store typing $`\Sigma`.
+The typing derivation $`D_0` of $`\varnothing\mid\varnothing\vdash u:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` ends with T-Case. Its premises are (i) $`\varnothing\mid\varnothing\vdash\mathsf{inr}\ (\mathsf{ref}\ 0)\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}:\mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}`, by T-Inr above T-Ref above T-Zero; (ii) $`y{:}\mathsf{Nat}\mid\varnothing\vdash\{y,\mathsf{ref}\ y\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, by T-Pair from T-Var and T-Ref; and (iii) $`x{:}\mathsf{Ref}\ \mathsf{Nat}\mid\varnothing\vdash\{{!}x,x\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, by T-Pair from T-Deref and T-Var. Let $`l` be a location, $`\mu_1=(\varnothing,l\mapsto 0)`, $`\Sigma_1=(\varnothing,l{:}\mathsf{Nat})`, and let $`u'` be $`u` with $`\mathsf{ref}\ 0` replaced by $`l`. The two-step example uses Row 3 in the language of Session 30, with every premise written out. Fix a store typing $`\Sigma`.
 
 * *Canonical forms.* For every value $`v`: if $`\varnothing\mid\Sigma\vdash v:T_1\times T_2`, then $`v=\{v_1,v_2\}` for values $`v_1,v_2`. If $`\varnothing\mid\Sigma\vdash v:T_1+T_2`, then $`v` is $`\mathsf{inl}\ v_1\ \mathsf{as}\ T_1+T_2` or $`\mathsf{inr}\ v_2\ \mathsf{as}\ T_1+T_2` for a value $`v_1` or $`v_2`. The proof excludes every other form of value, locations by Session 30, Lemma 30.4(b).
 * *Progress.* Let $`D` derive $`\varnothing\mid\Sigma\vdash t:T` and end with T-Pair, T-Proj1, T-Proj2, T-Inl, T-Inr or T-Case, and let $`\varnothing\mid\Sigma\vdash\mu`. If progress holds for the premises of $`D` whose context is empty, then $`t` is a value or $`t\mid\mu` steps by a rule of C.4.
 * *Preservation.* Let $`\Gamma\mid\Sigma\vdash t:T`, $`\Gamma\mid\Sigma\vdash\mu` and $`t\mid\mu\to t'\mid\mu'` by a rule of C.4. E-PairBeta1 and E-PairBeta2 keep the store and take $`\Sigma'=\Sigma`. So do E-CaseInl and E-CaseInr, which use the substitution lemma with $`\Sigma`. A congruence rule takes $`\Sigma'` and $`\mu'` from the induction hypothesis for its premise and retypes the other immediate subterms under $`\Sigma'` by store weakening.
 
-*Board case.* We must show that $`u\mid\varnothing` takes two steps, and that after each step the term has type $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` under a store typing that extends the previous one, with a store that is well typed under it. Start with $`\Sigma_0=\varnothing` and $`\mu_0=\varnothing`. This store is well typed, since both domains are empty.
+*The first two steps.* We must show that $`u\mid\varnothing` takes two steps, and that after each step the term has type $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` under a store typing that extends the previous one, with a store that is well typed under it. Start with $`\Sigma_0=\varnothing` and $`\mu_0=\varnothing`. This store is well typed, since both domains are empty.
 
 1. *Progress at $`u`* (Row 3, T-Case). The context of $`D_0` is empty and $`\varnothing\mid\Sigma_0\vdash\mu_0`. The first part of $`u` is not a value, because $`\mathsf{ref}\ 0` is not. Apply progress to (i), whose context is empty. T-Inr passes to its premise $`\varnothing\mid\Sigma_0\vdash\mathsf{ref}\ 0:\mathsf{Ref}\ \mathsf{Nat}`. By Row 5, T-Ref, $`0` is a value and $`l\notin\mathrm{dom}(\mu_0)`, so E-RefV gives $`\mathsf{ref}\ 0\mid\mu_0\to l\mid\mu_1`. E-Inr and E-Case lift this step to $`u\mid\mu_0\to u'\mid\mu_1`.
 2. *Preservation of step 1, its innermost rule* (Row 5, E-RefV). Since $`l\notin\mathrm{dom}(\mu_0)=\mathrm{dom}(\Sigma_0)`, the store typing $`\Sigma_1=(\Sigma_0,l{:}\mathsf{Nat})` is defined and $`\Sigma_0\subseteq\Sigma_1`. T-Loc gives $`\varnothing\mid\Sigma_1\vdash l:\mathsf{Ref}\ \mathsf{Nat}`. Store weakening types the stored $`0` under $`\Sigma_1`, so $`\varnothing\mid\Sigma_1\vdash\mu_1`.
@@ -91,6 +82,16 @@ number := false
 *32.2.* Let $`\mu=(\varnothing,l\mapsto\mathsf{true})`. Is $`\mu` well typed under $`\Sigma_1`? Run $`u'\mid\mu` to a value. Does the run get stuck? Does the final value have type $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` under some store typing?
 
 *Further problem.* Let $`p=\mathsf{let}\ r=\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)\ \mathsf{in}\ (r\mathrel{:=}(\lambda y{:}\mathsf{Unit}.({!}r)\,y);\ ({!}r)\ \mathsf{unit})`. Show that $`\vdash p:\mathsf{Unit}` and that the path from $`p\mid\varnothing` never ends. Give one store typing under which every configuration after the first step is typed. Why does this not contradict safety?
+
+::::proofExercise
+Apply row 3 of the safety table to the first two steps of $`u` in §32.2. For each step, establish progress and preservation and identify the premises you used.
+
+:::disclosure
+Proof outline
+
+No induction. Each entry of the table is applied in three moves: check its premises, name the rule that steps or the lemma that retypes, and read off the next term, store and store typing.
+:::
+::::
 
 # Reading for the Seminar
 %%%

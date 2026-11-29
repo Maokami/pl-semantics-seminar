@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 import PLBook.IMP.Hoare
 
 open Verso.Genre Manual
@@ -10,15 +10,6 @@ file := "chapter-11"
 %%%
 
 A command increases $`x` by 3, and afterwards $`x` must equal 8. Which initial states are acceptable? Exactly those with $`x=5`. The answer comes from replacing $`x` by $`x+3` in the requirement: $`x+3=8`. This session proves that such replacement is correct for every assignment and every requirement written with expressions.
-
-*In this session.*
-
-* *Definitions.* States and update, expression evaluation, guard values and execution ([IMP language card A.2–A.5](imp-card/index.html#imp-a2)). Structural induction ([A.1](imp-card/index.html#imp-a1)). The assignment result ([Session 3, Lemma 3.1](chapter-03/index.html#ch03-s2)) and sequence inversion ([Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3)).
-* *New terms.* Substitution, assertion, Hoare triple, partial correctness, substituted assertion. [Glossary](glossary/index.html)
-* *Theorem 11.7 (Validity of assignment triples).* For every assertion $`Q`, name $`x` and expression $`e`, $`\models\{Q[e/x]\}\,x:=e\,\{Q\}`. If $`Q` is written $`\varphi(a_1,\ldots,a_j)` with expressions $`a_1,\ldots,a_j`, then $`\models\{\varphi(a_1[e/x],\ldots,a_j[e/x])\}\,x:=e\,\{\varphi(a_1,\ldots,a_j)\}`.
-* *Board case.* Theorem 11.7 for a postcondition written with expressions (the four steps at the end of §11.3). Invert the execution, then apply the substitution lemma to each expression. Prepare the variable case of Lemma 11.3.
-* *Proof outline.* Lemma 11.3 is proved by structural induction on $`a` with $`e,x,\sigma` fixed, for $`L(a)\coloneqq\mathrm{eval}(a[e/x],\sigma)=\mathrm{eval}(a,\sigma[x\mapsto\mathrm{eval}(e,\sigma)])`. Theorem 11.7 needs no induction. Inversion gives the final state $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. The precondition at $`\sigma` is then the postcondition at $`\sigma'`.
-* *From Session 10.* Session 10 related terminating executions to the meaning of a command. Hoare logic asks a different question about the same execution relation. It does not compute the final state. It states a property that every final state has.
 
 # Substitution
 %%%
@@ -137,7 +128,7 @@ If $`Q` is written $`\varphi(a_1,\ldots,a_j)`, then $`\models\{\varphi(a_1[e/x],
 
 For the second statement, Lemma 11.6 identifies the precondition $`\varphi(a_1[e/x],\ldots,a_j[e/x])` with $`Q[e/x]`. The first statement applies. $`\square`
 
-*Board case.* Prove the second statement with Lemma 11.6 unfolded. We must show: for all states $`\sigma,\sigma'`, if $`\varphi(\mathrm{eval}(a_1[e/x],\sigma),\ldots,\mathrm{eval}(a_j[e/x],\sigma))` and $`\sigma\vdash x:=e\Downarrow\sigma'`, then $`\varphi(\mathrm{eval}(a_1,\sigma'),\ldots,\mathrm{eval}(a_j,\sigma'))`.
+*Assignment with an expression postcondition.* Prove the second statement with Lemma 11.6 unfolded. We must show: for all states $`\sigma,\sigma'`, if $`\varphi(\mathrm{eval}(a_1[e/x],\sigma),\ldots,\mathrm{eval}(a_j[e/x],\sigma))` and $`\sigma\vdash x:=e\Downarrow\sigma'`, then $`\varphi(\mathrm{eval}(a_1,\sigma'),\ldots,\mathrm{eval}(a_j,\sigma'))`.
 
 1. Fix $`\sigma` and $`\sigma'`. Assume the precondition at $`\sigma` and a derivation $`D` of $`\sigma\vdash x:=e\Downarrow\sigma'`.
 2. Suppose $`D` ends with the assignment rule, the only rule whose conclusion is an assignment. Lemma 3.1 gives $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`.
@@ -193,6 +184,16 @@ number := false
 *11.6.* Define $`b[e/x]` for the guards of A.4 by structural recursion. Prove $`B(b[e/x],\sigma)=B(b,\sigma[x\mapsto\mathrm{eval}(e,\sigma)])`. Which cases use Lemma 11.3?
 
 *Further problem.* For distinct names consider `x := y; y := x` and the postcondition $`x=y\land y\ge4`. Compute its precondition. Compare it with a simultaneous swap $`(x,y):=(y,x)`, in which both right sides read the initial state. Explain where the two backward calculations differ.
+
+::::proofExercise
+Prove the variable case of Lemma 11.3. Then use the lemma to establish Theorem 11.7 for a postcondition written with expressions.
+
+:::disclosure
+Proof outline
+
+Lemma 11.3 is proved by structural induction on $`a` with $`e,x,\sigma` fixed, for $`L(a)\coloneqq\mathrm{eval}(a[e/x],\sigma)=\mathrm{eval}(a,\sigma[x\mapsto\mathrm{eval}(e,\sigma)])`. Theorem 11.7 needs no induction. Inversion gives the final state $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. The precondition at $`\sigma` is then the postcondition at $`\sigma'`.
+:::
+::::
 
 # Reading for the Seminar
 %%%

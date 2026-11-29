@@ -106,8 +106,8 @@ EXTRACT = """
  const original = document.querySelector('main section');
  if (!original) throw Error('Missing chapter body');
  const body = original.cloneNode(true);
- body.querySelectorAll('.study-inline,.lean-lab,.board,.seminar-links').forEach(el => el.remove());
- for (const details of body.querySelectorAll('details.chapter-appendix')) {
+ body.querySelectorAll('.study-inline,.lean-lab,.seminar-links').forEach(el => el.remove());
+ for (const details of body.querySelectorAll('details.chapter-appendix, details.reading-detail')) {
    const summary = details.querySelector('summary');
    summary.replaceWith(...summary.childNodes);
    details.replaceWith(...details.childNodes);

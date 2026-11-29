@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-27"
 %%%
 
 Let $`\mathit{main}=(\mathsf{case}\ (\mathsf{inl}\ (\mathsf{pred}\ (\mathsf{succ}\ 0))\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Bool})\ \mathsf{of}\ \mathsf{inl}\ x\Rightarrow\{x,\mathsf{iszero}\ x\}\mid\mathsf{inr}\ y\Rightarrow\{0,y\}).2`. The injection tags a number as the left alternative of the type $`\mathsf{Nat}+\mathsf{Bool}`. The case term reads the tag, selects the left branch, and builds a pair. The projection $`.2` takes the second component of the pair. The term has type Bool and reaches the value $`\mathsf{true}` in four steps. Now take $`(\lambda z{:}\mathsf{Nat}.z).2` and $`\mathsf{case}\ \{0,0\}\ \mathsf{of}\ \mathsf{inl}\ x\Rightarrow x\mid\mathsf{inr}\ y\Rightarrow y`. Neither is a value, and neither can step: a projection needs a pair, and a case term needs an injection. This session proves that a closed well-typed term never reaches such a term. The proof adds cases to the proofs of Session 26. The delicate step is the one that selects a branch. It replaces the bound variable of the branch by the injected value, and the substitution lemma rebuilds the type.
-
-*In this session.*
-
-* *Definitions.* The typed language of Session 27: the terms, values, evaluation rules and typing rules of [C.2–C.4](lambda-card/index.html#lambda-c4). Closed terms, alpha-equivalence, free variables, substitution $`[x\mapsto s]t`, normal forms and $`\to^*` ([C.1](lambda-card/index.html#lambda-c1)). Stuck terms ([C.2](lambda-card/index.html#lambda-c2)). Typing contexts and $`\mathrm{dom}(\Gamma)` ([C.3](lambda-card/index.html#lambda-c3)). The safety statements, the form of the safety table and Rows 1–2 ([C.8](lambda-card/index.html#lambda-c8)). Lemmas 25.1–25.4 and the substitution lemma, Theorem 25.5 ([Session 25](chapter-25/index.html)). Inversion, canonical forms, progress and preservation, and safety for functions: Lemmas 26.1–26.2, Theorem 26.3 and Corollary 26.4 ([Session 26](chapter-26/index.html)). Induction on derivations and on height ([Session 1, §1.5](chapter-01/index.html#ch01-s5); [Session 3, §3.1](chapter-03/index.html#ch03-s1)).
-* *New terms.* Product type, sum type, summand, case term, Curry–Howard correspondence. [Glossary](glossary/index.html)
-* *Theorem 27.3 (Progress and preservation for products and sums).* For the typed language of Session 27: (a) Progress: for every term $`t` and type $`T`, if $`\vdash t:T`, then $`t` is a value or there is a term $`t'` with $`t\to t'`. (b) Preservation: for every context $`\Gamma`, terms $`t,t'` and type $`T`, if $`\Gamma\vdash t:T` and $`t\to t'`, then $`\Gamma\vdash t':T`.
-* *Board case.* Preservation for a step by E-CaseInl. Invert T-Case and then T-Inl, compare the left summands, and apply the substitution lemma to the left branch and the injected value.
-* *Proof outline.* Progress: induction on the typing derivation $`D:\Gamma\vdash t:T` with $`P(D)\coloneqq(\Gamma=\varnothing)\Rightarrow\bigl(t\text{ is a value}\vee\exists t',\ t\to t'\bigr)`, as in Session 26. The cases T-Proj1, T-Proj2 and T-Case use the canonical forms of Lemma 27.2. Preservation: induction on the evaluation derivation $`E:t\to t'` with $`Q(E)\coloneqq\forall\Gamma\,\forall T,\ (\Gamma\vdash t:T)\Rightarrow(\Gamma\vdash t':T)`. The congruence cases apply the induction hypothesis at a component of a product, at a summand of a sum, at a product type or at a sum type. E-PairBeta1 and E-PairBeta2 use inversion only. E-CaseInl and E-CaseInr use the substitution lemma, extended to the new rules in Lemma 27.4.
-* *From Session 26.* Session 26 proved progress and preservation for functions and Unit. Here the typed language gains two type constructors, the product $`T_1\times T_2` and the sum $`T_1+T_2`, and six term forms. Each form adds cases to the proofs of Session 26 and entries to a new row of the safety table. The case term binds variables, as an abstraction does, so the lemmas of Session 25 gain a binder case.
 
 # Pairs and sums in the typed language
 %%%
@@ -155,7 +146,7 @@ In each congruence case the premise is $`E_i:t_i\to t_i'` for the immediate subt
 
 $$`Q(E_i):\quad\forall\Gamma'\,\forall S,\ (\Gamma'\vdash t_i:S)\Rightarrow(\Gamma'\vdash t_i':S).`
 
-*E-CaseInl (board case).* Suppose $`E` ends with E-CaseInl. Then
+*E-CaseInl.* Suppose $`E` ends with E-CaseInl. Then
 
 $$`t=\mathsf{case}\ (\mathsf{inl}\ v_0\ \mathsf{as}\ T_0)\ \mathsf{of}\ \mathsf{inl}\ x_1\Rightarrow t_1\mid\mathsf{inr}\ x_2\Rightarrow t_2\qquad\text{and}\qquad t'=[x_1\mapsto v_0]t_1.`
 
@@ -180,7 +171,7 @@ In step 2 of §27.1, the case reads $`\Gamma=\varnothing`, $`T_0=\mathsf{Nat}+\m
 
 *E-Inl, E-Inr.* For E-Inl, $`t=\mathsf{inl}\ t_1\ \mathsf{as}\ U` and $`t'=\mathsf{inl}\ t_1'\ \mathsf{as}\ U`. Lemma 27.1(c) gives $`U=T=T_1+T_2` with $`\Gamma\vdash t_1:T_1`. $`Q(E_1)` at $`T_1` gives $`\Gamma\vdash t_1':T_1`, and T-Inl gives $`\Gamma\vdash\mathsf{inl}\ t_1'\ \mathsf{as}\ T_1+T_2:T_1+T_2`, which is $`\Gamma\vdash t':T`. E-Inr is the same with $`T_2`.
 
-*E-Case.* Rename the bound variables as in the board case. Lemma 27.1(d) gives $`\Gamma\vdash t_0:T_1+T_2` and the two branch typings. $`Q(E_0)` at $`T_1+T_2` gives $`\Gamma\vdash t_0':T_1+T_2`, and T-Case gives $`\Gamma\vdash t':T`.
+*E-Case.* Rename the bound variables as in the E-CaseInl case. Lemma 27.1(d) gives $`\Gamma\vdash t_0:T_1+T_2` and the two branch typings. $`Q(E_0)` at $`T_1+T_2` gives $`\Gamma\vdash t_0':T_1+T_2`, and T-Case gives $`\Gamma\vdash t':T`.
 
 *Rules of C.2 and C.3.* These are the cases of the proof of [Theorem 26.3(b)](chapter-26/index.html#ch26-s3). In the case E-AppAbs the substitution lemma is now Lemma 27.4, because the body and the argument may contain the new forms. $`\square`
 
@@ -220,7 +211,7 @@ Read the sum type $`T+S` as the proposition “$`T` or $`S`”. The derivation o
 
 In general, read the function type $`T_1\to T_2` as the implication “$`T_1` implies $`T_2`”, the product type $`T_1\times T_2` as the conjunction “$`T_1` and $`T_2`”, and the sum type $`T_1+T_2` as the disjunction “$`T_1` or $`T_2`”. Read a typing context as a list of assumptions. Erase the terms from T-Var, T-Abs, T-App, T-Pair, T-Proj1, T-Proj2, T-Inl, T-Inr and T-Case. They become the rules of propositional logic for assumptions, implication, conjunction and disjunction. For example, T-App becomes “from $`T_{11}` implies $`T_{12}`, and $`T_{11}`, conclude $`T_{12}`”, and T-Case becomes proof by cases. A derivation of $`\Gamma\vdash t:T` becomes a proof of $`T` from the assumptions in $`\Gamma`, and the term $`t` records that proof. This reading is the *Curry–Howard correspondence* (TAPL §9.4).
 
-Evaluation has a reading too. The computation rules for functions, pairs and sums each remove a rule that builds a value directly followed by a rule that uses it: E-AppAbs removes T-Abs followed by T-App, E-PairBeta1 and E-PairBeta2 remove T-Pair followed by a projection, and E-CaseInl and E-CaseInr remove an injection followed by T-Case. Preservation says that the proof after the step proves the same proposition. In the board case of §27.3, step 4 puts the proof of the left alternative in place of the assumption $`x_1{:}T_1`.
+Evaluation has a reading too. The computation rules for functions, pairs and sums each remove a rule that builds a value directly followed by a rule that uses it: E-AppAbs removes T-Abs followed by T-App, E-PairBeta1 and E-PairBeta2 remove T-Pair followed by a projection, and E-CaseInl and E-CaseInr remove an injection followed by T-Case. Preservation says that the proof after the step proves the same proposition. In the E-CaseInl case of §27.3, step 4 puts the proof of the left alternative in place of the assumption $`x_1{:}T_1`.
 
 The correspondence concerns terms without constants. The term $`\lambda z{:}\mathsf{Nat}.\mathsf{true}` has type $`\mathsf{Nat}\to\mathsf{Bool}`, but “Nat implies Bool” is not a law of logic when Nat and Bool are read as arbitrary propositions. In $`\mathit{swap}`, by contrast, $`T` and $`S` are arbitrary types. The typed language has no type without values, so it has no proposition “false” and no negation.
 
@@ -232,13 +223,23 @@ number := false
 
 *27.1.* Reduce $`\mathsf{case}\ (\mathsf{inr}\ (\mathsf{iszero}\ 0)\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Bool})\ \mathsf{of}\ \mathsf{inl}\ x\Rightarrow x\mid\mathsf{inr}\ y\Rightarrow\mathsf{if}\ y\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0` to a value. For each step, list the rules of its derivation and give the type of the term reached.
 
-*27.2.* Write the E-CaseInr case of preservation in four numbered steps, in the style of the board case. Which premise of T-Case is not used?
+*27.2.* Write the E-CaseInr case of preservation in four numbered steps, in the style of the E-CaseInl case. Which premise of T-Case is not used?
 
 *27.3.* Replace T-Case by a rule without the premise for the right branch: from $`\Gamma\vdash t_0:T_1+T_2` and $`\Gamma,x_1{:}T_1\vdash t_1:T`, conclude $`\Gamma\vdash\mathsf{case}\ t_0\ \mathsf{of}\ \mathsf{inl}\ x_1\Rightarrow t_1\mid\mathsf{inr}\ x_2\Rightarrow t_2:T`. (a) Give a closed term that is well typed under the new rule and reaches a stuck term. (b) Which part of Theorem 27.3 fails, and at which step of which case? (c) Does the other part still hold?
 
 *27.4.* For any types $`T` and $`S`, give a closed term of type $`T\times S\to S\times T`. Read its derivation as an argument, as for $`\mathit{swap}` in §27.5.
 
 *Further problem.* Make every pair $`\{t_1,t_2\}` a value, delete E-Pair1 and E-Pair2, and replace E-PairBeta1 and E-PairBeta2 by $`\{t_1,t_2\}.1\to t_1` and $`\{t_1,t_2\}.2\to t_2` for all terms $`t_1,t_2`. Restate Row 3 for this language. Do progress and preservation still hold? Compare the runs of $`\{0,\mathsf{pred}\ 0\}.1` in both languages.
+
+::::proofExercise
+Prove preservation for a step by E-CaseInl. Explain why the injected value has the type required by the binder in the left branch.
+
+:::disclosure
+Proof outline
+
+Progress: induction on the typing derivation $`D:\Gamma\vdash t:T` with $`P(D)\coloneqq(\Gamma=\varnothing)\Rightarrow\bigl(t\text{ is a value}\vee\exists t',\ t\to t'\bigr)`, as in Session 26. The cases T-Proj1, T-Proj2 and T-Case use the canonical forms of Lemma 27.2. Preservation: induction on the evaluation derivation $`E:t\to t'` with $`Q(E)\coloneqq\forall\Gamma\,\forall T,\ (\Gamma\vdash t:T)\Rightarrow(\Gamma\vdash t':T)`. The congruence cases apply the induction hypothesis at a component of a product, at a summand of a sum, at a product type or at a sum type. E-PairBeta1 and E-PairBeta2 use inversion only. E-CaseInl and E-CaseInr use the substitution lemma, extended to the new rules in Lemma 27.4.
+:::
+::::
 
 # Reading for the Seminar
 %%%

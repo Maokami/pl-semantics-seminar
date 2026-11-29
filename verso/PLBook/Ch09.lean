@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 import PLBook.IMP.Denotation
 
 open Verso.Genre Manual
@@ -10,15 +10,6 @@ file := "chapter-09"
 %%%
 
 Session 8 gave a meaning $`f_c:\Sigma\to\Sigma_\bot` to every command except the loop. [Session 7](chapter-07/index.html) showed that $`W=\mathsf{while}\ b\ \mathsf{do}\ c` has the same executions as $`\mathsf{if}\ b\ \mathsf{then}\ (c;W)\ \mathsf{else}\ \mathsf{skip}`. So $`f_W` should satisfy an equation in which $`f_W` occurs on both sides. For $`\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}` that equation says $`f_W(\sigma)=f_W(\sigma)` at every state. Every state transformer satisfies it, including the identity, which would claim that the loop returns at once. This session chooses one solution. Start from a state transformer that knows no results, unfold the loop a finite number of times, and take the limit.
-
-*In this session.*
-
-* *Definitions.* States and guard values $`B(b,\sigma)` ([IMP language card A.2 and A.4](imp-card/index.html#imp-a4)). Outcomes $`\Sigma_\bot`, state transformers, strict extension $`h^\dagger`, and the meanings $`f_c` of skip, assignment, sequencing and conditionals ([Session 8, §§8.1–8.2](chapter-08/index.html#ch08-s1)). The information order on outcomes and on state transformers, increasing sequences and least upper bounds ([Session 8, Definitions 8.7 and 8.9](chapter-08/index.html#ch08-s4)). The form of an increasing sequence of outcomes and its least upper bound ([Session 8, Lemma 8.10](chapter-08/index.html#ch08-s4)), and the least upper bound of state transformers ([Session 8, Proposition 8.11](chapter-08/index.html#ch08-s4)).
-* *New terms.* Unfolding operator, approximation, fixed point, least fixed point, continuous operator. [Glossary](glossary/index.html)
-* *Theorem 9.5 (Least fixed point).* For every loop $`W=\mathsf{while}\ b\ \mathsf{do}\ c`, the least upper bound $`f_W` of the approximations $`w_0\sqsubseteq w_1\sqsubseteq\cdots` satisfies $`F(f_W)=f_W`, and $`f_W\sqsubseteq g` for every state transformer $`g` with $`F(g)=g`.
-* *Board case.* Part (a), that $`f_W` is a fixed point. Fix a state $`\sigma` and split on the three cases of Definition 9.1. In the third case the outcomes at $`\sigma` are the outcomes at the body’s result $`\sigma_1`, one stage later.
-* *Proof outline.* (a) At each state, compare the sequence $`w_n(\sigma)` with the sequence $`w_n(\sigma_1)` using $`w_{n+1}(\sigma)=w_n(\sigma_1)` and Lemma 8.10. (b) Prove $`Q(n)\coloneqq w_n\sqsubseteq g` by induction on $`n` with Lemma 9.2, then take the least upper bound at each state.
-* *From Session 8.* Session 8 gave a meaning to every command except the loop. Here the meaning of a loop is the least upper bound of an increasing sequence of state transformers, computed state by state with Lemma 8.10.
 
 # The unfolding operator
 %%%
@@ -145,6 +136,16 @@ number := false
 *9.4.* Suppose only $`F(g)\sqsubseteq g`. Show that $`f_W\sqsubseteq g`. Which step of the proof of Theorem 9.5(b) changes?
 
 *Further problem.* Let $`W=\mathsf{while}\ 0<x\ \mathsf{do}\ x:=x-2`. Using the count at the end of §9.1, find for each input the first stage at which $`w_n(\sigma)` is a state, and compute that state. Does the increasing sequence of approximations stop changing at a single finite stage on all inputs?
+
+::::proofExercise
+Prove the fixed-point equation for $`f_W` in Theorem 9.5(a). In each of the three cases of Definition 9.1, compare the outcomes at successive stages.
+
+:::disclosure
+Proof outline
+
+(a) At each state, compare the sequence $`w_n(\sigma)` with the sequence $`w_n(\sigma_1)` using $`w_{n+1}(\sigma)=w_n(\sigma_1)` and Lemma 8.10. (b) Prove $`Q(n)\coloneqq w_n\sqsubseteq g` by induction on $`n` with Lemma 9.2, then take the least upper bound at each state.
+:::
+::::
 
 # Reading for the Seminar
 %%%

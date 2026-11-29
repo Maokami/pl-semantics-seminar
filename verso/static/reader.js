@@ -31,7 +31,7 @@ if (location.protocol === 'file:') {
   }
   updateAlternate();
   window.addEventListener('hashchange', updateAlternate);
-  const disclosures = [];
+  const disclosures = [...document.querySelectorAll('main .reading-detail')];
   for (const heading of document.querySelectorAll('main section > h2[id]')) {
     const name = heading.textContent.replace(/🔗/g, '').trim().replace(/^\d+(?:\.\d+)*\.?\s+/, '');
     if (!kinds.has(name)) continue;
@@ -77,10 +77,10 @@ if (location.protocol === 'file:') {
         section.scrollIntoView();
       }
     }
-    const details = target?.closest('.chapter-appendix');
-    if (details) {
-      details.open = true;
-      if (target.matches('details')) target.open = true;
+    if (target?.closest('details')) {
+      for (let details = target.closest('details'); details; details = details.parentElement.closest('details')) {
+        details.open = true;
+      }
       target.scrollIntoView();
     }
   }

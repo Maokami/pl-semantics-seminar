@@ -18,6 +18,24 @@ window.addEventListener('load', async () => {
           'Historical feedback link did not resolve to the derivation');
     check(document.querySelector('[data-review-source="issues/13"] a:last-child').hash === '#' + expected,
           'Published decision lost its passage');
+    const proof = document.getElementById('ch01-s3').parentElement.querySelector('.reading-detail');
+    const extra = document.getElementById('ch01-s4').parentElement.querySelector('.reading-detail');
+    check(proof && !proof.open && extra && !extra.open, 'Optional arguments should start folded');
+    check(!document.getElementById(expected).closest('details'), 'The worked derivation should be visible on first reading');
+    const exercise = document.getElementById('board-exercise');
+    const exercises = exercise.closest('details[data-kind="exercises"]');
+    const hint = exercise.querySelector('details');
+    check(exercises && !exercises.open && hint && !hint.open, 'Exercises or hints already expanded');
+    const follow = async id => {
+      const changed = new Promise(done => window.addEventListener('hashchange', done, {once:true}));
+      location.hash = id;
+      await changed;
+    };
+    await follow(proof.querySelector('[data-passage]').id);
+    check(proof.open, 'Shared proof passage stayed hidden');
+    await follow(hint.querySelector('[data-passage]').id);
+    check(exercises.open && hint.open, 'Shared hint stayed hidden');
+    await follow(expected);
     pick(blocks[0]);
     const rect = menu.getBoundingClientRect();
     check(rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth + 1, 'Passage menu overflow');

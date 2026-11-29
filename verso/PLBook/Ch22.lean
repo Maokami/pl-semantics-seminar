@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-22"
 %%%
 
 Take the abstraction $`\lambda y.x\,y`. The occurrence of $`y` refers to its parameter. The occurrence of $`x` is free: its meaning comes from outside the term. Replace $`x` by $`y` literally and the result is $`\lambda y.y\,y`. Now both occurrences refer to the parameter. The inserted $`y`, which named something outside, has been captured. Substitution that respects binding first renames the parameter and gives $`\lambda z.y\,z`. This session defines that substitution and proves the fact about it that later sessions use: which variables are free after a substitution.
-
-*In this session.*
-
-* *Definitions.* Untyped lambda terms, free variables $`\mathrm{FV}`, closed terms, alpha-equivalence and the substitution $`[x\mapsto s]t` ([Lambda language card C.1](lambda-card/index.html#lambda-c1)). Occurrences, binders and their scope ([Session 1, §1.3](chapter-01/index.html#ch01-s3)).
-* *New terms.* Alpha-equivalence, capture, fresh variable, capture-avoiding substitution, size of a term. [Glossary](glossary/index.html)
-* *Theorem 22.3 (Free variables after substitution).* For all terms $`t,s` and every variable $`x`, if $`x\in\mathrm{FV}(t)` then $`\mathrm{FV}([x\mapsto s]t)=(\mathrm{FV}(t)\setminus\{x\})\cup\mathrm{FV}(s)`.
-* *Board case.* Abstraction with renaming: $`t=\lambda y.t_1` with $`y\in\mathrm{FV}(s)`. Rename $`y` to a fresh $`z`. Lemma 22.1 shows that the renamed body has the size of $`t_1` and the same free variables apart from $`y` and $`z`. Apply the induction hypothesis to the renamed body.
-* *Proof outline.* Fix $`x` and $`s`. Prove $`P(t)\coloneqq x\in\mathrm{FV}(t)\Rightarrow\mathrm{FV}([x\mapsto s]t)=(\mathrm{FV}(t)\setminus\{x\})\cup\mathrm{FV}(s)` by induction on the size of $`t`. Variable: $`t=x`. Application: the induction hypothesis for each part that contains $`x`, and Lemma 22.2 for a part that does not. Abstraction $`\lambda y.t_1`: here $`y\neq x`. If $`y\notin\mathrm{FV}(s)`, apply the hypothesis to $`t_1`. Otherwise apply it to the renamed body, which is not a subterm but has the same size as $`t_1`.
-* *From Session 21.* Part 1 ends there. Its tools carry over: inference rules and derivations ([A.3](imp-card/index.html#imp-a3)), structural recursion and structural induction (Session 1), and induction on a measure, such as the height of a derivation ([Session 3, §3.1](chapter-03/index.html#ch03-s1)). What is new is binding. IMP expressions have no binders, so substitution into them ([Session 11, Definition 11.1](chapter-11/index.html#ch11-s1)) never renames anything. An abstraction binds its parameter, and substitution must sometimes rename it. In Part 2 the letters $`s,t,u` denote terms, and $`\sigma` denotes a type substitution, not a state.
 
 # Binders and alpha-equivalence
 %%%
@@ -109,7 +100,7 @@ The induction hypothesis (IH) for $`t` is
 
 $$`P(t')\quad\text{for every term }t'\text{ with }\mathrm{size}(t')<\mathrm{size}(t).`
 
-This is the principle of [Session 3, §3.1](chapter-03/index.html#ch03-s1) with size in place of height. We need it because the board case applies the hypothesis to a renamed body, which is not a subterm of $`t`. Unlike Session 3, nothing is quantified inside $`P`: every use of the hypothesis has the same $`x` and $`s`. Assume $`x\in\mathrm{FV}(t)`.
+This is the principle of [Session 3, §3.1](chapter-03/index.html#ch03-s1) with size in place of height. We need it because the renaming case applies the hypothesis to a renamed body, which is not a subterm of $`t`. Unlike Session 3, nothing is quantified inside $`P`: every use of the hypothesis has the same $`x` and $`s`. Assume $`x\in\mathrm{FV}(t)`.
 
 *Variable.* If $`t` is a variable $`y`, then $`x\in\{y\}` gives $`y=x`. The first equation gives $`[x\mapsto s]x=s`, and $`\mathrm{FV}(s)=(\{x\}\setminus\{x\})\cup\mathrm{FV}(s)`.
 
@@ -125,7 +116,7 @@ $$`\begin{aligned}
 
 The right side is $`(\mathrm{FV}(t)\setminus\{x\})\cup\mathrm{FV}(s)`.
 
-*Abstraction with renaming (board case).* Suppose $`t=\lambda y.t_1` and $`y\in\mathrm{FV}(s)`. As in the previous case, $`y\neq x` and $`x\in\mathrm{FV}(t_1)`. On the opening example, $`t_1=x\,y`, $`s=y` and the renamed body is $`x\,z`. Step 3 below reads $`\{x\}=\{x\}`, step 5 reads $`\mathrm{FV}(y\,z)=\{y,z\}=(\{x,z\}\setminus\{x\})\cup\{y\}`, and step 7 gives $`\{y\}`.
+*Abstraction with renaming.* Suppose $`t=\lambda y.t_1` and $`y\in\mathrm{FV}(s)`. As in the previous case, $`y\neq x` and $`x\in\mathrm{FV}(t_1)`. On the opening example, $`t_1=x\,y`, $`s=y` and the renamed body is $`x\,z`. Step 3 below reads $`\{x\}=\{x\}`, step 5 reads $`\mathrm{FV}(y\,z)=\{y,z\}=(\{x,z\}\setminus\{x\})\cup\{y\}`, and step 7 gives $`\{y\}`.
 
 1. We must show $`\mathrm{FV}([x\mapsto s](\lambda y.t_1))=(\mathrm{FV}(\lambda y.t_1)\setminus\{x\})\cup\mathrm{FV}(s)`.
 2. Choose $`z` fresh for $`s`, $`t_1` and $`x`. Let $`t_1'` be $`t_1` with its free occurrences of $`y` replaced by $`z`. Since $`y\in\mathrm{FV}(s)` and $`z` does not occur in $`s`, $`z\neq y`. C.1 gives $`[x\mapsto s](\lambda y.t_1)=\lambda z.[x\mapsto s]t_1'`, so the left side of step 1 is $`\mathrm{FV}([x\mapsto s]t_1')\setminus\{z\}`.
@@ -159,11 +150,21 @@ number := false
 
 *22.3.* Would the equation of Theorem 22.3 hold for all $`t` if the hypothesis $`x\in\mathrm{FV}(t)` were dropped? Give a counterexample, and identify the cases of the proof that use the hypothesis.
 
-*22.4.* Let $`t=\lambda y.x\,y` and $`s=y\,z`. Suppose step 2 of the board case chose $`z` as the new parameter, although $`z\in\mathrm{FV}(s)`. Compute the result, compare its free variables with Theorem 22.3, and name the steps of the board case that use $`z\notin\mathrm{FV}(s)`.
+*22.4.* Let $`t=\lambda y.x\,y` and $`s=y\,z`. Suppose step 2 of the renaming case chose $`z` as the new parameter, although $`z\in\mathrm{FV}(s)`. Compute the result, compare its free variables with Theorem 22.3, and name the steps of the renaming case that use $`z\notin\mathrm{FV}(s)`.
 
 *22.5.* Which of $`\lambda a.\lambda b.a\,b`, $`\lambda b.\lambda a.b\,a` and $`\lambda a.\lambda b.b\,a` are alpha-equivalent? Give the renamings, or explain why none exist.
 
 *Further problem.* Let $`p=\lambda z.(x\,z)\,y`, with $`x,y,z` distinct. Compute $`[y\mapsto z]([x\mapsto y]p)` and $`[x\mapsto y]([y\mapsto z]p)`. List the free variables after each substitution and decide whether the two final terms are alpha-equivalent.
+
+::::proofExercise
+Prove Theorem 22.3 for $`t=\lambda y.t_1` when $`y\in\mathrm{FV}(s)`. Choose a fresh name and justify applying the induction hypothesis to the renamed body.
+
+:::disclosure
+Proof outline
+
+Fix $`x` and $`s`. Prove $`P(t)\coloneqq x\in\mathrm{FV}(t)\Rightarrow\mathrm{FV}([x\mapsto s]t)=(\mathrm{FV}(t)\setminus\{x\})\cup\mathrm{FV}(s)` by induction on the size of $`t`. Variable: $`t=x`. Application: the induction hypothesis for each part that contains $`x`, and Lemma 22.2 for a part that does not. Abstraction $`\lambda y.t_1`: here $`y\neq x`. If $`y\notin\mathrm{FV}(s)`, apply the hypothesis to $`t_1`. Otherwise apply it to the renamed body, which is not a subterm but has the same size as $`t_1`.
+:::
+::::
 
 # Reading for the Seminar
 %%%
@@ -173,9 +174,9 @@ number := false
 
 *Definitions · 10 minutes.* Draw the syntax tree of $`\lambda y.x\,(\lambda x.y)`. Draw a line from each bound occurrence to its abstraction. Compute its free variables by the equations of C.1 and by the paths, and compare.
 
-*Joint proof · 30 minutes.* One person replaces $`x` by $`y` in $`\lambda y.x\,y` literally. Another applies C.1. Compare the free variables of the two results. Then prove the board case, steps 1–7, first on this example and then in general. Say which hypothesis each step uses.
+*Joint proof · 30 minutes.* One person replaces $`x` by $`y` in $`\lambda y.x\,y` literally. Another applies C.1. Compare the free variables of the two results. Then prove the renaming case, steps 1–7, first on this example and then in general. Say which hypothesis each step uses.
 
-*Proof review · 20 minutes.* Redo the board case with the bad choice of Exercise 22.4 and find the steps that fail. Work Exercise 22.1 with two different fresh variables and check that the results are alpha-equivalent.
+*Proof review · 20 minutes.* Redo the renaming case with the bad choice of Exercise 22.4 and find the steps that fail. Work Exercise 22.1 with two different fresh variables and check that the results are alpha-equivalent.
 
 *Facilitator’s hint.* Draw the binding lines before changing any name. A line cannot cross a nearer abstraction with the same parameter. After a renaming, every line must end at the same abstraction as before.
 

@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-38"
 %%%
 
 Session 35 built a thirteen-line derivation of $`K\ \overline{1}\Downarrow 0` by hand. A program that adds two numbers by recursion needs a longer one: evaluated at $`\overline{2}` and $`\overline{1}`, it calls itself three times. Adequacy replaces that derivation by a calculation of the meaning. This session computes the meaning of the addition program and concludes what it evaluates to. Then it shows that two different programs have equal meanings and concludes that they evaluate to the same numeral.
-
-*In this session.*
-
-* *Definitions.* PCF terms and typing, the evaluation rules B-Value to B-Fix with the convention that $`t\Downarrow v` relates closed terms of one type, the meaning $`\llbracket t\rrbracket\rho` and the fact $`\llbracket\overline{n}\rrbracket=n` ([Session 35, Definitions 35.1–35.5](chapter-35/index.html#ch35-s1)). Soundness of evaluation, Theorem 35.8 ([Session 35, §35.4](chapter-35/index.html#ch35-s4)). Computational adequacy, Theorem 36.1 ([Session 36, §36.1](chapter-36/index.html#ch36-s1)), proved in [Session 37, §37.4](chapter-37/index.html#ch37-s4), and the consequence proved there: a closed term of type Nat has meaning $`\bot` exactly when it has no evaluation. The flat domain $`\mathbb{N}_\bot` and the fixed-point equation $`f(\mathrm{lfp}(f))=\mathrm{lfp}(f)` ([Session 34, Proposition 34.4](chapter-34/index.html#ch34-s1)). Canonical forms ([C.8](lambda-card/index.html#lambda-c8), Row 1).
-* *New terms.* Full abstraction, named in §38.3 and used in no proof. [Glossary](glossary/index.html)
-* *Corollary 38.2 (Equal meanings at type Nat).* Let $`t` and $`t'` be closed terms with $`\vdash t:\mathsf{Nat}`, $`\vdash t':\mathsf{Nat}` and $`\llbracket t\rrbracket=\llbracket t'\rrbracket`. Then for every natural number $`n`, $`t\Downarrow\overline{n}` if and only if $`t'\Downarrow\overline{n}`.
-* *Board case.* Compute $`\llbracket A\ \overline{2}\ \overline{1}\rrbracket=3` and conclude $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}` (§38.1, six steps). Then prove Corollary 38.2 and apply it to $`A\ u\ w` and $`A\ w\ u` (§38.2).
-* *Proof outline.* Meanings are computed with the clauses of Definition 35.5 and the fixed-point equation. No evaluation derivation is built. Lemma 38.1 is an induction on the first argument of $`A`. Corollary 38.2 goes from evaluation to meaning by Theorem 35.8 and back by Theorem 36.1.
-* *From Session 37.* Session 37 proved adequacy. This last session of Part 3 adds no theory. It applies soundness and adequacy to a term that the earlier sessions did not treat, and it states what adequacy does not give.
 
 # Computing a meaning
 %%%
@@ -38,7 +29,7 @@ The arrow associates to the right and application to the left, so $`A\ \overline
 2. $`\Phi(g)(0)(e)=\llbracket y\rrbracket\rho=e`.
 3. $`\Phi(g)(k+1)(e)=\mathit{inc}(\llbracket p\ (\mathsf{pred}\ x)\ y\rrbracket\rho)=\mathit{inc}(g(k)(e))`, because $`\llbracket\mathsf{pred}\ x\rrbracket\rho=k`.
 
-*Board case.* We must show $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}`.
+*Evaluating the sum.* We must show $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}`.
 
 1. The term $`A\ \overline{2}\ \overline{1}` is closed, and $`\vdash A\ \overline{2}\ \overline{1}:\mathsf{Nat}` (shown above).
 2. The equation $`a=\Phi(a)` and case 2 with $`e=1` give $`a(0)(1)=\Phi(a)(0)(1)=1`.
@@ -95,6 +86,16 @@ number := false
 
 *Further problem.* Without Theorem 36.1, prove that $`u\Downarrow\overline{n}` implies $`A\ u\ \overline{0}\Downarrow\overline{n}` for every closed term $`u` and natural number $`n`. Use induction on $`n` as in Session 35, Exercise 35.2. Then prove the same fact with Lemma 38.1 and Corollary 38.2, and compare what each proof gives.
 
+::::proofExercise
+Compute $`\llbracket A\ \overline{2}\ \overline{1}\rrbracket=3` and conclude $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}` (§38.1, six steps). Then prove Corollary 38.2 and apply it to $`A\ u\ w` and $`A\ w\ u` (§38.2).
+
+:::disclosure
+Proof outline
+
+Meanings are computed with the clauses of Definition 35.5 and the fixed-point equation. No evaluation derivation is built. Lemma 38.1 is an induction on the first argument of $`A`. Corollary 38.2 goes from evaluation to meaning by Theorem 35.8 and back by Theorem 36.1.
+:::
+::::
+
 # Reading for the Seminar
 %%%
 tag := "ch38-s5"
@@ -103,7 +104,7 @@ number := false
 
 *Definitions · 10 minutes.* State soundness and adequacy side by side with all their premises. Write the three cases of $`\Phi` and the fixed-point equation for $`a`.
 
-*Joint proof · 30 minutes.* One person carries out the six steps of the board case in §38.1. A second proves Lemma 38.1 and writes $`R(m)` on the board. A third proves Corollary 38.2 and applies it to $`A\ u\ w` and $`A\ w\ u`, including $`u=\Omega` and $`w=\overline{0}`.
+*Joint proof · 30 minutes.* One person carries out the six steps of the addition example in §38.1. A second proves Lemma 38.1 and writes $`R(m)` on the board. A third proves Corollary 38.2 and applies it to $`A\ u\ w` and $`A\ w\ u`, including $`u=\Omega` and $`w=\overline{0}`.
 
 *Proof review · 20 minutes.* Compare $`\lambda x{:}\mathsf{Nat}.\ A\ x\ \overline{0}` with $`\lambda x{:}\mathsf{Nat}.\ x` and say which conclusion adequacy does not give. Do Exercise 38.2. Read the paragraph on full abstraction.
 

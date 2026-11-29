@@ -23,15 +23,9 @@
     presenter.remove();
   }
   const exercises = main.querySelector('.chapter-appendix[data-kind="exercises"]');
-  const board = panel.querySelector('.board');
-  if (board && exercises) {
-    exercises.append(board);
-    if (location.hash === '#board-exercise') {
-      exercises.open = board.open = true;
-      board.scrollIntoView();
-    }
+  if (exercises) {
     const lab = panel.querySelector('.lean-lab');
-    if (lab) board.after(lab);
+    if (lab) exercises.append(lab);
     const tools = panel.querySelector('.meeting-tools');
     if (!tools.children.length) tools.remove();
   }

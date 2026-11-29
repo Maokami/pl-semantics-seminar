@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-19"
 %%%
 
 Consider the loop $`W=\mathsf{while}\ 0<g\ \mathsf{do}\ (z:=y;\ y:=x;\ g:=g-1)` with distinct names $`g,x,y,z`, and suppose that only $`z` is read after it. Which initial values can change the final $`z`? Start with $`g=2`, $`y=8` and $`x=5`. The first iteration sets $`z` to 8, $`y` to 5 and $`g` to 1. The second sets $`z` to 5 and $`g` to 0, and the loop exits with $`z=5`. Change only the initial $`x` to 6, and the loop exits with $`z=6`. No assignment copies $`x` into $`z`, yet the initial $`x` matters: it reaches $`z` through $`y`, one iteration later. An analysis that reads the program backwards from $`z` must go around the loop twice to find $`x`.
-
-*In this session.*
-
-* *Definitions.* Expressions, guards, commands and big-step execution ([IMP language card A.1–A.5](imp-card/index.html)). Free variables $`\mathrm{FV}(e)`, the restriction $`\sigma|_S` and Lemma 1.1 ([Session 1, §1.3](chapter-01/index.html#ch01-s3)). The unfolding $`U` of a loop ([Session 7, Theorem 7.3](chapter-07/index.html#ch07-s2)). Fixed points ([Session 9, §9.3](chapter-09/index.html#ch09-s3)).
-* *New terms.* Live variable, liveness transfer, loop head, post-fixed point, bounded iteration with its fuel and fallback set. [Glossary](glossary/index.html)
-* *Theorem 19.6 (Loop-head inclusions).* For every guard $`b`, command $`c` and set of names $`L`, let $`W=\mathsf{while}\ b\ \mathsf{do}\ c` and $`H=\mathrm{live}(W,L)`. Then (1) $`\mathrm{FV}(b)\subseteq H`, (2) $`L\subseteq H` and (3) $`\mathrm{live}(c,H)\subseteq H`.
-* *Board case.* Inclusion (3), $`\mathrm{live}(c,H)\subseteq H`. Lemma 19.4(a) gives two alternatives: the iteration stopped at a post-fixed point of $`F`, or it returned the fallback set $`D`. Prove the inclusion in each.
-* *Proof outline.* Lemma 19.4(a), by induction on the fuel, says that the bounded iteration returns a post-fixed point of $`F` or the fallback set $`D`. At a post-fixed point, $`F(H)\subseteq H` contains all three inclusions, because $`F(H)` is the union of their left-hand sides. At the fallback, $`H=\mathrm{FV}(b)\cup\mathrm{RV}(c)\cup L` contains the first two left-hand sides by definition, and Lemma 19.5, $`\mathrm{live}(c,X)\subseteq\mathrm{RV}(c)\cup X` for every set $`X`, gives the third. Lemma 19.5 is proved by structural induction on the command, with the observed set quantified inside the induction property. Its loop case uses Lemma 19.4(b).
-* *From Session 18.* Sessions 17 and 18 analysed a command forwards: an abstract state before the command gave an abstract state after it. Liveness runs backwards: the names observed after a command give the names needed before it. A loop again needs a set that one more turn of the loop does not enlarge, and a bounded iteration again searches for it. When the fuel runs out, the fallback is now a finite set read off the loop’s syntax.
 
 # Names needed before a command
 %%%
@@ -147,7 +138,7 @@ For the opening loop, $`H=\{g,x,y,z\}` contains $`\mathrm{FV}(b)=\{g\}`, $`L=\{z
 
 *Proof.* Let $`F` and $`D` be as in Definition 19.3, so $`H=\mathrm{iter}(F,D,20,\varnothing)` and $`D=\mathrm{FV}(b)\cup\mathrm{RV}(c)\cup L`. By Lemma 19.4(a) with $`n=20` and $`X=\varnothing`, $`F(H)\subseteq H` or $`H=D`. Inclusions (1) and (2): in the first alternative, $`\mathrm{FV}(b)\subseteq F(H)\subseteq H` and $`L\subseteq F(H)\subseteq H`. In the second, $`D` contains $`\mathrm{FV}(b)` and $`L` by its definition.
 
-*Inclusion (3), the board case.* We must show $`\mathrm{live}(c,H)\subseteq H`.
+*Inclusion (3).* We must show $`\mathrm{live}(c,H)\subseteq H`.
 
 1. Apply Lemma 19.4(a) with $`n=20` and $`X=\varnothing`. Since $`H=\mathrm{iter}(F,D,20,\varnothing)`, it gives $`F(H)\subseteq H` or $`H=D`.
 2. _First alternative._ Suppose $`F(H)\subseteq H`. By the definition of $`F`, $`F(H)=\mathrm{FV}(b)\cup L\cup\mathrm{live}(c,H)`, so $`\mathrm{live}(c,H)\subseteq F(H)`.
@@ -176,6 +167,16 @@ number := false
 
 *Further problem.* Exchange the first two assignments of the body: $`W'=\mathsf{while}\ 0<g\ \mathsf{do}\ (y:=x;\ z:=y;\ g:=g-1)`, with $`L=\{z\}`. Compute the loop-head set. Which initial value drops out? Justify the answer both by the transfer and by running the loop.
 
+::::proofExercise
+Prove inclusion (3), $`\mathrm{live}(c,H)\subseteq H`, both when iteration stops at a post-fixed point of $`F` and when it returns the fallback set $`D`.
+
+:::disclosure
+Proof outline
+
+Lemma 19.4(a), by induction on the fuel, says that the bounded iteration returns a post-fixed point of $`F` or the fallback set $`D`. At a post-fixed point, $`F(H)\subseteq H` contains all three inclusions, because $`F(H)` is the union of their left-hand sides. At the fallback, $`H=\mathrm{FV}(b)\cup\mathrm{RV}(c)\cup L` contains the first two left-hand sides by definition, and Lemma 19.5, $`\mathrm{live}(c,X)\subseteq\mathrm{RV}(c)\cup X` for every set $`X`, gives the third. Lemma 19.5 is proved by structural induction on the command, with the observed set quantified inside the induction property. Its loop case uses Lemma 19.4(b).
+:::
+::::
+
 # Reading for the Seminar
 %%%
 tag := "ch19-s5"
@@ -186,7 +187,7 @@ number := false
 
 *Joint proof · 30 minutes.* Compute $`X_0,\ldots,X_3` until the test succeeds, and check the three inclusions at $`X_3`. Then prove inclusion (3) of Theorem 19.6 for both alternatives of Lemma 19.4(a), using Lemma 19.5 for the fallback.
 
-*Proof review · 20 minutes.* Work Exercise 19.2 with fuel 2 and match each check to a step of the board case. Use Exercise 19.3 to find the steps that need the fallback set. In the loop case of Lemma 19.5, say at which set the induction hypothesis is applied.
+*Proof review · 20 minutes.* Work Exercise 19.2 with fuel 2 and match each check to a step of the proof of inclusion (3). Use Exercise 19.3 to find the steps that need the fallback set. In the loop case of Lemma 19.5, say at which set the induction hypothesis is applied.
 
 *Facilitator’s hint.* Keep the observed set $`L` fixed. The set that changes during the iteration is the guess for the loop head.
 
@@ -198,7 +199,7 @@ number := false
 
 *19.1.* Here $`F(X)=\{g\}\cup\mathrm{live}(c,X)`. First $`F(\varnothing)=\{g\}`. At $`X_1=\{g\}`, the assignment $`g:=g-1` keeps $`\{g\}`, and the targets of $`y:=x` and $`z:=y` are dead, so $`F(X_1)=\{g\}\subseteq X_1`. The result is $`\{g\}`. The name $`g` is in every guess after $`X_0` because $`F` adds $`\mathrm{FV}(b)`, as inclusion (1) requires. Two runs that agree on $`g` at the head take the same guard decisions, hence the same number of iterations. This matters with nothing observed, because termination itself is compared. For $`\mathsf{while}\ 0<g\ \mathsf{do\ skip}`, a state with $`g=0` has a terminating execution and a state with $`g=1` has none. Session 20 proves that the transformed program terminates whenever the original does.
 
-*19.2.* The name $`u` is never observed and never read, so it is in no guess. The clause for $`u:=v` returns its argument, and $`v` is never added. The iteration is the one in §19.2 and returns $`\{g,x,y,z\}`. The fallback set is $`D=\{g\}\cup\{g,v,x,y\}\cup\{z\}=\{g,v,x,y,z\}`. With fuel 2 the iteration computes $`X_1=\{g,z\}` and $`X_2=\{g,y,z\}`, reaches fuel 0, and returns $`D`. Check: $`\{g\}\subseteq D` and $`\{z\}\subseteq D`. From the end of the body, $`u:=v` leaves $`D` unchanged since $`u\notin D`, $`g:=g-1` leaves it unchanged, $`y:=x` gives $`\{g,v,x,z\}`, and $`z:=y` gives $`\{g,v,x,y\}\subseteq D`. These are steps 4–6 of the board case. The fallback keeps $`v`, which only a dead assignment reads. The result is safe but less precise.
+*19.2.* The name $`u` is never observed and never read, so it is in no guess. The clause for $`u:=v` returns its argument, and $`v` is never added. The iteration is the one in §19.2 and returns $`\{g,x,y,z\}`. The fallback set is $`D=\{g\}\cup\{g,v,x,y\}\cup\{z\}=\{g,v,x,y,z\}`. With fuel 2 the iteration computes $`X_1=\{g,z\}` and $`X_2=\{g,y,z\}`, reaches fuel 0, and returns $`D`. Check: $`\{g\}\subseteq D` and $`\{z\}\subseteq D`. From the end of the body, $`u:=v` leaves $`D` unchanged since $`u\notin D`, $`g:=g-1` leaves it unchanged, $`y:=x` gives $`\{g,v,x,z\}`, and $`z:=y` gives $`\{g,v,x,y\}\subseteq D`. These are steps 4–6 of the proof of inclusion (3). The fallback keeps $`v`, which only a dead assignment reads. The result is safe but less precise.
 
 *19.3.* The iteration again reaches fuel 0 at $`X_2` and now returns $`\varnothing`. Inclusion (1) fails, since $`\{g\}\not\subseteq\varnothing`, and so does (2), since $`\{z\}\not\subseteq\varnothing`. Inclusion (3) holds only because $`\mathrm{live}(c,\varnothing)=\varnothing`. In the proof, the second alternative breaks: $`H=D` no longer contains $`\mathrm{FV}(b)`, $`L` or $`\mathrm{RV}(c)`, so the arguments for (1) and (2) and step 4 fail. Two states that agree on $`\varnothing` may differ at $`g`, and then their runs may take different numbers of iterations. They may also differ at $`z`, and then even an immediate exit gives different results.
 

@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-31"
 %%%
 
 The terms $`\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x)` and $`\lambda f{:}\mathsf{Bool}\to\mathsf{Bool}.\lambda x{:}\mathsf{Bool}.f\ (f\ x)` both apply a function twice. They differ only in their annotations, yet the typed language of Session 30 needs both, because an abstraction has one parameter type. This session adds a type parameter. The single term $`\mathit{twice}` takes a type as its first argument, and its caller writes $`\mathit{twice}\ [\mathsf{Nat}]` or $`\mathit{twice}\ [\mathsf{Bool}]`. The session also adds the reverse arrangement, in which the implementer chooses a type and hides it. A counter represented by a number is given to clients that know only that some type has a start value, an increment and a read operation. It can return a number through the read operation. Returning the raw start value would expose the locally bound representation type in the result type.
-
-*In this session.*
-
-* *Definitions.* The typed language of Session 31 ([Lambda language card](lambda-card/index.html)). This session uses Bool and Nat ([C.2](lambda-card/index.html#lambda-c2)), functions and Unit ([C.3](lambda-card/index.html#lambda-c3)), pairs and projections ([C.4](lambda-card/index.html#lambda-c4)), and everything in [C.7](lambda-card/index.html#lambda-c7): type variables in contexts, well-formed types, the substitution $`[X\mapsto S]T` and its action on terms, and the rules E-TApp, E-TappTabs, E-Pack, E-Unpack, E-UnpackPack, T-TAbs, T-TApp, T-Pack and T-Unpack. Inversion of typing ([Session 26, Lemma 26.1](chapter-26/index.html#ch26-s1); [Session 27, Lemma 27.1](chapter-27/index.html#ch27-s1)). The substitution lemma ([Session 25, Theorem 25.5](chapter-25/index.html#ch25-s3)). Store typings ([C.6](lambda-card/index.html#lambda-c6)). The safety table and its Rows 1–5 ([C.8](lambda-card/index.html#lambda-c8)).
-* *New terms.* Type abstraction, universal type, existential type, abstract type, escape condition. [Glossary](glossary/index.html)
-* *Proposition 31.1 (Typing and instantiating twice), Proposition 31.2 (Opening the counter) and Proposition 31.3 (The escape condition rejects a client).* Let $`\mathit{twice}=\lambda X.\lambda f{:}X\to X.\lambda x{:}X.f\ (f\ x)`, and let $`\mathit{counter}` and $`\mathit{Counter}` be as in §31.2. (31.1) $`\vdash\mathit{twice}:\forall X.(X\to X)\to X\to X`, $`\vdash\mathit{twice}\ [\mathsf{Nat}]:(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}`, and $`\mathit{twice}\ [\mathsf{Nat}]\to\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x)`. (31.2) The client $`\mathit{client}=\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.2.2\ (c.2.1\ c.1)` satisfies $`\vdash\mathit{client}:\mathsf{Nat}`, and its first step is by E-UnpackPack. (31.3) There is no type $`T` with $`\vdash\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.1:T`.
-* *Board case.* Three computations. (1) Derive the type of $`\mathit{twice}` in seven numbered lines, instantiate it at Nat by T-TApp, and take the step by E-TappTabs (§31.1). (2) Type the counter by T-Pack, type the body of $`\mathit{client}` under the context $`X,\ c{:}X\times((X\to X)\times(X\to\mathsf{Nat}))`, close with T-Unpack, and take the step by E-UnpackPack (§31.2). (3) Show by inversion that the body $`c.1` has type $`X`, so the escape condition of T-Unpack fails (§31.3).
-* *Proof outline.* For each form of term exactly one typing rule has a conclusion of that form. A derivation is therefore built from the outermost form of the term inward, and inversion reads it back. Each step is one computation rule that substitutes a type for a type variable: E-TappTabs for a type application, E-UnpackPack for an unpacking. For Proposition 31.3, inversion forces the last rule to be T-Unpack and the type of the body to be $`X`. Theorem 31.5 (Row 6: canonical forms, progress, preservation) is stated without proof. Lemma 31.4 (type substitution) is proved in Further Reading.
-* *From Session 30.* Session 30 generalized at let only when the right-hand side is a value, because generalizing $`\mathsf{ref}\ (\lambda x.x)` lets two uses of one cell choose different types. Here the quantifier becomes part of a type, $`\forall X.T`, and every instantiation is written as a type application. T-TAbs generalizes any term $`t`, value or not. The abstraction $`\lambda X.t` is a value and no rule steps inside it, so each type application evaluates the body anew for its own type argument. Row 6 keeps the store typing $`\Sigma` of Session 30. The examples of this session have no locations, and $`\vdash t:T` abbreviates $`\varnothing\mid\varnothing\vdash t:T` ([Lambda card, Judgments](lambda-card/index.html)).
 
 # Type abstraction and type application
 %%%
@@ -46,7 +37,7 @@ The first step is E-TappTabs, lifted by E-App1. It replaces a type variable in a
 * (b) $`\vdash\mathit{twice}\ [\mathsf{Nat}]:(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}`.
 * (c) $`\mathit{twice}\ [\mathsf{Nat}]\to\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x)`, and the result has the type in (b).
 
-*Proof (board case).* We must derive two typings and one step. The arrow associates to the right, so $`(X\to X)\to X\to X` is $`(X\to X)\to(X\to X)`. Write $`\Gamma_{\mathrm{tw}}=X,\ f{:}X\to X,\ x{:}X`. This context is well formed, because $`X\to X` and $`X` are well formed in the context $`X`. Each line names its rule and the lines of its premises.
+*Proof.* We must derive two typings and one step. The arrow associates to the right, so $`(X\to X)\to X\to X` is $`(X\to X)\to(X\to X)`. Write $`\Gamma_{\mathrm{tw}}=X,\ f{:}X\to X,\ x{:}X`. This context is well formed, because $`X\to X` and $`X` are well formed in the context $`X`. Each line names its rule and the lines of its premises.
 
 1. $`\Gamma_{\mathrm{tw}}\vdash x:X` by T-Var, since $`x{:}X\in\Gamma_{\mathrm{tw}}`.
 2. $`\Gamma_{\mathrm{tw}}\vdash f:X\to X` by T-Var, since $`f{:}X\to X\in\Gamma_{\mathrm{tw}}`.
@@ -94,7 +85,7 @@ For a term $`c` of type $`T_{\mathrm c}`, the start value is $`c.1`, the increme
 * (b) $`\vdash\mathit{client}:\mathsf{Nat}`.
 * (c) $`\mathit{client}\to v_0.2.2\ (v_0.2.1\ v_0.1)` by E-UnpackPack.
 
-*Proof (board case).* We must derive two typings and one step. For (a):
+*Proof.* We must derive two typings and one step. For (a):
 
 1. $`\vdash 0:\mathsf{Nat}` by T-Zero.
 2. $`\vdash\mathit{inc}:\mathsf{Nat}\to\mathsf{Nat}` by T-Var, T-Succ and T-Abs, and $`\vdash\mathit{read}:\mathsf{Nat}\to\mathsf{Nat}` by T-Var and T-Abs.
@@ -129,7 +120,7 @@ Unpacking a package gives the client a name $`X` for the representation type, va
 
 *Proposition 31.3 (The escape condition rejects a client).* Let $`\mathit{leak}=\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.1`. There is no type $`T` with $`\vdash\mathit{leak}:T`.
 
-*Proof (board case).* We must show that no derivation $`D` of $`\vdash\mathit{leak}:T` exists, for any type $`T`. Suppose $`D` is such a derivation.
+*Proof.* We must show that no derivation $`D` of $`\vdash\mathit{leak}:T` exists, for any type $`T`. Suppose $`D` is such a derivation.
 
 1. The only typing rule whose conclusion is an unpacking is T-Unpack. So $`D` ends with T-Unpack, and its premises give a type $`T_{12}` with $`\vdash\mathit{counter}:\{\exists X,T_{12}\}` and $`X,\ c{:}T_{12}\vdash c.1:T`, and the escape condition $`X\notin\mathrm{FV}(T)`.
 2. The only typing rule whose conclusion is a package is T-Pack, and it gives the package the type written after $`\mathsf{as}`. So $`\{\exists X,T_{12}\}=\mathit{Counter}`, and $`T_{12}=T_{\mathrm c}`. The second premise of step 1 is therefore $`\Gamma_{\mathrm c}\vdash c.1:T`.
@@ -180,6 +171,16 @@ number := false
 *31.5.* Show that $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ \mathsf{let}\ \{Y,d\}=\mathit{counter}\ \mathsf{in}\ d.2.2\ (c.2.1\ d.1)` has no type, although both packages are the same. Does its evaluation get stuck?
 
 *Further problem.* Let $`\mathit{next}=\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ \{{*}X,\{c.2.1\ c.1,\ c.2\}\}\ \mathsf{as}\ \mathit{Counter}`. Show $`\vdash\mathit{next}:\mathit{Counter}`, and check the escape condition. Evaluate $`\mathit{next}` to a value, and name the type written in the term that changes in the step by E-UnpackPack. What does $`\mathsf{let}\ \{X,c\}=\mathit{next}\ \mathsf{in}\ c.2.2\ c.1` evaluate to?
+
+::::proofExercise
+Three computations. (1) Derive the type of $`\mathit{twice}` in seven numbered lines, instantiate it at Nat by T-TApp, and take the step by E-TappTabs (§31.1). (2) Type the counter by T-Pack, type the body of $`\mathit{client}` under the context $`X,\ c{:}X\times((X\to X)\times(X\to\mathsf{Nat}))`, close with T-Unpack, and take the step by E-UnpackPack (§31.2). (3) Show by inversion that the body $`c.1` has type $`X`, so the escape condition of T-Unpack fails (§31.3).
+
+:::disclosure
+Proof outline
+
+For each form of term exactly one typing rule has a conclusion of that form. A derivation is therefore built from the outermost form of the term inward, and inversion reads it back. Each step is one computation rule that substitutes a type for a type variable: E-TappTabs for a type application, E-UnpackPack for an unpacking. For Proposition 31.3, inversion forces the last rule to be T-Unpack and the type of the body to be $`X`. Theorem 31.5 (Row 6: canonical forms, progress, preservation) is stated without proof. Lemma 31.4 (type substitution) is proved in Further Reading.
+:::
+::::
 
 # Reading for the Seminar
 %%%

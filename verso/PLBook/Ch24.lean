@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-24"
 %%%
 
 The closed term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` cannot step. Its guard $`0` is a value, but E-IfTrue and E-IfFalse need the guard $`\mathsf{true}` or $`\mathsf{false}`, and E-If needs a step of the guard. The term is not a value either, so evaluation stops without an answer. The term $`\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0` reaches the value $`\mathsf{succ}\ 0` in two steps. The first term has no type, and the second has type Nat. This session proves that a term with a type never reaches a term like the first.
-
-*In this session.*
-
-* *Definitions.* Terms, values, numeric values $`nv`, the evaluation rules, the types Bool and Nat and the typing rules ([C.2](lambda-card/index.html#lambda-c2)). The typing judgment $`\vdash t:T` ([Lambda card, Judgments](lambda-card/index.html)). One step $`t\to t'`, computation and congruence rules, normal forms and $`t\to^*t'` ([C.1](lambda-card/index.html#lambda-c1), Session 23). Inference rules and derivations ([A.3](imp-card/index.html#imp-a3)). Inversion and induction on derivations ([Session 1, §§1.4–1.5](chapter-01/index.html#ch01-s4)). The general statements and the form of the safety table ([C.8](lambda-card/index.html#lambda-c8)).
-* *New terms.* Stuck term, well-typed term, canonical form, preservation, type safety. [Glossary](glossary/index.html)
-* *Lemma 24.2 (Canonical forms), Theorem 24.3 (Progress) and Theorem 24.4 (Preservation).* (Canonical forms) For every value $`v`: if $`\vdash v:\mathsf{Bool}` then $`v=\mathsf{true}` or $`v=\mathsf{false}`; if $`\vdash v:\mathsf{Nat}` then $`v` is a numeric value. (Progress) For every term $`t` and type $`T`: if $`\vdash t:T`, then $`t` is a value or there is a term $`t'` with $`t\to t'`. (Preservation) For all terms $`t,t'` and every type $`T`: if $`\vdash t:T` and $`t\to t'`, then $`\vdash t':T`.
-* *Board case.* Progress, case T-If. Apply the induction hypothesis to the guard. A step of the guard lifts to the conditional by E-If. A guard that is a value has type Bool, so Lemma 24.2 makes it true or false, and E-IfTrue or E-IfFalse applies.
-* *Proof outline.* Canonical forms: list the forms of value and exclude the wrong ones with the inversion Lemma 24.1. Progress: induction on the typing derivation $`D` of $`\vdash t:T` with $`P(D)\coloneqq t\ \text{is a value}\ \lor\ \exists t',\ t\to t'`. Preservation: induction on the evaluation derivation $`E` of $`t\to t'` with $`Q(E)\coloneqq\forall T,\ (\vdash t:T)\Rightarrow(\vdash t':T)`. Each preservation case inverts the typing of $`t` and builds a typing of $`t'`.
-* *From Session 23.* Session 23 followed evaluation that never ends, as for $`\Omega`. Here evaluation can also end without an answer. In the untyped terms of C.1 every value is an abstraction, so an application of a value to a value is always a redex. Session 24 starts the typed language with two kinds of value, Booleans and numeric values. A value of the wrong kind can block every rule, so a closed term can now be stuck. The typing rules exclude such terms before evaluation starts. The language has no variables until C.3.
 
 # Values, steps and stuck terms
 %%%
@@ -87,13 +78,13 @@ We prove $`P(D)` for every typing derivation $`D` by induction on $`D` ([Session
 
 $$`P(D)\coloneqq t\ \text{is a value}\ \lor\ \exists t',\ t\to t'.`
 
-The board case uses four rules of C.2, written here with the empty context.
+The T-If case uses four rules of C.2, written here with the empty context.
 
 $$`\frac{\vdash t_1:\mathsf{Bool}\quad\vdash t_2:T\quad\vdash t_3:T}{\vdash\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3:T}\;\textsf{T-If}\qquad\frac{t_1\to t_1'}{\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\to\mathsf{if}\ t_1'\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3}\;\textsf{E-If}`
 
 $$`\frac{}{\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\to t_2}\;\textsf{E-IfTrue}\qquad\frac{}{\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\to t_3}\;\textsf{E-IfFalse}`
 
-*Case T-If (board case).* Suppose $`D` ends with T-If. Then $`t=\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`, and the premises of $`D` are $`D_1:\ \vdash t_1:\mathsf{Bool}`, $`D_2:\ \vdash t_2:T` and $`D_3:\ \vdash t_3:T`. The induction hypothesis for the guard is
+*Case T-If.* Suppose $`D` ends with T-If. Then $`t=\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`, and the premises of $`D` are $`D_1:\ \vdash t_1:\mathsf{Bool}`, $`D_2:\ \vdash t_2:T` and $`D_3:\ \vdash t_3:T`. The induction hypothesis for the guard is
 
 $$`P(D_1):\quad t_1\ \text{is a value}\ \lor\ \exists t_1',\ t_1\to t_1'.`
 
@@ -162,11 +153,21 @@ number := false
 
 *24.2.* Give a conditional that has no type but steps to a numeric value. Name the typing premise that fails. Does the example contradict Theorem 24.3 or Theorem 24.4?
 
-*24.3.* Remove the premise $`\vdash t_1:\mathsf{Bool}` from T-If and keep every other rule. (a) Give a type for $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`. (b) Which theorem fails? At which numbered step does the board case break? (c) Does Theorem 24.4 still hold?
+*24.3.* Remove the premise $`\vdash t_1:\mathsf{Bool}` from T-If and keep every other rule. (a) Give a type for $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`. (b) Which theorem fails? At which numbered step does the T-If case break? (c) Does Theorem 24.4 still hold?
 
-*24.4.* Write the E-If case of Theorem 24.4 as numbered steps, in the style of the board case. Write $`Q(E_1)` as a formula and name the type at which you apply it.
+*24.4.* Write the E-If case of Theorem 24.4 as numbered steps, in the style of the T-If case. Write $`Q(E_1)` as a formula and name the type at which you apply it.
 
 *Further problem.* Keep the rules of C.2 and add the rule $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\to\mathsf{true}`. Give a well-typed term for which preservation fails. Does progress still hold? Is one-step evaluation still deterministic, in the sense of [Session 23, Theorem 23.1](chapter-23/index.html#ch23-s2): at most one $`t'` with $`t\to t'` for each $`t`?
+
+::::proofExercise
+Prove progress for a conditional typed by T-If. If the guard can step, construct the next step. If it is a value, which forms can it have?
+
+:::disclosure
+Proof outline
+
+Canonical forms: list the forms of value and exclude the wrong ones with the inversion Lemma 24.1. Progress: induction on the typing derivation $`D` of $`\vdash t:T` with $`P(D)\coloneqq t\ \text{is a value}\ \lor\ \exists t',\ t\to t'`. Preservation: induction on the evaluation derivation $`E` of $`t\to t'` with $`Q(E)\coloneqq\forall T,\ (\vdash t:T)\Rightarrow(\vdash t':T)`. Each preservation case inverts the typing of $`t` and builds a typing of $`t'`.
+:::
+::::
 
 # Reading for the Seminar
 %%%
@@ -198,7 +199,7 @@ Every term on the path has type Nat, and every guard on it has type Bool.
 
 *24.2.* $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{false}\to 0` by E-IfTrue. T-If needs both branches at one type, but by Lemma 24.1 the term $`0` has only type Nat and $`\mathsf{false}` only type Bool. Neither theorem is contradicted, since both assume $`\vdash t:T`. The example shows that the typing rules reject some terms that evaluate to a value.
 
-*24.3.* (a) T-True, T-False and the reduced T-If give $`\vdash\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}:\mathsf{Bool}`. (b) Progress fails, because this well-typed term is stuck. The board case breaks at step 2. The hypothesis $`P(D_1)` belongs to the premise $`D_1:\ \vdash t_1:\mathsf{Bool}`, which no longer exists, so nothing says that the guard is a value or steps. Step 4 breaks as well: even when the guard is a value, as $`0` is here, Lemma 24.2(a) needs $`\vdash t_1:\mathsf{Bool}`. (c) Yes. In the case E-If, T-If is rebuilt from $`\vdash t_2:T` and $`\vdash t_3:T` alone, and the new guard needs no type. The other cases do not use the removed premise.
+*24.3.* (a) T-True, T-False and the reduced T-If give $`\vdash\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}:\mathsf{Bool}`. (b) Progress fails, because this well-typed term is stuck. The T-If case breaks at step 2. The hypothesis $`P(D_1)` belongs to the premise $`D_1:\ \vdash t_1:\mathsf{Bool}`, which no longer exists, so nothing says that the guard is a value or steps. Step 4 breaks as well: even when the guard is a value, as $`0` is here, Lemma 24.2(a) needs $`\vdash t_1:\mathsf{Bool}`. (c) Yes. In the case E-If, T-If is rebuilt from $`\vdash t_2:T` and $`\vdash t_3:T` alone, and the new guard needs no type. The other cases do not use the removed premise.
 
 *24.4.* Suppose $`E` ends with E-If.
 

@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-21"
 %%%
 
 Run `y := x + 1; x := 0` from a state with $`x=4`. Four theorems of Part 1 speak about this run. Session 6 gives it a path of transitions that ends at skip. Session 10 gives it a meaning that is a state. Session 16 runs its compiled code to the end of the block. Session 20 deletes its second assignment and keeps the final value of $`y`. Quoted in one line, each says that two things agree. Each compares a different part of the result, and each needs premises that are easy to drop. This session writes the premises back and runs the program through all four theorems.
-
-*In this session.*
-
-* *Definitions.* Execution rules and transitions ([A.5–A.6](imp-card/index.html#imp-a5)). Observation ([Session 7, §7.1](chapter-07/index.html#ch07-s1)). Outcomes, strict extension and the meanings $`f_c` ([Session 8, Definitions 8.1–8.4](chapter-08/index.html#ch08-s1); [Session 9, Definition 9.4](chapter-09/index.html#ch09-s2)). Code at a position, machine configurations, $`\mathrm{ccom}` and whole programs ([B.2–B.9](machine-card/index.html#machine-b2)). Abstract states and $`\gamma` ([Session 17, §17.1](chapter-17/index.html#ch17-s1)) and constant propagation $`\mathrm{cp}` ([Session 18, §18.2](chapter-18/index.html#ch18-s2)). The liveness transfer $`\mathrm{live}(c,L)` ([Session 19, Definitions 19.2–19.3](chapter-19/index.html#ch19-s1)), agreement $`\sigma|_X=\sigma''|_X` ([Session 1, §1.3](chapter-01/index.html#ch01-s3)) and $`\mathrm{elim}(c,L)` ([Session 20, §20.1](chapter-20/index.html#ch20-s1)). Progress ([Session 5, Lemma 5.3](chapter-05/index.html#ch05-s2)).
-* *New terms.* None. [Glossary](glossary/index.html)
-* *Theorems.* No new theorem. §21.1 restates [Session 6, Theorem 6.2](chapter-06/index.html#ch06-s2), [Session 10, Theorem 10.2](chapter-10/index.html#ch10-s1), [Session 16, Theorem 16.2](chapter-16/index.html#ch16-s2) and [Session 20, Theorem 20.2](chapter-20/index.html#ch20-s2) with every premise, and names the observation each one preserves or equates.
-* *Board case.* Fill the row of Theorem 20.2 for $`c=(y:=x+1;\ x:=0)` and the observed set $`\{y\}`: compute the live sets and $`\mathrm{elim}(c,\{y\})`, check both premises, run the transformed command, and name what the conclusion compares and what it leaves out. Seven steps (§21.2).
-* *Proof outline.* No induction. Each theorem is applied in three moves: instantiate its quantifiers, check its premises, read off its conclusion. The runs of the example are computed with the rules of A.5, A.6 and B.4.
-* *From Session 20.* Session 20 proved that removing dead assignments keeps the final values of the observed names. That is the last correctness theorem of Part 1. Here it is set beside the theorems of Sessions 6, 10 and 16.
 
 # Terminating executions and Hoare soundness
 %%%
@@ -95,7 +86,7 @@ In the axiomatic semantics we can use the rules of Hoare logic to prove a guaran
 
 *Theorem 16.2.* By B.6 and B.8, $`\mathrm{ccom}(c)=[\mathsf{load}(x),\mathsf{push}(1),\mathsf{plus},\mathsf{setvar}(y),\mathsf{push}(0),\mathsf{setvar}(x)]` has six instructions. Take $`C=\mathrm{ccom}(c)\mathbin{+\!\!+}[\mathsf{halt}]`, $`\mathit{pc}=0` and $`S=[\,]`. The rules of B.4 give $`C\vdash\langle0,[\,],\sigma\rangle\to\langle1,[4],\sigma\rangle\to\langle2,[1,4],\sigma\rangle\to\langle3,[5],\sigma\rangle\to\langle4,[\,],\sigma_1\rangle\to\langle5,[0],\sigma_1\rangle\to\langle6,[\,],\sigma'\rangle`, and $`C(6)=\mathsf{halt}`. The theorem predicts only the last configuration: position $`0+6`, stack $`[\,]`, state $`\sigma'`. The stacks $`[4]`, $`[1,4]`, $`[5]` and $`[0]` inside the run are not observed. Placed at any position $`\mathit{pc}` of any code and started with any stack $`S`, the same block goes from $`\langle\mathit{pc},S,\sigma\rangle` to $`\langle\mathit{pc}+6,S,\sigma'\rangle`.
 
-*Theorem 20.2 (board case).* We must fill the row of Theorem 20.2 for $`c` and $`L=\{y\}`.
+*Theorem 20.2.* We must fill the row of Theorem 20.2 for $`c` and $`L=\{y\}`.
 
 1. Compute the live sets from the end (Definition 19.2). Since $`x\notin\{y\}`, $`\mathrm{live}(x:=0,\{y\})=\{y\}`. Since $`y\in\{y\}`, $`\mathrm{live}(y:=x+1,\{y\})=(\{y\}\smallsetminus\{y\})\cup\mathrm{FV}(x+1)=\{x\}`. The sequence clause gives $`\mathrm{live}(c,\{y\})=\mathrm{live}(y:=x+1,\mathrm{live}(x:=0,\{y\}))=\{x\}`.
 2. Definition 20.1 gives $`\mathrm{elim}(c,\{y\})=\mathrm{elim}(y:=x+1,\{y\});\ \mathrm{elim}(x:=0,\{y\})=(y:=x+1;\ \mathsf{skip})`. The assignment $`x:=0` is dead.
@@ -129,6 +120,16 @@ number := false
 *21.2.* Drop one premise and show that the conclusion fails, using $`c` and $`\sigma` of §21.2. (a) Theorem 20.2 with $`L=\{y\}` and a state $`\sigma''` with $`\sigma''(x)=0`. (b) Theorem 16.2 with $`C=\mathrm{ccom}(c)\mathbin{+\!\!+}[\mathsf{halt}]` started at $`\langle1,[\,],\sigma\rangle`. (c) Theorem 16.2 without $`\sigma\vdash c\Downarrow\sigma'`, for $`W=\mathsf{while\ true\ do\ skip}` and any state $`\sigma'`.
 
 *Further problem.* Suppose no state $`\sigma'` satisfies $`\sigma\vdash c\Downarrow\sigma'`. Use Theorem 6.2 and Session 5, Lemma 5.3 to construct an infinite path from $`\langle c,\sigma\rangle` (A.6). Which direction of Theorem 6.2 do you use?
+
+::::proofExercise
+Fill the row of Theorem 20.2 for $`c=(y:=x+1;\ x:=0)` and the observed set $`\{y\}`: compute the live sets and $`\mathrm{elim}(c,\{y\})`, check both premises, run the transformed command, and name what the conclusion compares and what it leaves out. Seven steps (§21.2).
+
+:::disclosure
+Proof outline
+
+No induction. Each theorem is applied in three moves: instantiate its quantifiers, check its premises, read off its conclusion. The runs of the example are computed with the rules of A.5, A.6 and B.4.
+:::
+::::
 
 # Reading for the Seminar
 %%%

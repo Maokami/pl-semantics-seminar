@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-34"
 %%%
 
 Consider the recursive definition $`z(0)=0` and $`z(k+1)=z(k)` for natural numbers $`k`. Read as a program, $`z` counts its argument down to zero and returns zero. A machine that may unfold the definition at most $`n` times answers at the inputs $`0,\ldots,n-1` and has no answer yet at the others. Each such partial answer is a function on all inputs, with $`\bot` where the answer is missing. This session asks three questions. How are such functions compared? Is the least upper bound of the approximations again a function of the same kind? Which properties of the approximations hold at the least upper bound? Session 35 uses the answers to give the recursive programs of PCF a meaning.
-
-*In this session.*
-
-* *Definitions.* The information order, strictness, increasing sequences and least upper bounds ([Session 8, Definitions 8.3, 8.7 and 8.9, Lemma 8.10, Proposition 8.11](chapter-08/index.html#ch08-s4)). The unfolding operator of a loop, its approximations, fixed points, least fixed points and continuous operators on state transformers ([Session 9, Definitions 9.1 and 9.4, Theorem 9.5](chapter-09/index.html#ch09-s3)). This session adds Definitions 34.1, 34.2 and 34.7.
-* *New terms.* Domain, continuous function, function domain, admissible property, Scott induction. [Glossary](glossary/index.html)
-* *Theorem 34.8 (Scott induction, also called fixed-point induction).* Let $`D` be a domain, $`f:D\to D` a continuous function and $`P` an admissible property of elements of $`D`: $`P(\bot)` holds and $`P` is chain-closed. If $`P(d)\Rightarrow P(f(d))` for every $`d\in D`, then $`P(\mathrm{lfp}(f))`, where $`\mathrm{lfp}(f)=\bigsqcup_n f^n(\bot)` is the least fixed point of $`f`.
-* *Board case.* Theorem 34.8 in six numbered steps. Then its use in Proposition 34.9 for the countdown definition: check the property at the least element, check chain-closure at one fixed input, and check preservation in the three clauses of the definition.
-* *Proof outline.* Prove $`Q(n)\coloneqq P(f^n(\bot))` by induction on $`n`. The base uses $`P(\bot)` and the step uses preservation. The elements $`f^n(\bot)` form an increasing sequence, so chain-closure gives $`P` at its least upper bound. Proposition 34.4 identifies that least upper bound as the least fixed point.
-* *From Session 33.* Session 33 proved a property of every well-typed term by checking that each typing rule preserves it. Here the object is a recursive definition, and a property is checked at the least element, through one unfolding, and through least upper bounds. Domains and least fixed points generalize the state transformers and loop meanings of Sessions 8 and 9.
 
 # Domains and continuous functions
 %%%
@@ -159,6 +150,16 @@ number := false
 *34.4.* Let $`W=\mathsf{while}\ x<2\ \mathsf{do}\ x:=x+1` from Session 9, and write $`F_W` for its unfolding operator (Definition 9.1). (a) Show that $`F_W` is continuous on the domain of state transformers, and that $`\mathrm{lfp}(F_W)=f_W`. (b) Prove by Theorem 34.8, without the formula for $`f_W`, that for every state $`\sigma`, if $`f_W(\sigma)` is a state $`\sigma'` then $`\sigma'(x)\ge2`. Which step uses Lemma 8.10?
 
 *Further problem.* Let $`D` and $`E` be domains, let $`f:D\to D` and $`g:E\to E` be continuous, and let $`h:D\to E` be continuous and strict. Assume $`h(f(d))=g(h(d))` for every $`d\in D`. Prove $`h(\mathrm{lfp}(f))=\mathrm{lfp}(g)`. Show that the conclusion can fail when $`h` is not strict.
+
+::::proofExercise
+Prove Scott induction (Theorem 34.8), then apply it to the countdown in Proposition 34.9. Check the least element, closure under chains at a fixed input, and preservation in each clause of the definition.
+
+:::disclosure
+Proof outline
+
+Prove $`Q(n)\coloneqq P(f^n(\bot))` by induction on $`n`. The base uses $`P(\bot)` and the step uses preservation. The elements $`f^n(\bot)` form an increasing sequence, so chain-closure gives $`P` at its least upper bound. Proposition 34.4 identifies that least upper bound as the least fixed point.
+:::
+::::
 
 # Reading for the Seminar
 %%%

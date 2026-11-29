@@ -54,10 +54,13 @@ for i in range(1, 39):
     assert page.count('class="correction-feed"') == 1
     assert 'Maintainer review queue' in page and 'Chapter review decisions' in page
     assert 'docs/feedback-maintenance.ko.md' in page
-    assert page.count('class="board"') == 1
+    assert page.count('id="board-exercise"') == 1, i
+    assert '<strong>In this session.</strong>' not in page and 'Board case.</' not in page, i
+    exercise = page.index('id="board-exercise"')
+    assert 'Exercises<span' in page[page.rindex('<h2 ', 0, exercise):exercise], i
+    assert exercise < page.index('class="reading-detail"', exercise) < page.index('</section>', exercise), i
     assert (f'Exercises/Session{i:02}.lean' in page) == (i <= 3)
     assert ('class="lean-lab"' in page) == (i <= 3)
-    assert ('<summary>Show proof outline</summary>' in page) == (i > 3)
     thread = chapter.panels[0]["data-thread"]
     if thread:
         assert any(link.endswith("/discussions/" + thread) for link in chapter.links)
@@ -80,6 +83,9 @@ for number in range(1, 39):
     en, ko = Chapter(), Chapter()
     en.feed(english)
     ko.feed(korean)
+    assert '<strong>이번 시간에 다룰 내용.</strong>' not in korean
+    assert korean.count('id="board-exercise"') == 1
+    assert english.count('class="reading-detail"') == korean.count('class="reading-detail"')
     assert en.passages == ko.passages, (slug, 'bilingual passage IDs')
     assert en.panels[0]['data-thread'] == ko.panels[0]['data-thread']
     assert en.panels[0]['data-revision'] == ko.panels[0]['data-revision']

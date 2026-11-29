@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-35"
 %%%
 
 A recursive function can be run, and it can be given a meaning. Take the function $`K` of §35.1, which counts its argument down to zero and returns zero. Evaluating $`K\ \overline{1}` unfolds the recursive definition twice. To compute the meaning of $`K` at 1, we start from the function that knows no results and apply the recursive definition repeatedly; the approximation at stage 2 is the first that answers at 1. This session defines both computations for PCF and proves that they never disagree: a term that evaluates to a value has the same meaning as that value.
-
-*In this session.*
-
-* *Definitions.* Types, terms, values, typing rules and the substitution $`[x\mapsto s]t` of the [Lambda language card C.2–C.3](lambda-card/index.html#lambda-c2), without Unit. Call by name ([C.1](lambda-card/index.html#lambda-c1)) and canonical forms ([C.8](lambda-card/index.html#lambda-c8), Row 1). The substitution and permutation lemmas for typing ([Session 25](chapter-25/index.html)). Inversion for functions ([Session 26, Lemma 26.1](chapter-26/index.html#ch26-s1)). Derivations and their height ([Session 1, §1.4](chapter-01/index.html#ch01-s4); [Session 2, §2.4](chapter-02/index.html#ch02-s4)). Bottom $`\bot`, the order $`\sqsubseteq` and least upper bounds $`\bigsqcup` ([Session 8](chapter-08/index.html)). Domains, continuous functions, flat domains, function domains ordered pointwise, and the least fixed point $`\mathrm{lfp}(f)=\bigsqcup_{j}f^j(\bot)` of a continuous function $`f`, which satisfies $`f(\mathrm{lfp}(f))=\mathrm{lfp}(f)` ([Session 34](chapter-34/index.html)). PCF itself is defined in Definitions 35.1–35.5.
-* *New terms.* PCF, numeral, recursion operator, soundness of evaluation. [Glossary](glossary/index.html)
-* *Theorem 35.8 (Soundness of evaluation).* For every closed term $`t`, type $`T` and value $`v`, if $`\vdash t:T` and $`t\Downarrow v`, then $`\llbracket t\rrbracket=\llbracket v\rrbracket`.
-* *Board case.* B-Fix. First derive $`K\ \overline{1}\Downarrow 0` for the countdown $`K` (§35.2) and compute its approximations $`g_0,g_1,g_2` at the inputs 0 and 1 (§35.3). Then prove the B-Fix case and read it at line 4 of the derivation, where B-Fix is used.
-* *Proof outline.* Induct on the derivation $`D` of $`t\Downarrow v` with $`P(D)\coloneqq\llbracket t\rrbracket=\llbracket v\rrbracket`. In each case compute $`\llbracket t\rrbracket` by the clause of Definition 35.5 for the conclusion, and apply the induction hypotheses to the premises. B-App uses Lemma 35.7 (substitution). B-Fix uses the fixed-point equation $`f(\mathrm{lfp}(f))=\mathrm{lfp}(f)`.
-* *From Session 34.* Session 34 obtained the least fixed point of a continuous function as the least upper bound of its approximations. Here the term $`\mathsf{fix}\ t` means the least fixed point of the meaning of $`t`, and an evaluation unfolds $`\mathsf{fix}\ t` once at each use of B-Fix.
 
 # PCF
 %%%
@@ -164,7 +155,7 @@ $$`P(D)\coloneqq\llbracket t\rrbracket=\llbracket v\rrbracket.`
 
 Both sides are defined, because every judgment of a derivation concerns closed typable terms (Definition 35.3).
 
-*B-Fix (board case).* Suppose $`D` ends with B-Fix. Then $`t=\mathsf{fix}\ t_1` with $`\vdash t_1:T\to T`, and the premise of $`D` is $`D_1:t_1\ (\mathsf{fix}\ t_1)\Downarrow v`. Its induction hypothesis is
+*B-Fix.* Suppose $`D` ends with B-Fix. Then $`t=\mathsf{fix}\ t_1` with $`\vdash t_1:T\to T`, and the premise of $`D` is $`D_1:t_1\ (\mathsf{fix}\ t_1)\Downarrow v`. Its induction hypothesis is
 
 $$`P(D_1):\quad\llbracket t_1\ (\mathsf{fix}\ t_1)\rrbracket=\llbracket v\rrbracket.`
 
@@ -206,6 +197,16 @@ number := false
 *35.4.* Replace B-App by a call-by-value rule with the three premises $`t_1\Downarrow\lambda x{:}T_{11}.t_{12}`, $`t_2\Downarrow v_2` and $`[x\mapsto v_2]t_{12}\Downarrow v`. Prove the new case of Theorem 35.8. Then find a closed term of type Nat whose meaning is a number but which has no evaluation under the new rule.
 
 *Further problem.* Write $`\mathsf{not}\ u` for $`\mathsf{if}\ u\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`. Let $`E=\mathsf{fix}\ (\lambda f{:}\mathsf{Nat}\to\mathsf{Bool}.\ \lambda x{:}\mathsf{Nat}.\ \mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{not}\ (f\ (\mathsf{pred}\ x)))`, and let $`e_j` be the approximations of $`\llbracket E\rrbracket`. Prove by induction on $`j` that $`e_j(\bot)=\bot`, that $`e_j(k)` is $`\mathrm{tt}` for even $`k` and $`\mathrm{ff}` for odd $`k` when $`k<j`, and that $`e_j(k)=\bot` when $`k\ge j`. Then prove, without Sessions 36–37, that $`E\ \overline{n}\Downarrow\mathsf{true}` for even $`n` and $`E\ \overline{n}\Downarrow\mathsf{false}` for odd $`n`.
+
+::::proofExercise
+B-Fix. First derive $`K\ \overline{1}\Downarrow 0` for the countdown $`K` (§35.2) and compute its approximations $`g_0,g_1,g_2` at the inputs 0 and 1 (§35.3). Then prove the B-Fix case and read it at line 4 of the derivation, where B-Fix is used.
+
+:::disclosure
+Proof outline
+
+Induct on the derivation $`D` of $`t\Downarrow v` with $`P(D)\coloneqq\llbracket t\rrbracket=\llbracket v\rrbracket`. In each case compute $`\llbracket t\rrbracket` by the clause of Definition 35.5 for the conclusion, and apply the induction hypotheses to the premises. B-App uses Lemma 35.7 (substitution). B-Fix uses the fixed-point equation $`f(\mathrm{lfp}(f))=\mathrm{lfp}(f)`.
+:::
+::::
 
 # Reading for the Seminar
 %%%

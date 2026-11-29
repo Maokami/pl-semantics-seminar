@@ -36,11 +36,12 @@ main .course-toc section p {margin:.1rem 0 .65rem; color:#43576b}
 .study details { margin: .7rem 0; }
 .study summary { cursor: pointer; }
 .study-links a { display: inline-block; margin-right: .8rem; }
-.study .board[open] { padding: 1rem; border-inline-start: 3px solid #8495a3; }
-.study .board[open] p { font-size: 1.1em; }
 .study-selection:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; position: fixed; z-index: 100; bottom: 1rem; left: 50%; transform: translateX(-50%); background: Canvas; color: CanvasText; border: 1px solid GrayText; padding: .7rem; width: max-content; max-width: 92vw; box-sizing: border-box; }
 .study-selection a { color: LinkText; }
 @media print { .study, .study-selection { display: none !important; } }
+.reading-detail {margin:.6rem 0}
+.reading-detail > summary {cursor:pointer;font-weight:600}
+#board-exercise {margin-block:1.2rem;padding-block-start:.6rem;border-top:1px solid #bdc9c7}
 .chapter-appendix {margin:0;border-top:1px solid #bdc9c7}
 .chapter-appendix>summary {cursor:pointer;display:flex;align-items:baseline;gap:.75rem;padding:.85rem 0;list-style:none}
 .chapter-appendix>summary::-webkit-details-marker {display:none}
@@ -49,7 +50,6 @@ main .course-toc section p {margin:.1rem 0 .65rem; color:#43576b}
 .chapter-appendix>summary h2 {font-size:1.12rem;line-height:1.45;margin:0;scroll-margin-block-start:5rem}
 .chapter-appendix>summary:focus-visible {outline:2px solid #528278;outline-offset:2px}
 .chapter-appendix[open] {padding-bottom:1rem}
-.chapter-appendix .board {margin:.5rem 0 1rem}
 .lean-lab {padding:.85rem 1rem;margin:.75rem 0 1.2rem;border-inline-start:2px solid #669084;background:#f4f7f6;color:#203f47}
 .lean-lab h3 {font-size:1.1rem;margin:0}
 .lean-lab p {margin:.35rem 0 .7rem}.lean-lab .lab-status:empty {display:none}
@@ -57,7 +57,7 @@ main .course-toc section p {margin:.1rem 0 .65rem; color:#43576b}
 .lab-actions a {color:#234f49}.lab-start {font:inherit;padding:.45rem .85rem;border:0;border-radius:.35rem;background:#23584c;color:white;cursor:pointer}
 .lean-lab .lab-path {font-size:.88rem;margin:.65rem 0 0}.lean-lab iframe[hidden] {display:none}
 .lean-lab iframe {display:block;width:100%;height:clamp(28rem,75vh,50rem);margin-top:.8rem;border:1px solid #a3b8b1;box-sizing:border-box}
-@media print {.chapter-appendix>summary::before,.lean-lab,.seminar-links,.chapter-appendix .board {display:none}}
+@media print {.chapter-appendix>summary::before,.lean-lab,.seminar-links {display:none}}
 
 [data-passage] { scroll-margin-block-start: 5rem; }
 [data-passage]:target, .picking-passage [data-passage]:is(:hover,:focus) {
@@ -86,7 +86,6 @@ main .course-toc section p {margin:.1rem 0 .65rem; color:#43576b}
 
 @media screen {
   header .header-title h1 {font-size:clamp(1.08rem, 1.2vw + .55rem, 1.45rem);line-height:1.2}
-  .chapter-appendix .board {margin:1.2rem 0 .65rem;padding:.8rem 0;border-top:1px solid #c7d1ce}
   .chapter-appendix .agenda-label {display:block;margin:1.25rem 0 .3rem;color:#284e49}
   .chapter-appendix .facilitator-hint {padding:.65rem .9rem;border-inline-start:2px solid #9bb1ab;background:#f6f8f7}
   .seminar-links {border-top:1px solid #d3ddda;padding-top:.7rem;font-size:.92rem}

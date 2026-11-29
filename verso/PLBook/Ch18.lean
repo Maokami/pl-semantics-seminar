@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-18"
 %%%
 
 A compiler sees `z := x + 3` after a conditional whose two branches both set $`x` to 4, and replaces it by `z := 7`. The branches set $`y` to different values, so a read of $`y` there could not be replaced. Session 17 explains which facts are known after the conditional: every state that reaches the suffix is described by the abstract state $`\{x\mapsto4\}`. This session defines the rewrite and proves that it is safe. On every terminating execution, the rewritten program ends in the same final state as the original.
-
-*In this session.*
-
-* *Definitions.* Expressions, guards, commands, $`\mathrm{eval}(e,\sigma)`, $`B(b,\sigma)` and the six execution rules ([IMP language card A.1–A.5](imp-card/index.html#imp-a1); Session 2, Definition 2.1). Sequence inversion ([Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3)) and the assignment result ([Session 3, Lemma 3.1](chapter-03/index.html#ch03-s2)). Abstract states $`A`, the relation “$`A` describes $`\sigma`”, written $`\sigma\in\gamma(A)`, the abstract state $`\{\}` with no entries, the abstract transfer $`f^{\sharp}_{c}(A)`, the loop transfer $`f^{\sharp}_{W}(A)` with its entry and preservation inclusions ([Session 17, §§17.1–17.2](chapter-17/index.html#ch17-s1)), and the soundness theorem ([Session 17, Theorem 17.8](chapter-17/index.html#ch17-s3)).
-* *New terms.* Program transformation, constant propagation, constant folding, simplifying constructor, loop-head state. [Glossary](glossary/index.html)
-* *Theorem 18.4 (Preservation of terminating executions).* For every command $`c`, abstract state $`A` and states $`\sigma,\sigma'`, if $`\sigma\in\gamma(A)` and $`\sigma\vdash c\Downarrow\sigma'`, then $`\sigma\vdash\mathrm{cp}(A,c)\Downarrow\sigma'`.
-* *Board case.* Conditional. Invert the execution to find the selected branch. Apply that branch’s induction hypothesis at the same abstract state. Lemma 18.2 shows that the transformed guard selects the transformed branch, and Lemma 18.3(a) rebuilds the execution. Five steps.
-* *Proof outline.* Structural induction on $`c` with $`P(c)\coloneqq\forall A,\sigma,\sigma',\ (\sigma\in\gamma(A)\land\sigma\vdash c\Downarrow\sigma')\Rightarrow\sigma\vdash\mathrm{cp}(A,c)\Downarrow\sigma'`. The abstract state is quantified inside $`P(c)`, because the sequence case applies the hypothesis for $`c_2` at $`f^{\sharp}_{c_1}(A)` and the loop case applies the hypothesis for the body at the loop-head state. Session 17, Theorem 17.8, shows that the abstract state used to rewrite the rest of the program describes the intermediate state of a sequence and the state after each iteration of a loop. The loop case adds an inner induction on the loop execution.
-* *From Session 17.* Session 17 proved that $`f^{\sharp}_{c}(A)` describes every final state of $`c` from a state described by $`A`. No program was changed. Here the same theorem justifies changing a program. It is applied to the original execution, at the state where the transformed program continues.
 
 # Rewriting expressions with known constants
 %%%
@@ -131,7 +122,7 @@ The abstract state is quantified inside $`P(c)`. Definition 18.3 rewrites $`c_2`
 
 *Skip and assignment.* For skip, the derivation ends with the skip rule, so $`\sigma'=\sigma`, and $`\mathrm{cp}(A,\mathsf{skip})=\mathsf{skip}`. For $`c=(x:=e)`, Session 3, Lemma 3.1 gives $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. Lemma 18.2 gives $`\mathrm{eval}(\mathrm{cp}(A,e),\sigma)=\mathrm{eval}(e,\sigma)`, so the assignment rule derives $`\sigma\vdash x:=\mathrm{cp}(A,e)\Downarrow\sigma'`.
 
-*Conditional (board case).* Suppose $`c=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`. The induction hypotheses for the branches are
+*Conditional.* Suppose $`c=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`. The induction hypotheses for the branches are
 
 $$`\begin{aligned}
 P(c_1)&:\quad\forall A',\sigma'',\sigma''',\ \bigl(\sigma''\in\gamma(A')\land\sigma''\vdash c_1\Downarrow\sigma'''\bigr)\Rightarrow\sigma''\vdash\mathrm{cp}(A',c_1)\Downarrow\sigma''',\\
@@ -192,6 +183,16 @@ number := false
 *18.4.* Session 20 removes assignments whose results are never read and proves only that final states agree on a set of observed variables. For `x := 1; y := 2` and the observed set $`\{y\}`, show that deleting the first assignment keeps the value of $`y` but not the final state. Why does the conclusion of Theorem 18.4 give agreement on every observed set?
 
 *Further problem.* Let $`c` contain no loop, $`\sigma\in\gamma(A)` and $`\sigma\vdash\mathrm{cp}(A,c)\Downarrow\sigma'`. Prove $`\sigma\vdash c\Downarrow\sigma'`. First show by structural induction that every loop-free command has a terminating execution from every state. Then use Theorem 18.4 and Session 3, Theorem 3.2. Which step fails when $`c` contains a loop?
+
+::::proofExercise
+Prove Theorem 18.4 for a conditional. Show that the transformed guard selects the corresponding branch and construct its execution.
+
+:::disclosure
+Proof outline
+
+Structural induction on $`c` with $`P(c)\coloneqq\forall A,\sigma,\sigma',\ (\sigma\in\gamma(A)\land\sigma\vdash c\Downarrow\sigma')\Rightarrow\sigma\vdash\mathrm{cp}(A,c)\Downarrow\sigma'`. The abstract state is quantified inside $`P(c)`, because the sequence case applies the hypothesis for $`c_2` at $`f^{\sharp}_{c_1}(A)` and the loop case applies the hypothesis for the body at the loop-head state. Session 17, Theorem 17.8, shows that the abstract state used to rewrite the rest of the program describes the intermediate state of a sequence and the state after each iteration of a loop. The loop case adds an inner induction on the loop execution.
+:::
+::::
 
 # Reading for the Seminar
 %%%

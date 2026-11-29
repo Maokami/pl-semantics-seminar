@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-28"
 %%%
 
 The annotation in $`\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x` tells a checker the type of $`x` before it looks at the body. Erase it. In $`(\lambda x.\mathsf{succ}\ x)\,0` the type of $`x` is still forced, because $`\mathsf{succ}` requires a number. In $`\lambda f.\lambda x.f\,(f\,x)` nothing requires Bool or Nat. The two uses of $`f` force only that the result type of $`f` be its parameter type. This session writes such requirements as equations between types and solves them by unification. The main theorem says that unification fails only when the equations have no unifier, and otherwise returns a unifier from which every other unifier is obtained.
-
-*In this session.*
-
-* *Definitions.* Typing rules and typing contexts of [C.2](lambda-card/index.html#lambda-c2) and [C.3](lambda-card/index.html#lambda-c3). From [C.5](lambda-card/index.html#lambda-c5): unannotated terms, types with type variables, the unannotated rule T-Abs, type substitutions, their composition and the order $`\sqsubseteq`, constraint sets, unifiers and principal unifiers, constraint typing, solutions and principal types, the function $`\mathrm{unify}` and the occurs check. Structural induction and induction on derivations ([Session 1, §1.5](chapter-01/index.html#ch01-s5)).
-* *New terms.* Type substitution, constraint set, principal unifier, occurs check, principal type. [Glossary](glossary/index.html)
-* *Theorem 28.3 (Unification).* For every constraint set $`C`: (a) the computation of $`\mathrm{unify}(C)` terminates; (b) if it returns $`\sigma`, then $`\sigma` unifies $`C`; (c) if $`\sigma'` unifies $`C`, then it returns some $`\sigma` with $`\sigma\sqsubseteq\sigma'`. Hence $`\mathrm{unify}(C)` fails exactly when $`C` has no unifier, and otherwise returns a principal unifier of $`C`.
-* *Board case.* Two parts. First, generate the constraints of $`u=\lambda f.\lambda x.f\,(f\,x)` and run $`\mathrm{unify}` on them (§28.2, steps 1–8). Second, the variable case of Theorem 28.3(c) (§28.3, steps 1–7): from $`\sigma'X=\sigma'T`, show that $`\sigma'` unifies $`[X\mapsto T]C'`, apply the induction hypothesis, and compare $`\gamma\circ\sigma_1\circ[X\mapsto T]` with $`\sigma'` on each type variable.
-* *Proof outline.* (a) Each recursive call lowers the number of type variables, or keeps it and lowers the total size of the types. (b) and (c) by induction on the number of calls $`k(C)`. For (c) the induction property is $`Q(C)\coloneqq\forall\sigma',\ (\sigma'\text{ unifies }C)\Rightarrow\mathrm{unify}(C)\text{ returns some }\sigma\text{ with }\sigma\sqsubseteq\sigma'`. The variable case uses Lemma 28.4. Failure cannot occur, because a substitution keeps outermost constructors and cannot make a type identical to a larger type containing it.
-* *From Session 27.* Sessions 24–27 typed terms whose abstractions carry their parameter type, and proved that evaluation preserves types. This session asks how a type is found. With annotations, a function computes it (§28.1). Without them, types contain type variables, which stand for types not yet determined. Unit and sums are left out, and products appear only in Exercise 28.4.
 
 # Checking annotated terms
 %%%
@@ -193,6 +184,16 @@ number := false
 
 *Further problem.* Find the principal type of $`\lambda x.\lambda f.f\,(f\,x)`. Can the term have type $`\mathsf{Bool}\to(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}`? Locate the equation at which $`\mathrm{unify}` fails, and explain why typing the inner application $`f\,x` alone does not reveal the problem.
 
+::::proofExercise
+Two parts. First, generate the constraints of $`u=\lambda f.\lambda x.f\,(f\,x)` and run $`\mathrm{unify}` on them (§28.2, steps 1–8). Second, the variable case of Theorem 28.3(c) (§28.3, steps 1–7): from $`\sigma'X=\sigma'T`, show that $`\sigma'` unifies $`[X\mapsto T]C'`, apply the induction hypothesis, and compare $`\gamma\circ\sigma_1\circ[X\mapsto T]` with $`\sigma'` on each type variable.
+
+:::disclosure
+Proof outline
+
+(a) Each recursive call lowers the number of type variables, or keeps it and lowers the total size of the types. (b) and (c) by induction on the number of calls $`k(C)`. For (c) the induction property is $`Q(C)\coloneqq\forall\sigma',\ (\sigma'\text{ unifies }C)\Rightarrow\mathrm{unify}(C)\text{ returns some }\sigma\text{ with }\sigma\sqsubseteq\sigma'`. The variable case uses Lemma 28.4. Failure cannot occur, because a substitution keeps outermost constructors and cannot make a type identical to a larger type containing it.
+:::
+::::
+
 # Reading for the Seminar
 %%%
 tag := "ch28-s6"
@@ -201,7 +202,7 @@ number := false
 
 *Definitions · 10 minutes.* Run $`\mathrm{check}` on $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,0`. Erase the annotation, generate $`C_s` and run $`\mathrm{unify}` on it. Point to the equation of $`C_s` that records the comparison $`\mathrm{check}` made at the application.
 
-*Joint proof · 30 minutes.* The board case. One person generates $`C_u` for $`u=\lambda f.\lambda x.f\,(f\,x)` and runs $`\mathrm{unify}` (steps 1–8 of §28.2), writing the result as one map. A second writes $`Q(C)` and steps 1–3 of the variable case. A third does steps 4–7, first on the first call of the run on $`C_u` with $`\sigma'` and $`\gamma=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},Z_2\mapsto\mathsf{Nat}]`, then in general.
+*Joint proof · 30 minutes.* One person generates $`C_u` for $`u=\lambda f.\lambda x.f\,(f\,x)` and runs $`\mathrm{unify}` (steps 1–8 of §28.2), writing the result as one map. A second writes $`Q(C)` and steps 1–3 of the variable case. A third does steps 4–7, first on the first call of the run on $`C_u` with $`\sigma'` and $`\gamma=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},Z_2\mapsto\mathsf{Nat}]`, then in general.
 
 *Proof review · 20 minutes.* Say which claims of Theorem 28.3, Proposition 28.5 and Corollary 28.6 are proved and which are only stated. Do Exercise 28.3 and match each failure with a subcase of the failure argument. Explain what goes wrong if the occurs check is dropped.
 
