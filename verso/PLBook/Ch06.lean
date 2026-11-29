@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 import PLBook.IMP.Paths
 
 open Verso.Genre Manual
@@ -10,15 +10,6 @@ file := "chapter-06"
 %%%
 
 Session 2 represents a terminating execution by a tree. Session 5 represents it by a path ending at skip. For a sequence, the tree has one child per operand, whereas the path keeps the second operand in its residual command while the first executes. Matching the two pictures requires a lemma about executing a command inside a larger one.
-
-*In this session.*
-
-* *Definitions.* Terminating execution (Session 2, Definition 2.1), transitions and finite paths (Session 5, Definition 5.1 and Lemma 5.4). [IMP language card A.5–A.6](imp-card/index.html#imp-a5)
-* *New terms.* Sequence context, path lifting. [Glossary](glossary/index.html)
-* *Theorem 6.2 (Equivalence of terminating executions).* For every command $`c` and states $`\sigma,\sigma'`, $`\sigma\vdash c\Downarrow\sigma'` if and only if $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`.
-* *Board case.* From an execution tree for $`c_1;c_2`, lift the path for $`c_1` through the suffix $`c_2`, discard the leading skip, and join the path for $`c_2`.
-* *Proof outline.* From a tree, induct on the execution derivation. From a path ending at skip, induct on its length, using Lemma 6.3 to reconstruct the execution before the first edge.
-* *From Session 5.* There we characterized termination by reaching skip. Here we compare that endpoint with the final state certified by a Session 2 execution tree.
 
 # Paths inside sequences
 %%%
@@ -119,6 +110,16 @@ number := false
 *6.3.* A proposed lifting lemma claims that $`\left\langle {a,\sigma} \right\rangle\rightarrow^{n}\left\langle {\mathsf{skip},\sigma'} \right\rangle` implies $`\left\langle {a\ \text{;}\ k,\sigma} \right\rangle\rightarrow^{n}\left\langle {k,\sigma'} \right\rangle`. Refute it at $`n = 0` and repair its statement.
 
 *Further problem.* Replace the assignment transition by two transitions through a fresh residual command `pending(x,v)`. The first evaluates the expression in the current state and records its integer value `v`; the second writes `v` and goes to skip. For loop-free source commands, justify that this refinement preserves terminating final states and calculate the change in path length.
+
+::::proofExercise
+Given an execution tree for $`c_1;c_2`, construct its small-step path. Where does the intermediate state occur along that path?
+
+:::disclosure
+Proof outline
+
+From a tree, induct on the execution derivation. From a path ending at skip, induct on its length, using Lemma 6.3 to reconstruct the execution before the first edge.
+:::
+::::
 
 # Reading for the Seminar
 %%%

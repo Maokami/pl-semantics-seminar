@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-26"
 %%%
 
 Let $`\mathit{inc}=\lambda z{:}\mathsf{Nat}.\mathsf{succ}\ z`. The term $`(\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.f)\ \mathit{inc}\ (\mathsf{pred}\ (\mathsf{succ}\ 0))` has type Nat. It takes three steps and ends at the value $`\mathsf{succ}\ 0`. Every term on the way has type Nat. This session proves that this is no accident: a closed well-typed term is a value or takes a step, and a step keeps the type. The last of the three steps is the delicate one. An application disappears, and the body of $`\mathit{inc}` appears with the argument in place of the parameter. The type of the new term is rebuilt by the substitution lemma of Session 25.
-
-*In this session.*
-
-* *Definitions.* The typed language of Session 26: the terms, values, evaluation rules and typing rules of the [Lambda language card C.2–C.3](lambda-card/index.html#lambda-c2). Closed terms, alpha-equivalence, substitution $`[x\mapsto s]t`, normal forms and $`\to^*` ([C.1](lambda-card/index.html#lambda-c1)). Stuck terms ([C.2](lambda-card/index.html#lambda-c2)). Typing contexts and $`\mathrm{dom}(\Gamma)` ([C.3](lambda-card/index.html#lambda-c3)). The counted path $`t\to^n t'`, read as in [A.6](imp-card/index.html#imp-a6). The safety statements, the form of the safety table and its Row 1 ([C.8](lambda-card/index.html#lambda-c8), Session 24). The substitution lemma ([Session 25](chapter-25/index.html)). Inversion and induction on derivations ([Session 1, §1.4](chapter-01/index.html#ch01-s4); [Session 3, §3.1](chapter-03/index.html#ch03-s1)).
-* *New terms.* Domain and codomain of a function type. [Glossary](glossary/index.html)
-* *Theorem 26.3 (Progress and preservation).* (a) Progress: for every term $`t` and type $`T`, if $`\vdash t:T`, then $`t` is a value or there is a term $`t'` with $`t\to t'`. (b) Preservation: for every context $`\Gamma`, terms $`t,t'` and type $`T`, if $`\Gamma\vdash t:T` and $`t\to t'`, then $`\Gamma\vdash t':T`.
-* *Board case.* Preservation for a step by E-AppAbs. Invert T-App and then T-Abs, identify the argument type with the parameter type, and apply the substitution lemma of Session 25 to the body and the argument.
-* *Proof outline.* Progress: induction on the typing derivation $`D:\Gamma\vdash t:T` with $`P(D)\coloneqq(\Gamma=\varnothing)\Rightarrow\bigl(t\text{ is a value}\vee\exists t',\ t\to t'\bigr)`. The T-App case uses canonical forms (Lemma 26.2). Preservation: induction on the evaluation derivation $`E:t\to t'` with $`Q(E)\coloneqq\forall\Gamma\,\forall T,\ (\Gamma\vdash t:T)\Rightarrow(\Gamma\vdash t':T)`. The congruence cases apply the induction hypothesis at the function type or at its domain. The computation case E-AppAbs uses the substitution lemma.
-* *From Session 25.* Session 25 proved that substituting a term of type $`S` for a variable of type $`S` keeps the type. Here that lemma types the result of E-AppAbs. Session 24 proved progress and preservation for Booleans and natural numbers in the empty context. Here the language has functions and Unit, and preservation holds in every context.
 
 # Functions in the typed language
 %%%
@@ -121,7 +112,7 @@ The computation case uses the substitution lemma of [Session 25](chapter-25/inde
 
 $$`\text{if}\quad\Gamma,x{:}S\vdash u:T\quad\text{and}\quad\Gamma\vdash s:S,\quad\text{then}\quad\Gamma\vdash[x\mapsto s]u:T.`
 
-*E-AppAbs (board case).* Suppose $`E` ends with E-AppAbs. Then $`t=(\lambda x{:}T_{11}.t_{12})\,v_2` and $`t'=[x\mapsto v_2]t_{12}`. The rule has no evaluation premise, so there is no induction hypothesis. Fix $`\Gamma` and $`T` and assume
+*E-AppAbs.* Suppose $`E` ends with E-AppAbs. Then $`t=(\lambda x{:}T_{11}.t_{12})\,v_2` and $`t'=[x\mapsto v_2]t_{12}`. The rule has no evaluation premise, so there is no induction hypothesis. Fix $`\Gamma` and $`T` and assume
 
 $$`D:\quad\Gamma\vdash(\lambda x{:}T_{11}.t_{12})\,v_2:T.`
 
@@ -194,6 +185,16 @@ number := false
 *26.4.* Add a constant $`\mathsf{bad}` that is a value, with $`\Gamma\vdash\mathsf{bad}:\mathsf{Nat}\to\mathsf{Nat}` for every $`\Gamma` and no evaluation rule. Which statement of this session becomes false? Give a closed well-typed stuck term.
 
 *Further problem.* Add a constant $`\mathsf{loop}` that is not a value, with $`\Gamma\vdash\mathsf{loop}:\mathsf{Unit}` for every $`\Gamma` and the rule $`\mathsf{loop}\to\mathsf{loop}`. Check progress and preservation. Give a closed well-typed application whose evaluation never reaches a value.
+
+::::proofExercise
+Prove preservation for a step by E-AppAbs. Recover the types of the body and the argument, then type the result of substitution.
+
+:::disclosure
+Proof outline
+
+Progress: induction on the typing derivation $`D:\Gamma\vdash t:T` with $`P(D)\coloneqq(\Gamma=\varnothing)\Rightarrow\bigl(t\text{ is a value}\vee\exists t',\ t\to t'\bigr)`. The T-App case uses canonical forms (Lemma 26.2). Preservation: induction on the evaluation derivation $`E:t\to t'` with $`Q(E)\coloneqq\forall\Gamma\,\forall T,\ (\Gamma\vdash t:T)\Rightarrow(\Gamma\vdash t':T)`. The congruence cases apply the induction hypothesis at the function type or at its domain. The computation case E-AppAbs uses the substitution lemma.
+:::
+::::
 
 # Reading for the Seminar
 %%%

@@ -20,4 +20,4 @@ lake build +PLBook.Ch03
 python3 build_site.py --edition en
 ```
 
-첫 명령은 3회 원고와 그 원고가 가져오는 Lean 증명을 검사한다. 두 번째 명령은 전체 영어 책을 생성하고 첫 화면과 사이드바에 회차별 차례를 붙인다. 출력은 `site/html-multi/index.html`이다. 한국어 초안은 [PLBook/Ko](PLBook/Ko)에 보관한다.
+첫 명령은 3회 원고와 그 원고가 가져오는 Lean 증명을 검사한다. 두 번째 명령은 전체 영어 책을 생성하고 첫 화면과 사이드바에 회차별 차례를 붙인다. 출력은 `site/html-multi/index.html`이다. 같은 빌드가 [동기화된 한국어 원고](PLBook/Translations)를 렌더링하며 한국어판 목차는 `site/html-multi/ko/index.html`이다. [번역 절차](../docs/korean-translation.ko.md)

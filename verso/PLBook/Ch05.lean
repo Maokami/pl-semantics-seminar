@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 import PLBook.IMP.Paths
 
 open Verso.Genre Manual
@@ -10,15 +10,6 @@ file := "chapter-05"
 %%%
 
 A debugger can stop between the two assignments of a sequence. At the stopping point there is a current state and a remaining command. The one-step rules describe which pair may come next. These rules give a *small-step operational semantics*. The big-step judgment of Session 2 records a final state. A sequence of small steps also describes intermediate configurations and can continue indefinitely.
-
-*In this session.*
-
-* *Definitions.* Commands, guard values, state update and terminating execution (Sessions 1–2, Definitions 1.2–1.3 and 2.1). [IMP language card A.6](imp-card/index.html#imp-a6)
-* *New terms.* Configuration, transition, finite path, progress, infinite path. [Glossary](glossary/index.html)
-* *Lemma 5.3 (Progress of commands) and Example 5.5 (An infinite path indexed by the natural numbers).* For every command $`c` and state $`\sigma`, either $`c=\mathsf{skip}` or there are $`d,\sigma'` with $`\langle c,\sigma\rangle\to\langle d,\sigma'\rangle`. For every state $`\sigma`, an infinite path starts at $`\langle\mathsf{while\ true\ do\ skip},\sigma\rangle`.
-* *Board case.* Progress for $`c_1;c_2`. Inspect the left command $`c_1`. Exhibit a successor both when $`c_1` is skip and when it takes a step.
-* *Proof outline.* Induct on the command, quantifying over its input state. To exhibit an infinite path from `while true do skip`, give a configuration at every natural index and check both kinds of adjacent edge.
-* *From Session 4.* Sessions 2–4 described a computation by a finite tree, or computed its result by recursion on a finite tree. Here a computation is a sequence of configurations, and the sequence need not end. For `while true do skip`, the least-height argument of Session 2, §2.4 excluded a terminating derivation. Here two explicit transitions supply a witness for its infinite path.
 
 # The step relation
 %%%
@@ -115,6 +106,16 @@ number := false
 *5.3.* For the always-incrementing loop starting at $`\sigma(x)=0`, write its configuration at times $`3i`, $`3i + 1`, and $`3i + 2` to construct an infinite path.
 
 *Further problem.* Extend the command syntax with `abort`, a command with no outgoing step, keeping skip as the sole successful result. Starting from `(x := 1); abort`, exhibit a maximal finite path. Which lemma in this chapter fails? Can one conclude that an execution is infinite merely because it cannot reach skip?
+
+::::proofExercise
+Prove progress for $`c_1;c_2`. What successor can you exhibit if $`c_1` is skip? What if $`c_1` can take a step?
+
+:::disclosure
+Proof outline
+
+Induct on the command, quantifying over its input state. To exhibit an infinite path from `while true do skip`, give a configuration at every natural index and check both kinds of adjacent edge.
+:::
+::::
 
 # Reading for the Seminar
 %%%

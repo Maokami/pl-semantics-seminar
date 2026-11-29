@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-25"
 %%%
 
 Let $`\Gamma` be the context $`n{:}\mathsf{Nat}`. Under the extra binding $`x{:}\mathsf{Nat}`, the term $`\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0` has type $`\mathsf{Bool}\to\mathsf{Nat}`. Under $`\Gamma` alone, $`\mathsf{succ}\ n` has type $`\mathsf{Nat}`. Replace $`x` by $`\mathsf{succ}\ n`. Does $`\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ \mathsf{succ}\ n\ \mathsf{else}\ 0` have type $`\mathsf{Bool}\to\mathsf{Nat}` under $`\Gamma`? Its derivation must type $`\mathsf{succ}\ n` under $`n{:}\mathsf{Nat},z{:}\mathsf{Bool}`, a context with a binding that the given derivation of $`\mathsf{succ}\ n` never saw. This session proves that the answer is always yes.
-
-*In this session.*
-
-* *Definitions.* Free variables, alpha-equivalence and capture-avoiding substitution ([C.1](lambda-card/index.html#lambda-c1), extended to annotated abstractions and constants in [C.3](lambda-card/index.html#lambda-c3)). The typing rules of [C.2](lambda-card/index.html#lambda-c2). Typing contexts, $`\mathrm{dom}(\Gamma)`, the extension $`\Gamma,x{:}T` and the rules T-Var, T-Abs, T-App and T-Unit ([C.3](lambda-card/index.html#lambda-c3)). Derivations ([A.3](imp-card/index.html#imp-a3)), side conditions ([A.5](imp-card/index.html#imp-a5)), induction on derivations ([Session 1, §1.5](chapter-01/index.html#ch01-s5)), the height of a derivation ([Session 2, §2.4](chapter-02/index.html#ch02-s4)) and induction on height ([Session 3, §3.1](chapter-03/index.html#ch03-s1)).
-* *New terms.* Typing context, permutation of a context, weakening, substitution lemma. [Glossary](glossary/index.html)
-* *Theorem 25.5 (Substitution lemma).* For all contexts $`\Gamma`, variables $`x`, terms $`s,t` and types $`S,T`: if $`\Gamma,x{:}S\vdash t:T` and $`\Gamma\vdash s:S`, then $`\Gamma\vdash[x\mapsto s]t:T`.
-* *Board case.* The abstraction case of Theorem 25.5, in six numbered steps (§25.3). The context of the premise shows that the parameter $`y` is new. Lemma 25.1 lets substitution pass under the binder. Permutation moves $`x{:}S` to the end of the premise's context. Weakening adds $`y{:}T_1` to the derivation of $`s`. The induction hypothesis applies to the permuted premise, and T-Abs closes the case.
-* *Proof outline.* Fix $`x,S,s`. Induction on the height of a derivation $`D` of $`\Gamma,x{:}S\vdash t:T`, with $`P(D)\coloneqq(\Gamma\vdash s:S)\Rightarrow(\Gamma\vdash[x\mapsto s]t:T)`, where $`\Gamma,t,T` are read from the conclusion of $`D`. The variable case uses $`\Gamma\vdash s:S` or T-Var. The other cases without a binder rebuild the last rule from the induction hypotheses. In the abstraction case the premise's context ends with the parameter's binding, not with $`x{:}S`. Permutation reorders it without changing the height, so the induction hypothesis is applied to a derivation that is not a subderivation of $`D`. This is why the induction is on height.
-* *From Session 24.* Session 24 typed terms without variables, and its rules never inspected the context. Here T-Var reads the type of a variable from the context, and T-Abs extends the context. Session 26 uses Theorem 25.5 for the preservation case of E-AppAbs, which replaces a parameter by an argument ([C.8](lambda-card/index.html#lambda-c8), Row 2).
 
 # Contexts and derivations
 %%%
@@ -110,7 +101,7 @@ $$`P(D_i):\quad(\Gamma\vdash s:S)\Rightarrow(\Gamma\vdash[x\mapsto s]t_i:T_i).`
 
 The assumption gives $`\Gamma\vdash[x\mapsto s]t_i:T_i` for each $`i`. Substitution acts on each immediate subterm (C.1, C.3), so the same rule gives $`\Gamma\vdash[x\mapsto s]t:T`.
 
-*Abstraction (board case).* We must show $`\Gamma\vdash[x\mapsto s](\lambda y{:}T_1.t_2):T_1\to T_2`. Suppose $`D` ends with T-Abs. Then $`t=\lambda y{:}T_1.t_2`, $`T=T_1\to T_2`, and $`D` has one premise $`D_2:\Gamma,x{:}S,y{:}T_1\vdash t_2:T_2` of height $`h-1`. The induction hypothesis will be applied to a derivation $`D_2'` built in step 3, whose context is $`\Gamma,y{:}T_1,x{:}S`. Read with $`\Gamma,y{:}T_1` in place of $`\Gamma`, it is
+*Abstraction.* We must show $`\Gamma\vdash[x\mapsto s](\lambda y{:}T_1.t_2):T_1\to T_2`. Suppose $`D` ends with T-Abs. Then $`t=\lambda y{:}T_1.t_2`, $`T=T_1\to T_2`, and $`D` has one premise $`D_2:\Gamma,x{:}S,y{:}T_1\vdash t_2:T_2` of height $`h-1`. The induction hypothesis will be applied to a derivation $`D_2'` built in step 3, whose context is $`\Gamma,y{:}T_1,x{:}S`. Read with $`\Gamma,y{:}T_1` in place of $`\Gamma`, it is
 
 $$`P(D_2'):\quad(\Gamma,y{:}T_1\vdash s:S)\Rightarrow(\Gamma,y{:}T_1\vdash[x\mapsto s]t_2:T_2).`
 
@@ -137,13 +128,23 @@ number := false
 
 *25.1.* Let $`\Gamma=f{:}\mathsf{Nat}\to\mathsf{Bool}` and suppose $`\Gamma\vdash s:\mathsf{Nat}`. Follow the proof of Theorem 25.5 for a derivation of $`\Gamma,x{:}\mathsf{Nat}\vdash f\,x:\mathsf{Bool}`. Write both induction hypotheses as formulas, and say which case uses $`\Gamma\vdash s:\mathsf{Nat}`.
 
-*25.2.* Let $`\Gamma=y{:}\mathsf{Nat}`. Derive $`\Gamma,x{:}\mathsf{Nat}\vdash\lambda y{:}\mathsf{Bool}.\,x:\mathsf{Bool}\to\mathsf{Nat}`, and name the parameter that its T-Abs node must use. Compute $`[x\mapsto y]` of the term. Then replace $`x` by $`y` literally in $`\lambda y{:}\mathsf{Bool}.\,x` and type the result. Which steps of the board case exclude the second result?
+*25.2.* Let $`\Gamma=y{:}\mathsf{Nat}`. Derive $`\Gamma,x{:}\mathsf{Nat}\vdash\lambda y{:}\mathsf{Bool}.\,x:\mathsf{Bool}\to\mathsf{Nat}`, and name the parameter that its T-Abs node must use. Compute $`[x\mapsto y]` of the term. Then replace $`x` by $`y` literally in $`\lambda y{:}\mathsf{Bool}.\,x` and type the result. Which steps of the abstraction case exclude the second result?
 
 *25.3.* Suppose the extension $`\Gamma,y{:}U` were allowed when $`y\in\mathrm{dom}(\Gamma)`, and T-Var used the rightmost binding of the variable. Give a counterexample to Lemma 25.4. Which case of its proof fails?
 
 *25.4.* Let $`\Delta` be a sequence of bindings. Prove by induction on derivations, without heights and without Lemma 25.2: if $`\Gamma,x{:}S,\Delta\vdash t:T` and $`\Gamma\vdash s:S`, then $`\Gamma,\Delta\vdash[x\mapsto s]t:T`. Which case uses weakening, and how many times?
 
 *Further problem.* Let $`\Gamma=f{:}\mathsf{Nat}\to\mathsf{Bool}` and $`V=\lambda y{:}\mathsf{Nat}.\,f\,y`. Consider $`(\lambda g{:}\mathsf{Nat}\to\mathsf{Bool}.\,\lambda f{:}\mathsf{Nat}.\,g\,f)\,V`. Derive its type under $`\Gamma`, take the E-AppAbs step, and follow the abstraction case of Theorem 25.5 through the remaining binder. What would literal replacement of $`g` by $`V` produce?
+
+::::proofExercise
+Prove the abstraction case of the substitution lemma (Theorem 25.5). Write the context needed for the induction hypothesis and justify each change of context before applying T-Abs.
+
+:::disclosure
+Proof outline
+
+Fix $`x,S,s`. Induction on the height of a derivation $`D` of $`\Gamma,x{:}S\vdash t:T`, with $`P(D)\coloneqq(\Gamma\vdash s:S)\Rightarrow(\Gamma\vdash[x\mapsto s]t:T)`, where $`\Gamma,t,T` are read from the conclusion of $`D`. The variable case uses $`\Gamma\vdash s:S` or T-Var. The other cases without a binder rebuild the last rule from the induction hypotheses. In the abstraction case the premise's context ends with the parameter's binding, not with $`x{:}S`. Permutation reorders it without changing the height, so the induction hypothesis is applied to a derivation that is not a subderivation of $`D`. This is why the induction is on height.
+:::
+::::
 
 # Reading for the Seminar
 %%%
@@ -177,7 +178,7 @@ number := false
 
 *Further reading · Typing does not determine the substitution.* Let $`\Gamma=y{:}\mathsf{Bool}`, so that $`\Gamma,x{:}\mathsf{Bool}\vdash\lambda w{:}\mathsf{Bool}.\,x:\mathsf{Bool}\to\mathsf{Bool}`. Capture-avoiding substitution gives $`[x\mapsto y](\lambda w{:}\mathsf{Bool}.\,x)=\lambda w{:}\mathsf{Bool}.\,y`, and literal replacement in $`\lambda y{:}\mathsf{Bool}.\,x` gives $`\lambda y{:}\mathsf{Bool}.\,y`. Both have type $`\mathsf{Bool}\to\mathsf{Bool}` under $`\Gamma`. So the capturing result has the type that Theorem 25.5 promises, and a type check of the result cannot detect capture. Evaluation can. Substitute $`\mathsf{true}` for $`y` in both terms and apply each to $`\mathsf{false}`. E-AppAbs gives $`(\lambda w{:}\mathsf{Bool}.\,\mathsf{true})\,\mathsf{false}\to\mathsf{true}` and $`(\lambda y{:}\mathsf{Bool}.\,y)\,\mathsf{false}\to\mathsf{false}`. The free variables of C.1 detect the difference before any step: $`\mathrm{FV}(\lambda w{:}\mathsf{Bool}.\,y)=\{y\}`, while $`\mathrm{FV}(\lambda y{:}\mathsf{Bool}.\,y)=\varnothing`. Theorem 25.5 constrains the type of the result of substitution. It does not specify the operation.
 
-*Further reading · Nameless and intrinsically typed terms.* In a nameless representation a variable is the position of its binding in the context (TAPL, §6.1). If each term is indexed by its context and its type, every term is typed by construction, and the typing judgment is no longer a separate relation. Weakening becomes a renaming of positions that skips the new binding. Substitution becomes a map from the positions of one context to terms over another. Passing it under a binder weakens every replacement term by the new binding, which is step 4 of the board case. Theorem 25.5 is then the type of the substitution function. This book keeps the typing judgment as a relation separate from the syntax (C.3), and Lemma 25.3 is the form that the identification of alpha-equivalent terms (TAPL, §5.3) takes for derivations.
+*Further reading · Nameless and intrinsically typed terms.* In a nameless representation a variable is the position of its binding in the context (TAPL, §6.1). If each term is indexed by its context and its type, every term is typed by construction, and the typing judgment is no longer a separate relation. Weakening becomes a renaming of positions that skips the new binding. Substitution becomes a map from the positions of one context to terms over another. Passing it under a binder weakens every replacement term by the new binding, which is step 4 of the abstraction case. Theorem 25.5 is then the type of the substitution function. This book keeps the typing judgment as a relation separate from the syntax (C.3), and Lemma 25.3 is the form that the identification of alpha-equivalent terms (TAPL, §5.3) takes for derivations.
 
 # Sources and Formalization
 %%%

@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -10,15 +10,6 @@ file := "chapter-33"
 %%%
 
 Session 31 hid the representation of a counter behind the type $`\mathit{Counter}`. A second package of the same type can represent the count $`n` by a pair of numbers. A client unpacks either package without knowing which one it unpacked. The client of [Session 31, Proposition 31.2](chapter-31/index.html#ch31-s2) evaluates to $`\mathsf{succ}\ 0` with both packages. Does every client give the same result with both? Typing alone cannot answer. A package whose read operation always returns $`0` also has type $`\mathit{Counter}`, and the same client gives $`0` with it. This session answers the question by relating the two representations and checking the relation once for each operation.
-
-*In this session.*
-
-* *Definitions.* Function types, abstraction, application, typing contexts and the rules T-Var, T-Abs and T-App ([C.3](lambda-card/index.html#lambda-c3)). Natural numbers ([C.2](lambda-card/index.html#lambda-c2)) and pairs and projections ([C.4](lambda-card/index.html#lambda-c4)), used only to write the packages of §33.1. Packages, existential types, unpacking, the abstract type and the escape condition ([C.7](lambda-card/index.html#lambda-c7)). The interface $`\mathit{Counter}=\{\exists X,T_{\mathrm c}\}`, the package $`\mathit{counter}` and the client of Proposition 31.2 ([Session 31, §31.2](chapter-31/index.html#ch31-s2)). Structural induction ([Session 1, §1.1](chapter-01/index.html#ch01-s1)) and induction on derivations ([Session 1, §1.5](chapter-01/index.html#ch01-s5)). This session adds Definitions 33.1 and 33.3–33.5.
-* *New terms.* Environment, meaning of a type and of a term, logical relation, fundamental theorem, representation independence. [Glossary](glossary/index.html)
-* *Theorem 33.6 (Fundamental theorem) and Corollary 33.7 (Representation independence).* (33.6) Fix sets $`A,A'` and a relation $`R\subseteq A\times A'`. For every derivation of $`\Gamma\vdash t:T` in the client fragment and all environments $`\rho` for $`\Gamma` at $`A` and $`\rho'` for $`\Gamma` at $`A'`: if $`\rho\mathrel{R_\Gamma}\rho'`, then $`\llbracket t\rrbracket_A\rho\mathrel{R_T}\llbracket t\rrbracket_{A'}\rho'`. (33.7) Let $`\rho` and $`\rho'` be environments for the counter context $`\Gamma_{\mathrm{ctr}}` at $`A` and $`A'`. Suppose $`R` relates the two start values, the two increments map related elements to related elements, and the two read operations map related elements to equal numbers. Then $`\llbracket t\rrbracket_A\rho=\llbracket t\rrbracket_{A'}\rho'` for every $`t` with $`\Gamma_{\mathrm{ctr}}\vdash t:\mathsf{Nat}`. The natural counter and the pair counter satisfy these conditions with $`n\approx(a,b)\iff n=a`.
-* *Board case.* The counter (§33.4). Write the two implementations as environments $`\rho_{\mathrm N}` (representation $`\mathbb N`) and $`\rho_{\mathrm P}` (representation $`\mathbb N\times\mathbb N`), and the relation $`n\approx(a,b)\iff n=a`. Prove in five numbered steps that the two increments are related at $`X\to X`. The start value and the read operation take one line each.
-* *Proof outline.* Give each type a set and each typed term an element of that set (Definition 33.4). Lift $`R` to every type: $`R` itself at $`X`, equality at Nat, and at an arrow type, related arguments give related results (Definition 33.5). Theorem 33.6 is proved by induction on the typing derivation. Its induction property quantifies over related environments, because the abstraction case applies the induction hypothesis to two extended environments. For Corollary 33.7, the three conditions say exactly that the two environments are related, and the relation at Nat is equality.
-* *From Session 32.* Part 2 ended with the safety table: a well-typed term does not get stuck. This session opens Part 3. Each entry concerned one term and its evaluation. This session compares two programs: do two packages of the same type give the same result to every client? The proof is again an induction on typing derivations, now with a property that relates two meanings of one term. Session 31 showed that a client cannot use the representation type. This session proves what that restriction guarantees.
 
 # Two counters and a relation
 %%%
@@ -280,7 +271,7 @@ Then $`\llbracket t\rrbracket_A\rho=\llbracket t\rrbracket_{A'}\rho'` for every 
 
 The quantifier over clients in Corollary 33.7 ranges over the typed fragment of Definition 33.3. In that fragment a client can manipulate the hidden type through the supplied operations. At the hidden type $`X` the two representations need only be related; at the observable type $`\mathsf{Nat}` the relation is equality. Extending this result to clients using references or type abstraction would require cases for those constructs in the fundamental theorem.
 
-*Board case: the increment.* We must show (ii) for $`\rho_{\mathrm N}`, $`\rho_{\mathrm P}` and $`\approx`, that is, $`\rho_{\mathrm N}(\mathit{tick})\approx_{X\to X}\rho_{\mathrm P}(\mathit{tick})`.
+*The increment.* We must show (ii) for $`\rho_{\mathrm N}`, $`\rho_{\mathrm P}` and $`\approx`, that is, $`\rho_{\mathrm N}(\mathit{tick})\approx_{X\to X}\rho_{\mathrm P}(\mathit{tick})`.
 
 1. Here $`A=\mathbb N` and $`A'=\mathbb N\times\mathbb N`. Fix $`n\in\mathbb N` and $`(a,b)\in\mathbb N\times\mathbb N` with $`n\approx(a,b)`. By the definition of $`\approx`, $`n=a`.
 2. By the definitions of $`\rho_{\mathrm N}` and $`\rho_{\mathrm P}`, $`\rho_{\mathrm N}(\mathit{tick})(n)=n+1` and $`\rho_{\mathrm P}(\mathit{tick})(a,b)=(a+1,b+1)`.
@@ -316,6 +307,16 @@ number := false
 
 *Further problem.* A third package of type $`\mathit{Counter}` has the representation type Nat, the start value $`\mathsf{succ}\ 0`, the increment $`\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x` and the read operation $`\lambda x{:}\mathsf{Nat}.\mathsf{pred}\ x`. As sets, its start value is $`1`, its increment is $`m\mapsto m+1`, and its read operation maps $`m` to $`m-1` when $`m\geq 1` and $`0` to $`0`. Find a relation between the natural counter and this counter that satisfies (i)–(iii), and conclude for client trees and for client bodies. Is equality on $`\mathbb N` such a relation?
 
+::::proofExercise
+The counter (§33.4). Write the two implementations as environments $`\rho_{\mathrm N}` (representation $`\mathbb N`) and $`\rho_{\mathrm P}` (representation $`\mathbb N\times\mathbb N`), and the relation $`n\approx(a,b)\iff n=a`. Prove in five numbered steps that the two increments are related at $`X\to X`. The start value and the read operation take one line each.
+
+:::disclosure
+Proof outline
+
+Give each type a set and each typed term an element of that set (Definition 33.4). Lift $`R` to every type: $`R` itself at $`X`, equality at Nat, and at an arrow type, related arguments give related results (Definition 33.5). Theorem 33.6 is proved by induction on the typing derivation. Its induction property quantifies over related environments, because the abstraction case applies the induction hypothesis to two extended environments. For Corollary 33.7, the three conditions say exactly that the two environments are related, and the relation at Nat is equality.
+:::
+::::
+
 # Reading for the Seminar
 %%%
 tag := "ch33-s6"
@@ -324,7 +325,7 @@ number := false
 
 *Definitions · 10 minutes.* Write the two counters as the environments $`\rho_{\mathrm N}` and $`\rho_{\mathrm P}`, and write the relation $`\approx`. Write $`\llbracket T\rrbracket_A` for $`X`, Nat and $`X\to X`. Compute the meaning of $`t_{\mathrm h}` in both environments.
 
-*Joint proof · 30 minutes.* Write Definition 33.5 and unfold it at $`X\to X` and at $`X\to\mathsf{Nat}`. Then do the board case: the increment in five steps, the start value and the read operation in one line each, and the application of Theorem 33.6 to $`t_{\mathrm h}`. With the remaining time, go through the abstraction case of Theorem 33.6, keeping both extended environments on the board.
+*Joint proof · 30 minutes.* Write Definition 33.5 and unfold it at $`X\to X` and at $`X\to\mathsf{Nat}`. Then prove the increment case in five steps, the start value and the read operation in one line each, and the application of Theorem 33.6 to $`t_{\mathrm h}`. With the remaining time, go through the abstraction case of Theorem 33.6, keeping both extended environments on the board.
 
 *Proof review · 20 minutes.* Do Exercise 33.2: replace the read operation of the pair counter by the constant zero function and find the condition that fails. Explain why the induction property of Theorem 33.6 quantifies over environments, and compare the case $`\mathsf{adv}\ k_1` of Proposition 33.2. The System F remark under Further Reading is optional.
 

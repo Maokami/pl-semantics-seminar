@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 import PLBook.IMP.Hoare
 
 open Verso.Genre Manual
@@ -9,16 +9,7 @@ tag := "ch13"
 file := "chapter-13"
 %%%
 
-Start two loops in a state with $`x=3`. Their guard $`0<x` is the derived notation of [A.4](imp-card/index.html#imp-a4) for $`\neg(x\le0)`, so it is true at $`\sigma` exactly when $`0<\sigma(x)`. The loop $`W_{\mathrm{dec}}=\mathsf{while}\ 0<x\ \mathsf{do}\ x:=x-1` reaches its test with $`x` equal to 3, 2, 1 and 0, and stops. The loop $`W_{\mathrm{skip}}=\mathsf{while}\ 0<x\ \mathsf{do}\ \mathsf{skip}` reaches its test with $`x=3` again and again and never stops. Yet the proof system of Session 12 derives $`\{0\le x\}\,W\,\{x=0\}` for both loops $`W`. This session gives triples a meaning that requires termination, adds to the while rule a number that must decrease, and proves the new rules sound.
-
-*In this session.*
-
-* *Definitions.* States and update ([A.2](imp-card/index.html#imp-a2)). Guards, their values $`B(b,\sigma)` and the derived notations $`e_1<e_2` and $`b_1\lor b_2` ([A.4](imp-card/index.html#imp-a4)). The execution judgment $`\sigma\vdash c\Downarrow\sigma'` and its six rules ([A.5](imp-card/index.html#imp-a5), Session 2, Definition 2.1). Determinacy ([Session 3, Theorem 3.2](chapter-03/index.html#ch03-s2)). Assertions, triples and partial correctness $`\models\{P\}\,c\,\{Q\}` ([Session 11, Definition 11.4](chapter-11/index.html#ch11-s2)). The substituted assertion $`Q[e/x]` ([Session 11, Definition 11.5](chapter-11/index.html#ch11-s3)). Guard assertions $`\mathrm{T}_b,\mathrm{F}_b`, conjunction of assertions and the Hoare proof system $`\vdash_{\mathrm H}` ([Session 12, §§12.1–12.2](chapter-12/index.html#ch12-s1)). Nested induction ([Session 10, §10.3](chapter-10/index.html#ch10-s3)).
-* *New terms.* Total correctness, variant, total-correctness proof system, strong induction. [Glossary](glossary/index.html)
-* *Theorem 13.3 (Soundness for total correctness).* For all assertions $`P,Q` and every command $`c`, if $`\vdash_{\mathrm{tot}}\{P\}\,c\,\{Q\}` then $`\models_{\mathrm{tot}}\{P\}\,c\,\{Q\}`.
-* *Board case.* The total while rule: termination by a variant. Prove $`L(j)` by strong induction on the value $`j` of the variant. In the true-guard case, the hypothesis for the body premise with the same $`j` produces the body’s final state $`\sigma_1`, the induction hypothesis at $`\sigma_1` produces the rest of the loop, and the loop iteration rule joins them. Five steps.
-* *Proof outline.* Induction on the derivation $`H` of $`\vdash_{\mathrm{tot}}\{P\}\,c\,\{Q\}` with $`V_{\mathrm{tot}}(H)\coloneqq\forall\sigma,\ P(\sigma)\Rightarrow\exists\sigma',\ \bigl(\sigma\vdash c\Downarrow\sigma'\land Q(\sigma')\bigr)`. Each case builds an execution with a rule of A.5 from the executions that the hypotheses supply. In the while case a nested strong induction on $`j` proves $`L(j)\coloneqq\forall\sigma,\ \bigl(P(\sigma)\land\mu(\sigma)=j\bigr)\Rightarrow\exists\sigma',\ \bigl(\sigma\vdash W\Downarrow\sigma'\land P(\sigma')\land B(b,\sigma')=\mathsf{false}\bigr)`.
-* *From Session 12.* A triple valid in the sense of Session 11, Definition 11.4, promises nothing when no execution ends, and the soundness proof of Session 12 inverted a given execution. Here a valid triple promises an execution, and each case of the proof builds one. In the loop case there is no given execution to induct on, so the induction runs on the value of the variant.
+Start two loops in a state with $`x=3`. Their guard $`0<x` abbreviates $`\neg(x\le0)`, so it is true at $`\sigma` exactly when $`0<\sigma(x)`. The loop $`W_{\mathrm{dec}}=\mathsf{while}\ 0<x\ \mathsf{do}\ x:=x-1` reaches its test with $`x` equal to 3, 2, 1 and 0, and stops. The loop $`W_{\mathrm{skip}}=\mathsf{while}\ 0<x\ \mathsf{do}\ \mathsf{skip}` reaches its test with $`x=3` again and again and never stops. Yet the proof system of Session 12 derives $`\{0\le x\}\,W\,\{x=0\}` for both loops $`W`. This session gives triples a meaning that requires termination, adds to the while rule a number that must decrease, and proves the new rules sound.
 
 # Total correctness
 %%%
@@ -160,13 +151,23 @@ number := false
 
 *13.2.* Take the summation program of [Session 12, §12.1](chapter-12/index.html#ch12-s1) with the invariant $`J` and the variant $`\mu(\sigma)=\max(\sigma(n)-\sigma(i),0)`. Redo lines 1–5 of the derivation in Session 12, §12.2, for $`\vdash_{\mathrm{tot}}` with the postcondition $`J\wedge(\mu<j)` for the body. Which implication is new? What does Theorem 13.3 then say about the program?
 
-*13.3.* Replace $`(\mu<j)` in the total while rule by the assertion $`(\mu\le j)`, defined in the same way. Find an assertion $`P`, a variant and a loop for which the weakened premise is derivable for every $`j` but the conclusion is not valid for total correctness. Which step of the board case fails?
+*13.3.* Replace $`(\mu<j)` in the total while rule by the assertion $`(\mu\le j)`, defined in the same way. Find an assertion $`P`, a variant and a loop for which the weakened premise is derivable for every $`j` but the conclusion is not valid for total correctness. Which step of the variant argument fails?
 
-*13.4.* Keep $`(\mu<j)`, but replace $`\vdash_{\mathrm{tot}}` in the premise of the total while rule by $`\vdash_{\mathrm H}` of Session 12. Give a counterexample. Which step of the board case fails?
+*13.4.* Keep $`(\mu<j)`, but replace $`\vdash_{\mathrm{tot}}` in the premise of the total while rule by $`\vdash_{\mathrm H}` of Session 12. Give a counterexample. Which step of the variant argument fails?
 
 *13.5.* In the loop $`W_2` of §13.2, let $`P_2(\sigma)` and $`\mu_2(\sigma)=k`. Show that every derivation of an execution of $`W_2` from $`\sigma` uses the loop iteration rule exactly $`k` times. Which facts beyond the premise of the total while rule do you need?
 
 *Further problem.* Let $`x,y` be distinct names and $`W_g=\mathsf{while}\ (0<x\land 0<y)\ \mathsf{do}\ \bigl(\mathsf{if}\ y\le x\ \mathsf{then}\ x:=x-y\ \mathsf{else}\ y:=y-x\bigr)`. Find a variant and prove $`\models_{\mathrm{tot}}\{0\le x\land 0\le y\}\,W_g\,\{x=0\lor y=0\}`. Does your variant give the exact number of executions of the body?
+
+::::proofExercise
+Prove termination in the total while rule by strong induction on the variant $`j`. When the guard is true, explain which premise supplies the next state and why the induction hypothesis applies there.
+
+:::disclosure
+Proof outline
+
+Induction on the derivation $`H` of $`\vdash_{\mathrm{tot}}\{P\}\,c\,\{Q\}` with $`V_{\mathrm{tot}}(H)\coloneqq\forall\sigma,\ P(\sigma)\Rightarrow\exists\sigma',\ \bigl(\sigma\vdash c\Downarrow\sigma'\land Q(\sigma')\bigr)`. Each case builds an execution with a rule of A.5 from the executions that the hypotheses supply. In the while case a nested strong induction on $`j` proves $`L(j)\coloneqq\forall\sigma,\ \bigl(P(\sigma)\land\mu(\sigma)=j\bigr)\Rightarrow\exists\sigma',\ \bigl(\sigma\vdash W\Downarrow\sigma'\land P(\sigma')\land B(b,\sigma')=\mathsf{false}\bigr)`.
+:::
+::::
 
 # Reading for the Seminar
 %%%
@@ -178,7 +179,7 @@ number := false
 
 *Joint proof · 30 minutes.* Write $`V_{\mathrm{tot}}(H)`. Go briefly through the Hoare sequence and conditional cases, and name the rule of A.5 that builds the execution in each. Then present the total while case: write $`V_{\mathrm{tot}}(H_j)`, the property $`L(j)` with its quantifiers, the guard-false case, and steps 1–5 of the guard-true case. Justify where $`D_1` and $`D_2` come from.
 
-*Proof review · 20 minutes.* Weaken each of the two termination conditions of the total while rule, as in Exercises 13.3 and 13.4. Locate the step of the board case that fails.
+*Proof review · 20 minutes.* Weaken each of the two termination conditions of the total while rule, as in Exercises 13.3 and 13.4. Locate the step of the variant argument that fails.
 
 *Facilitator’s hint.* A partial triple can be valid for a body with no final state. Ask where the proof obtains its intermediate state $`\sigma_1`. Then ask why step 3 applies the induction hypothesis at $`\sigma_1` and not at $`\sigma`.
 

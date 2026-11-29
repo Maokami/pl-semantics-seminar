@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-36"
 %%%
 
 Session 35 computed the meaning of the term $`K\,\overline{1}` without evaluating it and obtained the number 0. Separately, it found an evaluation of $`K\,\overline{1}` to the numeral $`\overline{0}`. Was that evaluation guaranteed once the meaning was known? This session states the guarantee, called computational adequacy, and builds the tool for its proof: a relation between semantic elements and closed terms, defined by recursion on types. Session 37 proves the theorem.
-
-*In this session.*
-
-* *Definitions.* PCF types, closed terms, values, the typing judgment $`\vdash t:T`, the evaluation judgment $`t\Downarrow v` with its call-by-name rule B-App and its rule B-Fix, the domains $`\llbracket T\rrbracket ` and the meaning $`\llbracket t\rrbracket ` of a closed term ([Session 35](chapter-35/index.html)). Increasing sequences $`d_0\sqsubseteq d_1\sqsubseteq\cdots`, least upper bounds $`\bigsqcup_j d_j`, flat domains, the pointwise order on continuous functions and admissible sets ([Session 34](chapter-34/index.html)).
-* *New terms.* Computational adequacy, ground type, formal approximation relation, closure under evaluation. [Glossary](glossary/index.html)
-* *Lemma 36.3 (The related set is admissible).* For every type $`T` and every closed term $`t` with $`\vdash t:T`: (a) $`\bot\lhd_T t`; (b) for every increasing sequence $`d_0\sqsubseteq d_1\sqsubseteq\cdots` in $`\llbracket T\rrbracket `, if $`d_j\lhd_T t` for every $`j`, then $`\bigsqcup_j d_j\lhd_T t`. With Lemma 36.4 it is one of the two tools for Theorem 36.1 (adequacy), which Session 37 proves.
-* *Board case.* Lemma 36.3(b) in the case Nat and in the case of an arrow type $`T\to S`.
-* *Proof outline.* Induction on the type $`T` with $`Q(T)\coloneqq\forall t,\ \forall(d_j)_j,\ (\forall j,\ d_j\lhd_T t)\Rightarrow\bigsqcup_j d_j\lhd_T t`, where $`t` ranges over closed terms of type $`T` and $`(d_j)_j` over increasing sequences in $`\llbracket T\rrbracket `. At $`\mathsf{Nat}` a number in the limit already occurs at a finite stage. At $`T\to S` fix a related argument pair $`(d,u)` and apply $`Q(S)` to the term $`t\,u`, which is the same at every stage.
-* *From Session 35.* Session 35 computed $`\llbracket K\,\overline{1}\rrbracket =0` from an increasing sequence of approximations and built a derivation of $`K\,\overline{1}\Downarrow\overline{0}` by hand. This session asks when the first calculation guarantees the second, for every closed term of type $`\mathsf{Nat}` or $`\mathsf{Bool}`.
 
 # Soundness and adequacy
 %%%
@@ -40,7 +31,7 @@ This is [Session 35, Theorem 35.8](chapter-35/index.html#ch35-s4), restated. Its
 
 This is Theorem 31 of the Cambridge notes. With Theorem 35.8 it gives, for every closed term $`t` of type $`\mathsf{Nat}` and every number $`n`: $`t\Downarrow\overline{n}` if and only if $`\llbracket t\rrbracket =n`. In particular the calculation $`\llbracket K\,\overline{1}\rrbracket =0` alone guarantees that $`K\,\overline{1}\Downarrow\overline{0}` has a derivation.
 
-*Soundness does not give adequacy.* Let $`\Downarrow^{-}` be the judgment defined by all evaluation rules of Session 35 except B-Fix. Every derivation of $`t\Downarrow^{-}v` is also a derivation of $`t\Downarrow v`, so Theorem 35.8 holds for $`\Downarrow^{-}`. Adequacy fails for $`\Downarrow^{-}`. A derivation of $`K\,\overline{1}\Downarrow^{-}v` would end with B-App, whose first premise evaluates $`K=\mathsf{fix}\ G`. This term is not a value, and no remaining rule has a fixed-point term in its conclusion. So $`K\,\overline{1}` has no value under $`\Downarrow^{-}`, although $`\llbracket K\,\overline{1}\rrbracket =0`. A proof of adequacy must therefore use B-Fix. Session 37 uses it in step 6 of its board case.
+*Soundness does not give adequacy.* Let $`\Downarrow^{-}` be the judgment defined by all evaluation rules of Session 35 except B-Fix. Every derivation of $`t\Downarrow^{-}v` is also a derivation of $`t\Downarrow v`, so Theorem 35.8 holds for $`\Downarrow^{-}`. Adequacy fails for $`\Downarrow^{-}`. A derivation of $`K\,\overline{1}\Downarrow^{-}v` would end with B-App, whose first premise evaluates $`K=\mathsf{fix}\ G`. This term is not a value, and no remaining rule has a fixed-point term in its conclusion. So $`K\,\overline{1}` has no value under $`\Downarrow^{-}`, although $`\llbracket K\,\overline{1}\rrbracket =0`. A proof of adequacy must therefore use B-Fix. Session 37 uses it in step 6 of its fixed-point case.
 
 *Induction on the term is not enough.* Try to prove Theorem 36.1 by induction on $`t`. Take $`t=t_1\,t_2` with $`\vdash t_1:\mathsf{Nat}\to\mathsf{Nat}` and $`\vdash t_2:\mathsf{Nat}`, and suppose $`\llbracket t\rrbracket =\llbracket t_1\rrbracket (\llbracket t_2\rrbracket )=n`. The theorem speaks only of ground types, so there is no induction hypothesis for $`t_1`. The hypothesis for $`t_2` may give nothing either. Let $`\Omega=\mathsf{fix}\,(\lambda x{:}\mathsf{Nat}.\,x)`. Session 35 showed that $`\llbracket \Omega\rrbracket =\bot` and that $`\Omega` has no value. Yet $`(\lambda x{:}\mathsf{Nat}.\,0)\,\Omega\Downarrow\overline{0}`. Finally, B-App evaluates the body of the operator with $`t_2` substituted, and that term is not a subterm of $`t`. What is missing is a statement at every type that describes how a term of function type behaves when it is applied. §36.2 supplies it.
 
@@ -142,6 +133,16 @@ number := false
 *36.3.* Determine the set $`\{d\in\mathbb{N}_\bot\mid d\lhd_{\mathsf{Nat}}t\}` for $`t=\overline{3}`, for $`t=\Omega`, and for $`t=(\lambda x{:}\mathsf{Nat}.\,x)\,\overline{3}`. Use Lemma 36.4 to explain why the first and the third sets are equal.
 
 *Further problem.* Downward closure. Fix a closed term $`t` of type $`T`. Show that if $`d\lhd_T t` and $`d'\sqsubseteq d`, then $`d'\lhd_T t`. In the arrow case, say which term stays fixed as you move down in the domain. Then show: if $`\llbracket K\rrbracket \lhd_{\mathsf{Nat}\to\mathsf{Nat}}K`, then $`g_j\lhd_{\mathsf{Nat}\to\mathsf{Nat}}K` for every $`j`, although $`g_j` is not the meaning of $`K`.
+
+::::proofExercise
+Prove Lemma 36.3(b) for Nat and for an arrow type $`T\to S`. In the arrow case, what must you fix before applying the result for the codomain?
+
+:::disclosure
+Proof outline
+
+Induction on the type $`T` with $`Q(T)\coloneqq\forall t,\ \forall(d_j)_j,\ (\forall j,\ d_j\lhd_T t)\Rightarrow\bigsqcup_j d_j\lhd_T t`, where $`t` ranges over closed terms of type $`T` and $`(d_j)_j` over increasing sequences in $`\llbracket T\rrbracket `. At $`\mathsf{Nat}` a number in the limit already occurs at a finite stage. At $`T\to S` fix a related argument pair $`(d,u)` and apply $`Q(S)` to the term $`t\,u`, which is the same at every stage.
+:::
+::::
 
 # Reading for the Seminar
 %%%

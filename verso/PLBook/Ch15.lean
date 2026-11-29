@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -8,16 +8,7 @@ tag := "ch15"
 file := "chapter-15"
 %%%
 
-Session 16 compiles the loop $`\mathsf{while}\ x\le1\ \mathsf{do}\ x:=x+1` as in [B.8](machine-card/index.html#machine-b8). Placed at position $`0`, the test $`[\mathsf{load}(x),\mathsf{push}(1),\mathsf{ble}(0,5)]` occupies positions 0–2, the body $`[\mathsf{load}(x),\mathsf{push}(1),\mathsf{plus},\mathsf{setvar}(x)]` occupies positions 3–6, and $`\mathsf{branch}(-8)` sits at position 7. Run it from a state with $`\sigma(x)=1` and the empty stack. The first two instructions of the test leave $`[1,1]` on the stack. Since $`1\le1`, the instruction $`\mathsf{ble}(0,5)` pops both integers and continues at $`2+1+0=3`, the start of the body. The body sets $`x` to $`2`, and the branch at 7 continues at $`7+1-8=0`. Now the first two instructions leave $`[1,2]`. Since $`2\le1` is false, it continues at $`2+1+5=8`, just past the loop. Each time the test ended with the stack and the state it started with. The proof in Session 16 needs this from the code of every guard, however many branches that code contains. A true guard must end at the end of the test, a false guard five instructions further, and neither may change the stack or the state. This session states that requirement as a contract and proves that the compiler meets it.
-
-*In this session.*
-
-* *Definitions.* Expressions, states and $`\mathrm{eval}` ([IMP language card A.1–A.3](imp-card/index.html#imp-a1)). Boolean expressions and their values $`B(b,\sigma)` ([A.4](imp-card/index.html#imp-a4)). Structural induction ([Session 1, §1.1](chapter-01/index.html#ch01-s1)). Instructions, code, code at a position $`\mathrm{at}(C,\mathit{pc},K)` with its three facts, stacks, machine configurations, transitions, finite paths and joining, and the compilers $`\mathrm{cexp}` and $`\mathrm{cbexp}` ([Stack machine card B.1–B.7](machine-card/index.html#machine-b1)). The loop layout ([B.8](machine-card/index.html#machine-b8)). Compiled expressions on the machine ([Session 14, Corollary 14.4](chapter-14/index.html#ch14-s3)). A variable quantified inside the induction property ([Session 3, §3.2](chapter-03/index.html#ch03-s2)).
-* *New terms.* Branch instruction and branch distance, conditional branch instruction, compilation with two distances, contract of compiled Boolean expressions. [Glossary](glossary/index.html)
-* *Theorem 15.2 (Compiled Boolean expressions meet the contract).* For every code $`C`, state $`\sigma`, stack $`S`, Boolean expression $`b`, integers $`d_1,d_0` and position $`\mathit{pc}`, let $`K=\mathrm{cbexp}(b,d_1,d_0)`. If $`\mathrm{at}(C,\mathit{pc},K)`, then $`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|K|+\mathrm{sel}(B(b,\sigma),d_1,d_0),S,\sigma\rangle`. Here $`\mathrm{sel}(\beta,d_1,d_0)` is $`d_1` if $`\beta=\mathsf{true}` and $`d_0` if $`\beta=\mathsf{false}`.
-* *Board case.* Conjunction. Split the block at the end of the code for $`b_1`. Apply the hypothesis for $`b_1` with the distances $`0` and $`|K_2|+d_0`. A false $`b_1` already reaches the false exit. A true $`b_1` reaches the start of $`K_2`, where the hypothesis for $`b_2` applies. Six steps.
-* *Proof outline.* Fix $`C`, $`\sigma` and $`S`. Use structural induction on $`b` with $`P(b)\coloneqq\forall d_1,d_0,\mathit{pc},\ \mathrm{at}(C,\mathit{pc},\mathrm{cbexp}(b,d_1,d_0))\Rightarrow C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{cbexp}(b,d_1,d_0)|+\mathrm{sel}(B(b,\sigma),d_1,d_0),S,\sigma\rangle`. The distances and the position are quantified inside $`P(b)`, as the final state was in Session 3: negation uses the hypothesis with the distances exchanged, and conjunction uses it with new distances for $`b_1` and a new position for $`b_2`. Constants take at most one branch. Comparisons use Corollary 14.4 twice and no hypothesis.
-* *From Session 14.* Expression code ends at its own end with one new value on the stack. Code for a Boolean expression pushes nothing and has two possible ends, chosen by $`B(b,\sigma)`. It contains branches, so the list execution of Session 14 does not apply, and the proof works with positions throughout. Session 16 places this code at the head of every loop and conditional. In a loop, a true guard continues into the body, and a false guard continues past the body and the backward branch.
+Session 16 compiles the loop $`\mathsf{while}\ x\le1\ \mathsf{do}\ x:=x+1`. Placed at position $`0`, the test $`[\mathsf{load}(x),\mathsf{push}(1),\mathsf{ble}(0,5)]` occupies positions 0–2, the body $`[\mathsf{load}(x),\mathsf{push}(1),\mathsf{plus},\mathsf{setvar}(x)]` occupies positions 3–6, and $`\mathsf{branch}(-8)` sits at position 7. Run it from a state with $`\sigma(x)=1` and the empty stack. The first two instructions of the test leave $`[1,1]` on the stack. Since $`1\le1`, the instruction $`\mathsf{ble}(0,5)` pops both integers and continues at $`2+1+0=3`, the start of the body. The body sets $`x` to $`2`, and the branch at 7 continues at $`7+1-8=0`. Now the first two instructions leave $`[1,2]`. Since $`2\le1` is false, it continues at $`2+1+5=8`, just past the loop. Each time the test ended with the stack and the state it started with. The proof in Session 16 needs this from the code of every guard, however many branches that code contains. A true guard must end at the end of the test, a false guard five instructions further, and neither may change the stack or the state. This session states that requirement as a contract and proves that the compiler meets it.
 
 # Branches and compiled Boolean expressions
 %%%
@@ -106,7 +97,7 @@ The equality case is the same with $`\mathsf{beq}` and $`n_1=n_2`. Step 3 applie
 
 *Negation.* Suppose $`b=\neg b_1`. The block is $`K=\mathrm{cbexp}(\neg b_1,d_1,d_0)=\mathrm{cbexp}(b_1,d_0,d_1)`. Assume $`\mathrm{at}(C,\mathit{pc},K)`. Apply $`P(b_1)` with the distances $`d_0,d_1`, in this order, and the position $`\mathit{pc}`. It gives a path to $`\langle\mathit{pc}+|K|+\mathrm{sel}(B(b_1,\sigma),d_0,d_1),S,\sigma\rangle`. If $`B(b_1,\sigma)=\mathsf{true}`, then $`B(b,\sigma)=\mathsf{false}` by A.4, and both $`\mathrm{sel}(B(b_1,\sigma),d_0,d_1)` and $`\mathrm{sel}(B(b,\sigma),d_1,d_0)` equal $`d_0`. If $`B(b_1,\sigma)=\mathsf{false}`, both equal $`d_1`. So the path ends at the required configuration.
 
-*Conjunction (board case).* Suppose $`b=b_1\land b_2`. Fix $`d_1,d_0,\mathit{pc}` and write
+*Conjunction.* Suppose $`b=b_1\land b_2`. Fix $`d_1,d_0,\mathit{pc}` and write
 
 $$`K_2=\mathrm{cbexp}(b_2,d_1,d_0),\qquad K_1=\mathrm{cbexp}(b_1,0,|K_2|+d_0),\qquad K=K_1\mathbin{+\!\!+}K_2.`
 
@@ -142,7 +133,17 @@ number := false
 
 *15.3.* Suppose the induction property fixed $`d_1` and $`d_0` before the induction and quantified only $`\mathit{pc}`. Which cases of the proof fail? For each, name the block the hypothesis describes and the block that occurs in $`C`.
 
-*Further problem.* Add a Boolean expression $`b_1\lor b_2` with $`B(b_1\lor b_2,\sigma)=\mathsf{true}` exactly when $`B(b_1,\sigma)=\mathsf{true}` or $`B(b_2,\sigma)=\mathsf{true}`. Compile it by $`\mathrm{cbexp}(b_1\lor b_2,d_1,d_0)=\mathrm{cbexp}(b_1,|K_2|+d_1,0)\mathbin{+\!\!+}K_2` with $`K_2=\mathrm{cbexp}(b_2,d_1,d_0)`. Prove the new case of Theorem 15.2 in the style of the board case. Compare the code for $`x=0\lor y=0` with the code of Exercise 15.1.
+*Further problem.* Add a Boolean expression $`b_1\lor b_2` with $`B(b_1\lor b_2,\sigma)=\mathsf{true}` exactly when $`B(b_1,\sigma)=\mathsf{true}` or $`B(b_2,\sigma)=\mathsf{true}`. Compile it by $`\mathrm{cbexp}(b_1\lor b_2,d_1,d_0)=\mathrm{cbexp}(b_1,|K_2|+d_1,0)\mathbin{+\!\!+}K_2` with $`K_2=\mathrm{cbexp}(b_2,d_1,d_0)`. Prove the new case of Theorem 15.2 in the style of the conjunction case. Compare the code for $`x=0\lor y=0` with the code of Exercise 15.1.
+
+::::proofExercise
+Prove the compiler contract for $`b_1\land b_2`. Determine the two branch distances for $`b_1`, then trace the exit position and stack when its value is false and when it is true.
+
+:::disclosure
+Proof outline
+
+Fix $`C`, $`\sigma` and $`S`. Use structural induction on $`b` with $`P(b)\coloneqq\forall d_1,d_0,\mathit{pc},\ \mathrm{at}(C,\mathit{pc},\mathrm{cbexp}(b,d_1,d_0))\Rightarrow C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{cbexp}(b,d_1,d_0)|+\mathrm{sel}(B(b,\sigma),d_1,d_0),S,\sigma\rangle`. The distances and the position are quantified inside $`P(b)`, as the final state was in Session 3: negation uses the hypothesis with the distances exchanged, and conjunction uses it with new distances for $`b_1` and a new position for $`b_2`. Constants take at most one branch. Comparisons use Corollary 14.4 twice and no hypothesis.
+:::
+::::
 
 # Reading for the Seminar
 %%%
@@ -152,11 +153,11 @@ number := false
 
 *Definitions · 10 minutes.* Write the rules for $`\mathsf{branch}` and $`\mathsf{ble}` (B.4). Draw the loop layout of the opening and mark the two exits of the test. Compute $`\mathrm{cbexp}((x\le1)\land\neg(y=0),0,5)` and run it from a state with $`\sigma(x)=0` and $`\sigma(y)=7`.
 
-*Joint proof · 30 minutes.* Write $`P(b)` with its three quantifiers. Do the comparison case as a warm-up: two uses of Corollary 14.4 and one conditional branch instruction. Then write $`P(b_1)` and $`P(b_2)` and the six steps of the board case.
+*Joint proof · 30 minutes.* Write $`P(b)` with its three quantifiers. Do the comparison case as a warm-up: two uses of Corollary 14.4 and one conditional branch instruction. Then write $`P(b_1)` and $`P(b_2)` and the six steps of the conjunction case.
 
 *Proof review · 20 minutes.* Do the constant and negation cases. Use Exercise 15.3 to find which quantifier each case needs. Run Exercise 15.2 and say what the theorem does not promise.
 
-*Facilitator’s hint.* In step 2 of the board case, ask with which distances the code for $`b_1` was compiled. In step 5, ask at which position the code for $`b_2` starts.
+*Facilitator’s hint.* In step 2 of the conjunction case, ask with which distances the code for $`b_1` was compiled. In step 5, ask at which position the code for $`b_2` starts.
 
 # Solutions and Further Reading
 %%%

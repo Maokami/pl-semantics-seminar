@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 import PLBook.IMP.Determinacy
 
 open Verso.Genre Manual
@@ -10,15 +10,6 @@ file := "chapter-03"
 %%%
 
 Two people derive terminating executions of the same program from the same state. Their proofs introduce different names for the intermediate states. To compare their final results one must first prove that those intermediate states agree. The example exposes a choice in the induction property that also occurs in proofs about type systems and compilers.
-
-*In this session.*
-
-* *Definitions.* [IMP language card A.1–A.5](imp-card/index.html), especially the six execution rules in A.5 (Session 2, Definition 2.1). Inversion ([Session 1, §1.4](chapter-01/index.html#ch01-s4)) and induction on derivations ([Session 1, §1.5](chapter-01/index.html#ch01-s5)). The height of an execution derivation ([Session 2, §2.4](chapter-02/index.html#ch02-s4)) and sequence inversion ([Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3)).
-* *New terms.* Command determinacy, partial function and its graph. [Glossary](glossary/index.html)
-* *Theorem 3.2 (Determinacy).* For every command $`c` and states $`\sigma,\sigma',\sigma''`, if $`\sigma\vdash c\Downarrow\sigma'` and $`\sigma\vdash c\Downarrow\sigma''`, then $`\sigma'=\sigma''`.
-* *Board case.* Sequencing. Invert the second derivation $`E` and identify the intermediate states before comparing the final states.
-* *Proof outline.* For $`D:\sigma\vdash c\Downarrow\sigma'`, take $`P(D)\coloneqq\forall \sigma'',\ (\sigma\vdash c\Downarrow\sigma'')\Rightarrow \sigma'=\sigma''`. Quantify $`\sigma''` inside the induction property so the first induction hypothesis can be applied at the intermediate state and the second at the final state.
-* *From Session 2.* Inverting one sequence derivation gave an intermediate state. Here each derivation supplies its own intermediate state. The first induction hypothesis proves that the two states are equal.
 
 # Induction over evidence
 %%%
@@ -132,6 +123,34 @@ number := false
 *3.3.* Prove that any two finite executions of a conditional with the same guard, branches, and initial state agree when both branches are deterministic.
 
 *Further problem.* A proposed command `if b then c else d` is given an additional rule. If $`B(b,\sigma)=\mathsf{false}`, the rule concludes $`\sigma\vdash\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d\Downarrow\sigma`. Is determinacy preserved for all choices of branches? Give an exact condition on the false branch under which the extended conditional has at most one terminating result, assuming both branches are deterministic.
+
+::::proofExercise
+Two runs of $`c;d` start in $`\sigma` and finish in $`\tau` and $`\upsilon`. Use the two derivations to prove $`\tau=\upsilon`.
+
+:::disclosure
+Hint
+
+Invert the second sequence derivation. Name the two intermediate states μ and ν.
+:::
+
+:::disclosure
+Premises
+
+Apply the first induction hypothesis to the two runs of c from σ. It gives μ = ν.
+:::
+
+:::disclosure
+Conclusion
+
+Substitute this equality. Both runs of d now start at the same state, so the second induction hypothesis gives τ = υ.
+:::
+
+:::disclosure
+Proof outline
+
+For $`D:\sigma\vdash c\Downarrow\sigma'`, take $`P(D)\coloneqq\forall \sigma'',\ (\sigma\vdash c\Downarrow\sigma'')\Rightarrow \sigma'=\sigma''`. Quantify $`\sigma''` inside the induction property so the first induction hypothesis can be applied at the intermediate state and the second at the final state.
+:::
+::::
 
 # Reading for the Seminar
 %%%

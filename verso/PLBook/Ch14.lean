@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-14"
 %%%
 
 Compile $`x+1` to the three instructions $`\mathsf{load}(x)`, $`\mathsf{push}(1)`, $`\mathsf{plus}`. Run them with $`\sigma(x)=8`, starting from the stack $`[11]`. The stacks are $`[8,11]`, $`[1,8,11]` and $`[9,11]`. The value $`9` lands on top, and the $`11` below it is never touched. In the code for $`(x+1)+y`, the code for $`y` then starts from $`[9,11]`, a stack that already holds a partial result. A theorem about the empty initial stack alone could not justify that second run. The statement must hold for every initial stack, even though every complete program starts with an empty one.
-
-*In this session.*
-
-* *Definitions.* Expressions, states and evaluation (Session 1, Definitions 1.1–1.3; [IMP language card A.1–A.3](imp-card/index.html#imp-a1)). Partial functions ([Session 3, §3.3](chapter-03/index.html#ch03-s3)). The four operations and [Session 4, Theorem 4.1](chapter-04/index.html#ch04-s2). Instructions, code, stacks, transitions, finite paths and the compiler for expressions ([Stack machine card B.1–B.6](machine-card/index.html#machine-b1)).
-* *New terms.* Stack, program counter, code at a position, branch-free code, list execution. [Glossary](glossary/index.html)
-* *Theorem 14.2 (Compiled code pushes the value).* For every expression $`e`, state $`\sigma` and stack $`S`, list execution of the compiled code $`\mathrm{cexp}(e)` from $`S` is defined and $`\mathrm{run}_\sigma(\mathrm{cexp}(e))(S)=\mathrm{eval}(e,\sigma)::S`.
-* *Board case.* Sum. Show that the function “run the compiled code” and the function “push the value” satisfy the same constructor equation at $`e_1+e_2`.
-* *Proof outline.* Fix the state. Let $`A` be the set of partial functions from stacks to stacks, with four operations read off the compiler. Check the four constructor equations for both functions, using Lemma 14.1 for the compiled code. Theorem 4.1 identifies the two functions. Lemma 14.3, proved by induction on the instruction list with the program counter and the stack quantified, carries the result over to the machine with positions.
-* *From Session 13.* Sessions 11–13 proved properties of source programs in one language. Here a compiler translates expressions into code for a second language, the stack machine, and the main theorem compares the two. Its proof reuses [Session 4, Theorem 4.1](chapter-04/index.html#ch04-s2), which was proved once, by structural induction, for every set with four operations. Here it is applied to a set of functions on stacks, so the proof of Theorem 14.2 needs no induction of its own.
 
 # Code as a function on stacks
 %%%
@@ -96,7 +87,7 @@ We show that both $`g` and $`h` satisfy them. Uniqueness then gives $`g=h`.
 
 *Literal and variable.* By B.6 and Definition 14.1, $`g(n)(S)=\mathrm{run}_\sigma([\mathsf{push}(n)])(S)=n::S=L(n)(S)`. By A.3, $`h(n)(S)=\mathrm{eval}(n,\sigma)::S=n::S`. In the same way $`g(x)(S)=\sigma(x)::S=h(x)(S)=V_A(x)(S)`.
 
-*Sum (board case).* We must show, for all expressions $`e_1,e_2`,
+*Sum.* We must show, for all expressions $`e_1,e_2`,
 
 $$`g(e_1+e_2)=P\bigl(g(e_1),g(e_2)\bigr)\qquad\text{and}\qquad h(e_1+e_2)=P\bigl(h(e_1),h(e_2)\bigr).`
 
@@ -165,6 +156,16 @@ number := false
 
 *Further problem.* Let a complete target program run the compiled block for $`e` followed by a fixed instruction sequence $`J`. Suppose that $`J`, started with the value of $`e` on top of a stack $`S` and with state $`\sigma`, reaches a machine configuration $`q`. Prove that the combined program reaches $`q`. State exactly which assumptions about the code and the counter are needed.
 
+::::proofExercise
+Prove the addition case of Theorem 14.2. For $`e_1+e_2`, show that running the compiled code and pushing the value onto the stack satisfy the same equation.
+
+:::disclosure
+Proof outline
+
+Fix the state. Let $`A` be the set of partial functions from stacks to stacks, with four operations read off the compiler. Check the four constructor equations for both functions, using Lemma 14.1 for the compiled code. Theorem 4.1 identifies the two functions. Lemma 14.3, proved by induction on the instruction list with the program counter and the stack quantified, carries the result over to the machine with positions.
+:::
+::::
+
 # Reading for the Seminar
 %%%
 tag := "ch14-s5"
@@ -177,7 +178,7 @@ number := false
 
 *Proof review · 20 minutes.* Use the difference example at position $`4` to check Lemma 14.3 and Corollary 14.4. Use Exercise 14.3 to find the equation that fails.
 
-*Facilitator’s hint.* Write composition from right to left and code from left to right. In step 5 of the board case, ask which stack $`h(e_2)` receives.
+*Facilitator’s hint.* Write composition from right to left and code from left to right. In step 5 of the addition case, ask which stack $`h(e_2)` receives.
 
 # Solutions and Further Reading
 %%%

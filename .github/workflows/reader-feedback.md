@@ -89,9 +89,7 @@ safe-outputs:
       - verso/PLBook/LanguageCard.lean
       - verso/PLBook/MachineCard.lean
       - verso/PLBook/LambdaCard.lean
-      - verso/PLBook/Ko/Ch*.lean
-      - verso/PLBook/Ko/Glossary.lean
-      - verso/PLBook/Ko/LanguageCard.lean
+      - verso/PLBook/Translations/Ch*.lean
       - feedback/reviews/*.json
     max-patch-files: 8
     max-patch-size: 256
@@ -119,19 +117,19 @@ change outside the allowed files, record that it needs maintainer work instead.
 
 Use native Write/Edit tools for files and run local git commands separately.
 Prepare ONE small PR for the selected items. Prefer precise, justified edits over
-adding new theory. Keep an existing Korean counterpart consistent when the same
-passage is affected; do not create new chapter translations. For each item create
+adding new theory. For a ko/chapter-NN reader link, compare the paragraph in PLBook/Translations/ChNN.lean
+with the English original. Correct translation-only errors there and retain ko/ in the record target.
+For an English source change, the translation queue owns retranslation.
+Leave archived Ko manuscripts in their historical edition. For each item create
 feedback/reviews/<key>.json with fields
 key, source_url, disposition (change/no-change/needs-discussion), reason_ko,
-target (chapter-NN/#existing-section-or-passage), sections (array), validation (array of actually performed checks).
+target (chapter-NN/#existing-section-or-passage, prefixed with ko/ for translation corrections), sections (array), validation (array of actually performed checks).
 For a request that is already addressed or unsupported, record a reason instead of
 inventing a manuscript change. This review record still needs a human decision.
 
 In the PR body (Korean) give the concrete problem, before/after behavior, source
-links, evidence, actual validation and limitations. For EVERY selected item copy
-these exact machine-readable markers, substituting the supplied values:
-<!-- reader-feedback: KEY -->
-<!-- reader-source: KIND:NUMBER -->
+links, evidence, actual validation and limitations. For EVERY selected item read the raw file docs/feedback-maintenance.ko.md, section
+“PR 연결 표식”, and copy both example lines into the PR body with the supplied values.
 Do not use closing keywords such as Fixes/Closes. Include the chapters as
 [Session NN] in the title for the site search. Explain that the maintainer approves
 with Merge after the Textbook verification check, or rejects with Comment and

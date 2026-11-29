@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 import PLBook.IMP.Denotation
 
 open Verso.Genre Manual
@@ -10,15 +10,6 @@ file := "chapter-08"
 %%%
 
 The command `x := x + 1` produces a final state from every initial state. The command `while 0 < x do skip` returns its initial state when $`\sigma(x)\le0` and has no terminating execution when $`\sigma(x)>0`. We want a meaning for each command that is one function on states, and we want the meaning of `c; d` to be computed from the meanings of `c` and `d`. Two questions follow. What does the function return when there is no final state? What does the second command do when the first returns nothing?
-
-*In this session.*
-
-* *Definitions.* States and update ([A.2](imp-card/index.html#imp-a2)), expression evaluation ([A.3](imp-card/index.html#imp-a3)), commands and guard values ([A.4](imp-card/index.html#imp-a4)), the branch selected by a guard ([A.5](imp-card/index.html#imp-a5)), partial functions and their graphs ([Session 3, §3.3](chapter-03/index.html#ch03-s3)). This session adds Definitions 8.1–8.4, 8.7 and 8.9.
-* *New terms.* Bottom, state transformer, strict extension, information order, least upper bound. [Glossary](glossary/index.html)
-* *Theorem 8.5 (Associativity of sequencing).* For all state transformers $`f,g,h`, $`h^{\dagger}\circ(g^{\dagger}\circ f)=(h^{\dagger}\circ g)^{\dagger}\circ f`. Running $`f`, then $`g`, then $`h` gives the same state transformer under either grouping.
-* *Board case.* Theorem 8.5 at one state $`\sigma`, in both cases of the first state transformer: it does not terminate ($`f(\sigma)=\bot`), and it terminates in an intermediate state ($`f(\sigma)=\sigma_1`).
-* *Proof outline.* Two state transformers are equal when they agree at every state. Fix $`\sigma` and split on the outcome $`f(\sigma)`. In each case apply the two equations of strict extension until both sides become the same expression. No induction is needed.
-* *From Session 7.* Session 7 compared two commands through their terminating executions, one pair of states at a time. Here each command without loops receives a single state transformer, and a claim about all executions of two commands becomes an equation between two functions.
 
 # Outcomes and state transformers
 %%%
@@ -171,6 +162,16 @@ number := false
 *8.3.* Find state transformers $`f`, $`g` and $`g'` with $`g\ne g'` but $`g^{\dagger}\circ f={g'}^{\dagger}\circ f`. State a condition on the states where $`g` and $`g'` differ that is necessary and sufficient for this equation.
 
 *Further problem.* Two state transformers $`f,g` need not be comparable. Characterize exactly when they have a common upper bound. In that case construct their least upper bound. Compare the criterion with Lemma 8.10, where the sequence is increasing.
+
+::::proofExercise
+Prove associativity in Theorem 8.5 at one state $`\sigma`. Compare both bracketings when $`f(\sigma)=\bot` and when $`f(\sigma)=\sigma_1`.
+
+:::disclosure
+Proof outline
+
+Two state transformers are equal when they agree at every state. Fix $`\sigma` and split on the outcome $`f(\sigma)`. In each case apply the two equations of strict extension until both sides become the same expression. No induction is needed.
+:::
+::::
 
 # Reading for the Seminar
 %%%

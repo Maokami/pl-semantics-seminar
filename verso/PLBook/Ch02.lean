@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 import PLBook.IMP.Determinacy
 
 open Verso.Genre Manual
@@ -10,15 +10,6 @@ file := "chapter-02"
 %%%
 
 A command can change the values available to a later expression. If $`x` initially holds 8, executing `x := 1; y := x + 3` leaves $`y` equal to 4. The second assignment reads an intermediate state. This chapter makes that state explicit in a derivation.
-
-*In this session.*
-
-* *Definitions.* States, update and expression evaluation (Session 1, Definitions 1.2–1.3). Guard evaluation and command execution use [IMP language card A.4–A.5](imp-card/index.html#imp-a4).
-* *New terms.* Guard, execution judgment, sequencing, derived rule, height of a derivation. [Glossary](glossary/index.html)
-* *Proposition 2.2 (Sequence inversion).* For any commands $`c,d` and states $`\sigma,\sigma'`, $`\sigma\vdash(c;d)\Downarrow\sigma'` if and only if some state $`\sigma_1` satisfies both $`\sigma\vdash c\Downarrow\sigma_1` and $`\sigma_1\vdash d\Downarrow\sigma'`.
-* *Board case.* Derive `x := 1; y := x + 3`, name the intermediate state, and recover it from the completed tree.
-* *Proof outline.* Invert the last rule of a sequence derivation to obtain a witness and two premises. Conversely, join the given premise trees with the sequence rule.
-* *From Session 1.* Both operands of a sum are evaluated in the same state. The second command in a sequence starts in the state produced by the first.
 
 # Syntax, guards, and states
 %%%
@@ -135,6 +126,34 @@ number := false
 *2.3.* Construct the loop derivation in §2.4 starting from $`\sigma(x) = - 1`. How many uses of each loop rule appear?
 
 *Further problem.* Add a simultaneous assignment `(x,y) := (e,f)` for distinct names. Give a big-step rule by evaluating both expressions in the input state. Derive its result when it swaps `x` and `y`. Characterize exactly when the two successive assignments `x := y; y := x` have that same result.
+
+::::proofExercise
+From the all-zero state $`\sigma`, derive the execution of `x := 1; y := x + 3`. Recover the intermediate state by reading your derivation from its root.
+
+:::disclosure
+Hint
+
+Choose the state between the two commands.
+:::
+
+:::disclosure
+Premises
+
+The first assignment yields $`\mu=\sigma[x\mapsto1]`. The second reads $`\mu(x)`, so it yields $`\tau=\mu[y\mapsto4]`.
+:::
+
+:::disclosure
+Conclusion
+
+Sequencing joins the two premises at $`\mu` to derive $`\sigma\vdash(x:=1;\ y:=x+3)\Downarrow\tau`.
+:::
+
+:::disclosure
+Proof outline
+
+Invert the last rule of a sequence derivation to obtain a witness and two premises. Conversely, join the given premise trees with the sequence rule.
+:::
+::::
 
 # Reading for the Seminar
 %%%

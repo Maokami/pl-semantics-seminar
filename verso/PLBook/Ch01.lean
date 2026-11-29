@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 import PLBook.IMP.Arithmetic
 
 open Verso.Genre Manual
@@ -9,16 +9,7 @@ tag := "ch01"
 file := "chapter-01"
 %%%
 
-In a state where the variable $`x` holds $`3`, the expression $`x + 4` has value $`7`. This chapter gives two precise accounts of that sentence. The first is a function that computes the value from the leaves of the expression up. The second is a set of rules that justify a proposed value step by step. We shall prove that a proposed value has a justification by the rules exactly when the function returns it. Part 1 takes these questions from expressions to whole programs. Once commands can change the state, we can also ask which properties of the final state follow from assumptions about the initial one.
-
-*In this session.*
-
-* *Definitions.* Arithmetic expressions, states, the evaluation function, free variables and the evaluation judgment (Definitions 1.1–1.5; [IMP language card A.1–A.3](imp-card/index.html)).
-* *New terms.* Inference rule, derivation, inversion, structural induction, induction on derivations. [Glossary](glossary/index.html)
-* *Theorem 1.3 (Correspondence).* For every expression $`e`, state $`\sigma` and integer $`n`, $`\sigma\vdash e\Downarrow n` if and only if $`\mathrm{eval}(e,\sigma)=n`.
-* *Board case.* Addition in both directions. In one direction the two children of a derivation give equalities. In the other the two children of an expression give derivations.
-* *Proof outline.* From a derivation with result $`n`, prove that the evaluator returns $`n` by induction on that derivation. For the converse, construct a derivation of the computed result by structural induction on the expression.
-* *Starting point.* We begin with the expression $`x+4` and a state in which $`x` holds $`3`.
+In a state where the variable $`x` holds $`3`, the expression $`x + 4` has value $`7`. This chapter gives two precise accounts of that sentence. The first is a function that computes the value from the leaves of the expression up. The second is a set of rules that justify a proposed value step by step. We shall prove that a proposed value has a justification by the rules exactly when the function returns it.
 
 # Abstract syntax and states
 %%%
@@ -118,6 +109,9 @@ This calculation used one fact per node: the agreement $`\sigma'(x)=\sigma(x)` a
 
 $$`\sigma \rvert_{\operatorname{FV}{(e)}} = \sigma' \rvert_{\operatorname{FV}{(e)}}\quad\Longrightarrow\quad\operatorname{eval}\left( {e,\sigma} \right) = \operatorname{eval}\left( {e,\sigma'} \right).`
 
+:::disclosure
+Proof of Lemma 1.1
+
 *Proof.* By structural induction on $`e` we prove the property below. The symbol $`\coloneqq` reads “is defined as”, and $`\square` marks the end of a proof.
 
 $$`P(e)\ \coloneqq\ \forall \sigma,\sigma'\in\Sigma,\quad \sigma|_{\mathrm{FV}(e)}=\sigma'|_{\mathrm{FV}(e)}
@@ -140,6 +134,7 @@ If $`e=e_1-e_2`, $`\mathrm{FV}(e)` is the same union, so step 1 is unchanged. Su
 
 $$`\mathrm{eval}(e,\sigma)=\mathrm{eval}(e_1,\sigma)-\mathrm{eval}(e_2,\sigma)
 =\mathrm{eval}(e_1,\sigma')-\mathrm{eval}(e_2,\sigma')=\mathrm{eval}(e,\sigma').\quad\square`
+:::
 
 Agreement on free variables is sufficient for equal results, but a free variable need not affect the result. For example,
 
@@ -198,7 +193,13 @@ From here on, a statement $`\sigma\vdash e\Downarrow n`, as in Theorem 1.3, asse
 
 Each constructor appears in the conclusion of exactly one rule. So the outermost constructor in a judgment fixes the last rule of each of its derivations, as at the root for $`x+4`.
 
-Identify the judgment $`\sigma\vdash e\Downarrow n` with the triple $`(\sigma,e,n)\in\Sigma\times E\times\mathbb Z`. A set of triples is closed under the rules if, for every instance of a rule, it contains the conclusion whenever it contains all the premises. An axiom has no premises, so a closed set contains every instance of an axiom. The triples with derivations form the least closed set: it is closed, and it is a subset of every closed set. Solutions and Further Reading gives the short proof. Being closed is not enough. The set of all triples is closed under every rule and contains $`\sigma \vdash \operatorname{lit}(4) \Downarrow 9`. No derivation has that conclusion: its last rule would be the literal axiom, whose result for this leaf is $`4`. In the least closed set, every triple is the conclusion of a rule instance whose premises are again in the set, so inversion is valid there. In the set of all triples, $`\sigma \vdash \operatorname{lit}(4) \Downarrow 9` is the conclusion of no rule instance, so inversion fails, and $`\operatorname{lit}(4)` would have the two results $`4` and $`9`.
+:::disclosure
+Why take the least closed set?
+
+Identify the judgment $`\sigma\vdash e\Downarrow n` with a triple $`(\sigma,e,n)\in\Sigma\times E\times\mathbb Z`. A set of triples is *closed under the rules* if it contains the conclusion of each rule instance whose premises it contains. The set of all triples is closed, yet it contains $`\sigma \vdash \operatorname{lit}(4) \Downarrow 9`. Inversion rules this judgment out: only the literal axiom could be its last rule, and that axiom gives $`4`.
+
+The triples with derivations are closed under the rules, since a rule placed under derivations of its premises gives a derivation of its conclusion. Every closed subset contains them: it contains the conclusion of each axiom at the leaves of a derivation, and then each conclusion below, down to the root. So they form the least closed subset.
+:::
 
 Thus evaluation is an *inductively defined relation*. Constructors build expression trees; inference rules build derivation trees. Both use finitely many construction steps. Section 1.5 uses structural induction on each kind of tree.
 
@@ -275,6 +276,34 @@ Call $`S \subseteq V` sufficient for $`e` if agreement on $`S` implies equal eva
 
 *Further problem.* Now include binary subtraction, as in Definition 1.1. Say that a name is essential to an expression if two states differing only at that name can give different values. The example $`x-x` in §1.3 shows that a free name need not be essential. Give an exact decision procedure for the full language and justify both directions.
 
+::::proofExercise
+In state $`\sigma`, let $`\sigma(x)=3`. Compute $`x+4` using the evaluation function, then draw the derivation that gives the same result.
+
+:::disclosure
+Hint
+
+Use the addition rule. What evidence does each operand need?
+:::
+
+:::disclosure
+Premises
+
+Lookup gives $`\sigma\vdash x\Downarrow3`. The literal rule gives $`\sigma\vdash 4\Downarrow4`.
+:::
+
+:::disclosure
+Conclusion
+
+The addition rule yields $`\sigma\vdash x+4\Downarrow7`.
+:::
+
+:::disclosure
+Proof outline
+
+From a derivation with result $`n`, prove that the evaluator returns $`n` by induction on that derivation. For the converse, construct a derivation of the computed result by structural induction on the expression.
+:::
+::::
+
 # Reading for the Seminar
 %%%
 tag := "ch01-s8"
@@ -346,8 +375,6 @@ Only the restriction of a state to the finite set of free names matters. Any two
 *Notation in the source.* Winskel writes $`\langle a,\sigma\rangle \rightarrow n` (§2.2, p. 13) and $`\langle c,\sigma\rangle \rightarrow \sigma'` (§2.4, p. 19) for complete expression and command evaluations. Here the double downward arrow serves that role in both judgments. His addition rule makes the sum of the two premise results a side condition on the conclusion. Definition 1.5 writes that sum directly in the conclusion. [Winskel, §§2.2, 2.4](https://doi.org/10.7551/mitpress/3054.001.0001)
 
 The BigStep chapter of _PLFA_ uses $`\gamma \vdash M \Downarrow V` for evaluation of a lambda term. Its $`\gamma` is an environment that binds variables to closures (terms paired with environments for their free variables). In our imperative language the object supplied to the left of the turnstile is the current state of integer variables. [PLFA, BigStep](https://plfa.github.io/BigStep/#big-step-evaluation)
-
-*Least closed subset.* The triples with derivations are closed under the rules, since a rule placed under derivations of its premises gives a derivation of its conclusion. Every closed subset contains them: it contains the conclusion of each axiom at the leaves of a derivation, and then each conclusion below, down to the root. So they form the least closed subset, as §1.4 states.
 
 *A direct proof of determinacy.* In §3.2, Proposition 3.3, Winskel proves uniqueness directly from the rules by structural induction on the expression. Here is the addition case for our grammar. Fix $`e = \operatorname{add}\left( {e_{1},e_{2}} \right)` and suppose two derivations have results $`n` and $`n'` in the same state. Inverting their last rules produces child results $`n_1,n_2` and $`n_1',n_2'`, with $`n = n_1 + n_2` and $`n' = n_1' + n_2'`. The induction hypothesis for $`e_{1}` applies to its two evaluations in this state, so $`n_1 = n_1'`. The hypothesis for $`e_{2}` gives $`n_2 = n_2'`. Hence $`n = n'`. The axiom cases force the results to be the literal or the value stored at the given name. This proof establishes uniqueness even before an evaluator has been defined. Existence is a separate assertion, supplied here by the reverse direction of Theorem 1.3.
 

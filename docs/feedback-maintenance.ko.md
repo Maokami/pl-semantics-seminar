@@ -68,3 +68,12 @@ PR 생성 권한이 없으면 gh-aw 1.2.2는 `fallback-as-issue: false`에도 �
 운영 교재는 [GitHub Pages](https://maokami.github.io/pl-semantics-seminar/)입니다. 관리자가 승인한 변경의 빌드가 성공하면 자동 게시됩니다.
 
 관리자의 요청에 따라 **승인된 PL 교재 Sites 동기화** 예약은 비활성화했습니다. 기존 ChatGPT Site와 소스는 그대로 보존하며, 이후 교재 개정은 GitHub Pages에만 게시합니다.
+
+## PR 연결 표식
+
+자동 검토는 다음 두 줄을 접수 항목마다 PR 본문에 넣는다. KEY는 접수한 리비전의 지문, KIND는 issue 또는 discussion, NUMBER는 원래 글 번호다. gh-aw가 워크플로 프롬프트의 HTML 주석을 제거하므로 에이전트는 이 문서의 원본에서 형식을 읽는다.
+
+```html
+<!-- reader-feedback: KEY -->
+<!-- reader-source: KIND:NUMBER -->
+```

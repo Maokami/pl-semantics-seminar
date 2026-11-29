@@ -5,6 +5,7 @@ import base64
 import re
 import subprocess
 import hashlib
+from translation_intake import trusted_translation
 from reader_feedback import api, pages, trusted_proposal, blocked_proposals, proposal_records, discussion_comments, SOURCE, REPO
 
 CONTEXT = 'Textbook verification'
@@ -79,7 +80,7 @@ def notification(pr, published=False, record=None, revision=None):
     if published and revision:
         lines.append(f'게시 리비전 [{revision[:7]}](https://github.com/{REPO}/commit/{revision})')
         target = record.get('target') or ''
-        if re.fullmatch(r'chapter-(?:0[1-9]|[12][0-9]|3[0-8])/#ch[0-9]{2}[-a-z0-9]*', target):
+        if re.fullmatch(r'(?:ko/)?chapter-(?:0[1-9]|[12][0-9]|3[0-8])/#ch[0-9]{2}[-a-z0-9]*', target):
             lines.append('[교재 문단 보기](https://maokami.github.io/pl-semantics-seminar/' + target + ')')
         if disposition == 'change':
             lines.append('Issue에 `close after publication` 라벨이 있으면 게시 확인 후 완료로 닫습니다. '
@@ -198,18 +199,20 @@ def main():
     selected = []
     wake_queue = False
     for pr in proposals:
-        if not trusted_proposal(pr) or pr['base']['ref'] != 'curriculum-v1.2':
+        translation = trusted_translation(pr)
+        if not (trusted_proposal(pr) or translation) or pr['base']['ref'] != 'curriculum-v1.2':
             continue
         if is_publish:
             run = event['workflow_run']
-            if not pr.get('merged_at') or run.get('head_branch') != 'curriculum-v1.2' or run.get('event') not in ('push', 'workflow_dispatch'):
+            if translation or not pr.get('merged_at') or run.get('head_branch') != 'curriculum-v1.2' or run.get('event') not in ('push', 'workflow_dispatch'):
                 continue
             comparison = api(f'repos/{REPO}/compare/{pr["merge_commit_sha"]}...{run["head_sha"]}')
             if comparison['status'] not in ('ahead', 'identical'):
                 continue
             notify(pr, published=True, revision=run['head_sha'])
             continue
-        notify(pr)
+        if not translation:
+            notify(pr)
         wake_queue = wake_queue or decision_releases_queue(event_name, event, pr)
         if pr.get('user', {}).get('login') != 'github-actions[bot]' or pr['state'] != 'open' or (pr['head'].get('repo') or {}).get('full_name') != REPO:
             continue
@@ -218,7 +221,7 @@ def main():
         retry = event_name == 'workflow_dispatch' or (event_name == 'pull_request_target' and event.get('action') == 'reopened')
         if not needs_book_check(existing, retry=retry):
             continue
-        selected.append({'number': pr['number'], 'sha': pr['head']['sha']})
+        selected.append({'number': pr['number'], 'sha': pr['head']['sha'], 'base': pr['base']['sha']})
         api(f'repos/{REPO}/statuses/{pr["head"]["sha"]}', {'state': 'pending', 'context': CONTEXT,
             'description': 'Building the proposed textbook revision',
             'target_url': f'https://github.com/{REPO}/actions/runs/{os.environ["GITHUB_RUN_ID"]}'})

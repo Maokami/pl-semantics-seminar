@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -13,15 +13,6 @@ Two variables can name one cell. In the program
 $$`\mathsf{let}\ r=\mathsf{ref}\ 0\ \mathsf{in}\ \mathsf{let}\ q=r\ \mathsf{in}\ (q\mathrel{:=}\mathsf{succ}\ 0;\ {!}r)`
 
 the write goes through $`q` and the read through $`r`, and the read returns $`\mathsf{succ}\ 0`. After its first step the program contains a location, and no typing rule of Sessions 24–29 gives a location a type. This session types locations with a store typing and proves that a step keeps the type, even a step that allocates. The same sharing breaks the polymorphic let of Session 29, and the value restriction repairs it.
-
-*In this session.*
-
-* *Definitions.* [Lambda card C.6](lambda-card/index.html#lambda-c6): locations $`l`, stores $`\mu` with extension $`(\mu,l\mapsto v)` and update $`[l\mapsto v]\mu`, the steps $`t\mid\mu\to t'\mid\mu'` with E-RefV, E-Ref, E-DerefLoc, E-Deref, E-Assign, E-Assign1, E-Assign2 and the lifted earlier rules, store typings $`\Sigma` and extension $`\Sigma\subseteq\Sigma'`, the rules T-Loc, T-Ref, T-Deref and T-Assign, well-typed stores $`\Gamma\mid\Sigma\vdash\mu`, and the value restriction. The typed language and the judgment $`\Gamma\mid\Sigma\vdash t:T` ([Lambda card, Judgments](lambda-card/index.html)). Sequencing $`t_1;t_2` ([C.3](lambda-card/index.html#lambda-c3)). The inference form, type schemes, T-VarInst and T-LetGen ([C.5](lambda-card/index.html#lambda-c5), [Session 29](chapter-29/index.html)). The statements from Session 30 on, the form of the safety table and Rows 1–4 ([C.8](lambda-card/index.html#lambda-c8)). Inversion, canonical forms, progress, and preservation by induction on the evaluation derivation ([Session 24](chapter-24/index.html#ch24-s3)). The weakening and substitution lemmas ([Session 25](chapter-25/index.html)).
-* *New terms.* Location, store (of a running term), store typing, well-typed store, value restriction. [Glossary](glossary/index.html)
-* *Theorem 30.6 (Preservation).* For every $`\Gamma`, $`\Sigma`, $`\mu`, $`t`, $`t'`, $`\mu'` and $`T`: if $`\Gamma\mid\Sigma\vdash t:T`, $`\Gamma\mid\Sigma\vdash\mu` and $`t\mid\mu\to t'\mid\mu'`, then there is a store typing $`\Sigma'` with $`\Sigma\subseteq\Sigma'`, $`\Gamma\mid\Sigma'\vdash t':T` and $`\Gamma\mid\Sigma'\vdash\mu'`.
-* *Board case.* Preservation, case E-RefV (allocation). Invert the typing of $`\mathsf{ref}\ v_1`. Extend $`\Sigma` at the fresh location. Type the result with T-Loc. Check the new store cell by cell with store weakening.
-* *Proof outline.* Fix $`\Gamma` and induct on the evaluation derivation $`E:t\mid\mu\to t'\mid\mu'`, with $`Q(E)\coloneqq\forall\Sigma,T,\ (\Gamma\mid\Sigma\vdash t:T\land\Gamma\mid\Sigma\vdash\mu)\Rightarrow\exists\Sigma',\ \Sigma\subseteq\Sigma'\land\Gamma\mid\Sigma'\vdash t':T\land\Gamma\mid\Sigma'\vdash\mu'`. E-RefV takes $`\Sigma'=(\Sigma,l{:}T_1)`. The other computation rules take $`\Sigma'=\Sigma`, and E-Assign uses store update (Lemma 30.3). A congruence rule takes $`\Sigma'` from the induction hypothesis and retypes the other immediate subterms by store weakening (Lemma 30.2).
-* *From Session 29.* Session 29 typed let in two ways: by T-Let in the typed language, and by T-LetGen with type schemes in the inference form. Until now a step changed only the term. From this session a step can also change a store, and preservation may enlarge the store typing. Generalization at let must now be restricted to values.
 
 # Locations and stores
 %%%
@@ -122,11 +113,11 @@ Fix $`\Gamma`. We prove $`Q(E)` for every evaluation derivation $`E` by inductio
 
 $$`Q(E)\coloneqq\forall\Sigma,T,\ (\Gamma\mid\Sigma\vdash t:T\ \land\ \Gamma\mid\Sigma\vdash\mu)\Rightarrow\exists\Sigma',\ \Sigma\subseteq\Sigma'\ \land\ \Gamma\mid\Sigma'\vdash t':T\ \land\ \Gamma\mid\Sigma'\vdash\mu'.`
 
-As in [Session 24, Theorem 24.4](chapter-24/index.html#ch24-s3), $`T` is quantified inside $`Q(E)`, so the induction hypothesis applies at the type of the subterm that steps. The board case uses three rules of C.6.
+As in [Session 24, Theorem 24.4](chapter-24/index.html#ch24-s3), $`T` is quantified inside $`Q(E)`, so the induction hypothesis applies at the type of the subterm that steps. The allocation case uses three rules of C.6.
 
 $$`\frac{l\notin\mathrm{dom}(\mu)}{\mathsf{ref}\ v_1\mid\mu\to l\mid(\mu,l\mapsto v_1)}\;\textsf{E-RefV}\qquad\frac{\Gamma\mid\Sigma\vdash t_1:T_1}{\Gamma\mid\Sigma\vdash\mathsf{ref}\ t_1:\mathsf{Ref}\ T_1}\;\textsf{T-Ref}\qquad\frac{\Sigma(l)=T_1}{\Gamma\mid\Sigma\vdash l:\mathsf{Ref}\ T_1}\;\textsf{T-Loc}`
 
-*Case E-RefV (board case).* Suppose $`E` ends with E-RefV. Then $`t=\mathsf{ref}\ v_1`, $`t'=l` and $`\mu'=(\mu,l\mapsto v_1)` for a location $`l\notin\mathrm{dom}(\mu)`. E-RefV has no evaluation premise, so there is no induction hypothesis.
+*Case E-RefV.* Suppose $`E` ends with E-RefV. Then $`t=\mathsf{ref}\ v_1`, $`t'=l` and $`\mu'=(\mu,l\mapsto v_1)` for a location $`l\notin\mathrm{dom}(\mu)`. E-RefV has no evaluation premise, so there is no induction hypothesis.
 
 1. Fix $`\Sigma` and $`T`. Assume $`D:\Gamma\mid\Sigma\vdash\mathsf{ref}\ v_1:T` and $`\Gamma\mid\Sigma\vdash\mu`. We must find $`\Sigma'` with $`\Sigma\subseteq\Sigma'`, $`\Gamma\mid\Sigma'\vdash l:T` and $`\Gamma\mid\Sigma'\vdash(\mu,l\mapsto v_1)`.
 2. Lemma 30.1(b), applied to $`D`, gives a type $`T_1` with $`T=\mathsf{Ref}\ T_1` and $`\Gamma\mid\Sigma\vdash v_1:T_1`.
@@ -215,13 +206,23 @@ number := false
 
 *30.1.* Replace $`\mathsf{let}\ q=r` by $`\mathsf{let}\ q=\mathsf{ref}\ ({!}r)` in the opening program. Trace the evaluation from $`\varnothing` and name the rules of each step. Give the final term and store, and a store typing after each allocation.
 
-*30.2.* Suppose E-RefV dropped its premise $`l\notin\mathrm{dom}(\mu)` and, for $`l\in\mathrm{dom}(\mu)`, overwrote the cell at $`l`. (a) Which step of the board case fails? (b) Give a program of the typed language that has a type and whose evaluation can reach a stuck term.
+*30.2.* Suppose E-RefV dropped its premise $`l\notin\mathrm{dom}(\mu)` and, for $`l\in\mathrm{dom}(\mu)`, overwrote the cell at $`l`. (a) Which step of the allocation case fails? (b) Give a program of the typed language that has a type and whose evaluation can reach a stuck term.
 
 *30.3.* Find a store $`\mu` and two different store typings $`\Sigma_1,\Sigma_2` with $`\varnothing\mid\Sigma_1\vdash\mu` and $`\varnothing\mid\Sigma_2\vdash\mu`. What does this say about the $`\Sigma'` in Theorem 30.6?
 
 *30.4.* Under the value restriction, decide for each term of the inference form whether $`g` is generalized and whether the term has a type. (a) $`\mathsf{let}\ g=(\lambda z.z)\,(\lambda x.x)\ \mathsf{in}\ \{g\ 0,g\ \mathsf{true}\}`. (b) $`\mathsf{let}\ g=\lambda y.(\lambda z.z)\,(\lambda x.x)\,y\ \mathsf{in}\ \{g\ 0,g\ \mathsf{true}\}`. Is generalizing $`g` in (a) unsafe?
 
 *Further problem.* Renaming a fresh location. Suppose $`\mathsf{ref}\ v` can step in the same store $`\mu` by choosing either of two fresh locations $`l_1` or $`l_2`. Define the swap of $`l_1` and $`l_2` on terms, stores and store typings. Assume $`\varnothing\mid\Sigma\vdash\mathsf{ref}\ v:T` and $`\varnothing\mid\Sigma\vdash\mu`. Explain why the swap fixes the initial pair $`\mathsf{ref}\ v\mid\mu` and carries one result of the step, with its store typing, to the other, even when $`v` contains locations.
+
+::::proofExercise
+Prove preservation for allocation by E-RefV. Give the extended store typing, type the fresh location and justify the typing of every cell in the new store.
+
+:::disclosure
+Proof outline
+
+Fix $`\Gamma` and induct on the evaluation derivation $`E:t\mid\mu\to t'\mid\mu'`, with $`Q(E)\coloneqq\forall\Sigma,T,\ (\Gamma\mid\Sigma\vdash t:T\land\Gamma\mid\Sigma\vdash\mu)\Rightarrow\exists\Sigma',\ \Sigma\subseteq\Sigma'\land\Gamma\mid\Sigma'\vdash t':T\land\Gamma\mid\Sigma'\vdash\mu'`. E-RefV takes $`\Sigma'=(\Sigma,l{:}T_1)`. The other computation rules take $`\Sigma'=\Sigma`, and E-Assign uses store update (Lemma 30.3). A congruence rule takes $`\Sigma'` from the induction hypothesis and retypes the other immediate subterms by store weakening (Lemma 30.2).
+:::
+::::
 
 # Reading for the Seminar
 %%%
@@ -233,7 +234,7 @@ number := false
 
 *Joint proof · 30 minutes.* Present the E-RefV case of Theorem 30.6 in eight steps. Mark the use of freshness (step 3) and the two uses of store weakening (steps 6 and 7). Then present the E-Assign case and name the lemma it needs.
 
-*Proof review · 20 minutes.* Present Proposition 30.7: derive the typing with two instances, run the six steps, and identify the shared location. Show how the value restriction rejects $`u`. Use Exercise 30.2 to test the board case.
+*Proof review · 20 minutes.* Present Proposition 30.7: derive the typing with two instances, run the six steps, and identify the shared location. Show how the value restriction rejects $`u`. Use Exercise 30.2 to test the allocation case.
 
 *Facilitator’s hint.* The location as a term has type $`\mathsf{Ref}\ T_1`. The entry $`\Sigma(l)` records only the type $`T_1` of its contents.
 

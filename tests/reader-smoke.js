@@ -1,5 +1,5 @@
 // Runs on the generated chapter, with external requests disabled by the test server.
-window.addEventListener('load', () => {
+window.addEventListener('load', async () => {
   function check(condition, message) {
     if (!condition) throw new Error(message);
   }
@@ -18,6 +18,24 @@ window.addEventListener('load', () => {
           'Historical feedback link did not resolve to the derivation');
     check(document.querySelector('[data-review-source="issues/13"] a:last-child').hash === '#' + expected,
           'Published decision lost its passage');
+    const proof = document.getElementById('ch01-s3').parentElement.querySelector('.reading-detail');
+    const extra = document.getElementById('ch01-s4').parentElement.querySelector('.reading-detail');
+    check(proof && !proof.open && extra && !extra.open, 'Optional arguments should start folded');
+    check(!document.getElementById(expected).closest('details'), 'The worked derivation should be visible on first reading');
+    const exercise = document.getElementById('board-exercise');
+    const exercises = exercise.closest('details[data-kind="exercises"]');
+    const hint = exercise.querySelector('details');
+    check(exercises && !exercises.open && hint && !hint.open, 'Exercises or hints already expanded');
+    const follow = async id => {
+      const changed = new Promise(done => window.addEventListener('hashchange', done, {once:true}));
+      location.hash = id;
+      await changed;
+    };
+    await follow(proof.querySelector('[data-passage]').id);
+    check(proof.open, 'Shared proof passage stayed hidden');
+    await follow(hint.querySelector('[data-passage]').id);
+    check(exercises.open && hint.open, 'Shared hint stayed hidden');
+    await follow(expected);
     pick(blocks[0]);
     const rect = menu.getBoundingClientRect();
     check(rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth + 1, 'Passage menu overflow');
@@ -41,6 +59,31 @@ window.addEventListener('load', () => {
     pick(blocks[1]);
     menu.children[5].click();
     check(menu.hidden && document.activeElement === blocks[1], 'Close lost the reading position');
+    const korean = document.documentElement.lang === 'ko';
+    const publicPath = (korean ? '/ko' : '') + '/chapter-01/';
+    let clipboard = '';
+    Object.defineProperty(navigator, 'clipboard', {value: {writeText: async text => { clipboard = text; }}});
+    const equation = document.getElementById(expected);
+    pick(equation);
+    await menu.children[0].onclick(new Event('click'));
+    check(clipboard.endsWith(publicPath + '#' + expected), 'Copy lost the edition or passage');
+    pick(equation);
+    await menu.children[3].onclick();
+    check(clipboard.startsWith('> ') && clipboard.includes(publicPath + '#' + expected)
+      && document.activeElement.id === 'chapter-discussion', 'Discussion quote did not carry its passage');
+    for (const action of [1, 2]) {
+      pick(equation);
+      menu.children[action].click();
+      message.value = 'Test the destination';
+      message.dispatchEvent(new Event('input'));
+      let destination;
+      window.open = target => { destination = new URL(target); };
+      dialog.querySelector('form').requestSubmit();
+      check(destination.pathname.endsWith(action === 1 ? '/discussions/new' : '/issues/new')
+        && destination.searchParams.get('body').includes(publicPath + '#' + expected),
+        'GitHub handoff lost its edition or intent');
+      close();
+    }
     document.body.dataset.readerTest = 'passed';
   } catch (error) {
     document.body.dataset.readerTest = error.message;

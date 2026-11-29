@@ -1,4 +1,4 @@
-import VersoManual
+import PLBook.Disclosure
 
 open Verso.Genre Manual
 
@@ -9,15 +9,6 @@ file := "chapter-17"
 %%%
 
 Consider the command `if y ≤ 0 then (x := 7; z := 0) else (x := 7; z := 1)`, run from a state about which nothing is known. Which branch runs depends on the value of $`y`, so a compiler cannot decide it. Still, every terminating run ends with 7 at $`x`. A following `w := x + 1` could therefore be compiled as `w := 8`. If the second branch assigned 8 to $`x`, the claim “$`x` is 7” would be false on some runs. This session makes “known” precise, computes the known facts for every command, and proves that they hold in every final state. Session 18 uses these facts to rewrite programs.
-
-*In this session.*
-
-* *Definitions.* States, update and $`\mathrm{eval}` ([IMP language card A.2–A.3](imp-card/index.html#imp-a2)). Guards and their values $`B(b,\sigma)` ([A.4](imp-card/index.html#imp-a4)). The execution judgment $`\sigma\vdash c\Downarrow\sigma'` and its six rules ([A.5](imp-card/index.html#imp-a5)). Induction on execution derivations by height ([Session 3, §3.1](chapter-03/index.html#ch03-s1)). The invariant argument for a loop execution ([Session 12, §12.3](chapter-12/index.html#ch12-s3)).
-* *New terms.* Abstract state, concretization, precision order, join, abstract transfer. [Glossary](glossary/index.html)
-* *Theorem 17.8 (Soundness of the analysis).* For every command $`c`, states $`\sigma,\sigma'` and abstract state $`A`, if $`\sigma\vdash c\Downarrow\sigma'` and $`\sigma\in\gamma(A)`, then $`\sigma'\in\gamma(f^{\sharp}_{c}(A))`.
-* *Board case.* Conditional. Invert the execution to find the branch that ran, then split on the abstract value of the guard. When that value is $`\top`, pass from the branch result to the join with Lemma 17.3.
-* *Proof outline.* Structural induction on $`c` with $`P(c)\coloneqq\forall\sigma,\sigma',A,\ (\sigma\vdash c\Downarrow\sigma'\land\sigma\in\gamma(A))\Rightarrow\sigma'\in\gamma(f^{\sharp}_{c}(A))`. The abstract state is quantified inside $`P(c)` because the sequence case applies the hypothesis for $`c_2` at $`f^{\sharp}_{c_1}(A)`. In the loop case, fix $`X=f^{\sharp}_{W}(A)` and prove $`\sigma\in\gamma(X)\Rightarrow\sigma'\in\gamma(X)` by a second induction on the loop execution, using Lemma 17.7.
-* *From Session 16.* Session 16 proved a property of every terminating execution by induction on its derivation, with the code position and the stack quantified inside the induction property. Here the outer induction is on the command, because the abstract transfer is defined by recursion on the command, and the abstract state is quantified inside. Induction on derivations returns inside the loop case, as in Session 12.
 
 # Abstract states
 %%%
@@ -112,7 +103,7 @@ $$`P(c)\coloneqq\forall\sigma,\sigma',A,\ \bigl(\sigma\vdash c\Downarrow\sigma'\
 
 *Sequence.* Let $`c=c_1;c_2`. Assume $`\sigma\vdash c_1;c_2\Downarrow\sigma'` and $`\sigma\in\gamma(A)`. Inversion gives a state $`\sigma_1` with $`\sigma\vdash c_1\Downarrow\sigma_1` and $`\sigma_1\vdash c_2\Downarrow\sigma'`. Apply $`P(c_1)` at $`\sigma,\sigma_1,A` to get $`\sigma_1\in\gamma(f^{\sharp}_{c_1}(A))`. Apply $`P(c_2)` at $`\sigma_1,\sigma'` and the abstract state $`f^{\sharp}_{c_1}(A)` to get $`\sigma'\in\gamma(f^{\sharp}_{c_2}(f^{\sharp}_{c_1}(A)))=\gamma(f^{\sharp}_{c_1;c_2}(A))`. The second hypothesis is used at an abstract state other than $`A`. This is why $`P(c)` quantifies $`A`.
 
-*Conditional (board case).* Let $`c=I=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`. The induction hypotheses are as follows. We name the bound states $`\sigma'',\sigma'''` and the bound abstract state $`A'`.
+*Conditional.* Let $`c=I=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`. The induction hypotheses are as follows. We name the bound states $`\sigma'',\sigma'''` and the bound abstract state $`A'`.
 
 $$`\begin{aligned}
 P(c_1)&:\quad\forall\sigma'',\sigma''',A',\ \bigl(\sigma''\vdash c_1\Downarrow\sigma'''\land\sigma''\in\gamma(A')\bigr)\Rightarrow\sigma'''\in\gamma(f^{\sharp}_{c_1}(A')),\\
@@ -165,6 +156,16 @@ number := false
 *17.4.* Suppose the loop transfer returned $`A` itself. Let $`W` be `while x ≤ 0 do x := x + 1` and $`A=\{x\mapsto0\}`. Find a run of $`W` that violates Theorem 17.8. Which of the two inclusions fails? Compute $`f^{\sharp}_{W}(A)` by Definition 17.6.
 
 *Further problem.* Design two branch results whose join describes states that neither describes. Find an equation between two variables that holds in every state either branch result describes. Prove that no single abstract state describes exactly the union of the two sets of states.
+
+::::proofExercise
+Prove soundness of the analysis for a conditional. When the abstract guard is $`\top`, explain why the join still covers the result of the branch that ran.
+
+:::disclosure
+Proof outline
+
+Structural induction on $`c` with $`P(c)\coloneqq\forall\sigma,\sigma',A,\ (\sigma\vdash c\Downarrow\sigma'\land\sigma\in\gamma(A))\Rightarrow\sigma'\in\gamma(f^{\sharp}_{c}(A))`. The abstract state is quantified inside $`P(c)` because the sequence case applies the hypothesis for $`c_2` at $`f^{\sharp}_{c_1}(A)`. In the loop case, fix $`X=f^{\sharp}_{W}(A)` and prove $`\sigma\in\gamma(X)\Rightarrow\sigma'\in\gamma(X)` by a second induction on the loop execution, using Lemma 17.7.
+:::
+::::
 
 # Reading for the Seminar
 %%%

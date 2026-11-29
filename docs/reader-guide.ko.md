@@ -1,10 +1,12 @@
 # PL 스터디 교재 이용 안내
 
-매주 모두 같은 장을 읽고, 돌아가며 한 사람이 그 장을 발표합니다. 교재는 영어로 읽고 질문과 토론은 한국어로 해도 됩니다. [교재 목차](https://maokami.github.io/pl-semantics-seminar/)
+매주 모두 같은 장을 읽고, 돌아가며 한 사람이 그 장을 발표합니다. 영어 원문을 기준으로 읽고, 제목 아래에 **한국어**가 있는 장은 번역판과 바로 대조할 수 있습니다. 두 판의 질문과 토론은 같은 곳에 모입니다. [교재 목차](https://maokami.github.io/pl-semantics-seminar/)
 
 ## 모임 전 · 이번 장 읽기
 
-도입 문단 뒤의 **In this session**에서 이번 장의 대표 정리와 칠판에서 다룰 경우를 확인하세요. 본문을 읽다가 증명의 한 단계가 걸리면 그 문장을 선택하세요. 수식을 선택하기 어려우면 장 끝의 **Choose a passage**를 누르고 문단을 고를 수 있습니다.
+1장의 한 시간 모임에서는 예 1.2의 유도 트리를 그린 뒤 정리 1.3의 두 방향을 증명합니다. 전체 해답과 원전 해설은 필요할 때 펼쳐 보세요. [예 1.2](https://maokami.github.io/pl-semantics-seminar/chapter-01/#ch01-s4-p-example-1-2) · [정리 1.3](https://maokami.github.io/pl-semantics-seminar/chapter-01/#ch01-s5-p-theorem-1-3)
+
+본문을 읽다가 증명의 한 단계가 걸리면 그 문장을 선택하세요. 수식을 선택하기 어려우면 장 끝의 **Choose a passage**를 누르고 문단을 고를 수 있습니다.
 
 | 하고 싶은 일 | 교재에서 하는 방법 |
 |---|---|
@@ -25,7 +27,7 @@ GitHub에서 질문을 올리거나 삭제한 뒤 교재 탭으로 돌아오면 
 
 ## 직접 해 보기
 
-각 장의 **Exercises**에는 번호가 붙은 연습문제가 먼저 나오고, 그 아래에 **Reconstruct the proof**가 있습니다. 이를 펼쳐 이번 장의 칠판 문제를 직접 풀어 보세요. 4–38장에서는 **Show proof outline**을 눌러 원고의 증명 개요와 대조할 수 있습니다. 나머지 연습문제도 먼저 풀어 보고 **Solutions and Further Reading**에서 풀이를 대조하세요. 1–3회에는 **Exercises → Open Lean editor**가 있습니다. 1회에서는 상태에서 변수 x의 값이 3일 때 x + 4가 7로 평가된다는 증명을 완성합니다. 편집기에서 `plusFour`를 찾아 `sorry`를 증명으로 바꿔 보세요. 작성한 코드는 편집기의 다운로드 기능으로 보관할 수 있습니다. 여러 파일을 함께 보려면 **Open project workspace**에서 실습 저장소 전체를 열 수 있습니다. [Lean 실습 저장소](https://github.com/Maokami/pl-semantics-labs)
+**Exercises**를 펼치면 번호가 붙은 연습문제 뒤에 이번 장의 증명이나 계산을 직접 해 볼 문제가 있습니다. 먼저 풀어 본 뒤 문제 아래의 힌트를 펼쳐 보세요. 나머지 연습문제도 먼저 풀어 보고 **Solutions and Further Reading**에서 풀이를 대조하세요. 1–3회에는 **Exercises → Open Lean editor**가 있습니다. 1회에서는 상태에서 변수 x의 값이 3일 때 x + 4가 7로 평가된다는 증명을 완성합니다. 편집기에서 `plusFour`를 찾아 `sorry`를 증명으로 바꿔 보세요. 작성한 코드는 편집기의 다운로드 기능으로 보관할 수 있습니다. 여러 파일을 함께 보려면 **Open project workspace**에서 실습 저장소 전체를 열 수 있습니다. [Lean 실습 저장소](https://github.com/Maokami/pl-semantics-labs)
 
 ## 발표를 맡은 주
 
