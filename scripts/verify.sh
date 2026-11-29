@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 -m unittest discover -s tests
 python3 verso/check_translation.py
+python3 verso/translation.py
 for asset in composer reader study study-math workbook; do
   node --check "verso/static/$asset.js"
 done

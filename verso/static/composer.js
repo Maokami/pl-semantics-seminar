@@ -1,6 +1,7 @@
 (() => {
   const panel = document.querySelector('.study');
   if (!panel) return;
+  const edition = document.documentElement.lang === 'ko' ? 'ko/' : '';
   const {session, revision} = panel.dataset;
   const sections = [...panel.closest('main').querySelectorAll('h1[id], h2[id], h3[id]')].filter(h => !panel.contains(h));
   const root = 'https://github.com/Maokami/pl-semantics-seminar';
@@ -64,10 +65,10 @@
     choices.querySelector('div').replaceChildren(...formulas.map(tex => formulaButton(tex, tex)));
   }
   for (const h of sections) select.add(new Option(nameOf(h), h.id));
-  const publicChapter = new URL("https://maokami.github.io/pl-semantics-seminar/chapter-" + session + "/");
+  const publicChapter = new URL("https://maokami.github.io/pl-semantics-seminar/" + edition + "chapter-" + session + "/");
   let copiedBody;
   let mode, quoted, passage, focusOrigin, draftScope;
-  const draftKey = () => 'pl-composer:' + session + ':' + mode + ':' + draftScope;
+  const draftKey = () => 'pl-composer:' + edition + session + ':' + mode + ':' + draftScope;
   function storeDraft() {
     try { sessionStorage.setItem(draftKey(), JSON.stringify({text:message.value, section:select.value, quote:quoted, passage})); } catch {}
   }
@@ -79,7 +80,7 @@
     try {
       draft = JSON.parse(sessionStorage.getItem(draftKey()));
       if (!draft) {
-        const legacy = JSON.parse(sessionStorage.getItem('pl-composer:' + session + ':' + mode));
+        const legacy = JSON.parse(sessionStorage.getItem('pl-composer:' + edition + session + ':' + mode));
         draft = legacy && (legacy.passage || 'chapter') === draftScope ? legacy : {};
       }
     } catch { draft = {}; }

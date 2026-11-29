@@ -93,6 +93,11 @@ number := false
   * Rules describing the execution of programs. Big-step rules relate a computation to its result. Small-step rules relate successive configurations.
   * Session 1 · [§1.4](chapter-01/index.html#ch01-s4)
 *
+  * totality
+  * 전체성
+  * Every input has a result in the relation. Determinacy additionally says there is at most one.
+  * Session 1 · [§1.5](chapter-01/index.html#ch01-s5)
+*
   * arithmetic expression
   * 산술식
   * A literal, a variable, or a sum or difference of two expressions.

@@ -15,9 +15,22 @@ if (location.protocol === 'file:') {
 (() => {
   if (!document.querySelector('main .study')) return;
   const kinds = new Map([
+    ['연습문제', 'exercises'], ['세미나 읽기', 'seminar'],
+    ['해답과 더 읽을거리', 'solutions'], ['출처와 형식화', 'sources'],
     ['Exercises', 'exercises'], ['Reading for the Seminar', 'seminar'],
     ['Solutions and Further Reading', 'solutions'], ['Sources and Formalization', 'sources'],
   ]);
+  const alternate = document.querySelector('a.edition-link');
+  function updateAlternate() {
+    if (!alternate || alternate.pathname.endsWith('/ko/index.html')) return;
+    const url = new URL(alternate.href);
+    const question = new URL(location.href).searchParams.get('question');
+    if (question) url.searchParams.set('question', question);
+    url.hash = location.hash;
+    alternate.href = url.href;
+  }
+  updateAlternate();
+  window.addEventListener('hashchange', updateAlternate);
   const disclosures = [];
   for (const heading of document.querySelectorAll('main section > h2[id]')) {
     const name = heading.textContent.replace(/🔗/g, '').trim().replace(/^\d+(?:\.\d+)*\.?\s+/, '');

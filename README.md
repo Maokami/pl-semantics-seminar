@@ -6,7 +6,7 @@
 
 [공개 교재](https://maokami.github.io/pl-semantics-seminar/) · [스터디원 이용 안내](docs/reader-guide.ko.md)
 
-공개판은 영어 38장입니다. 한국어 1–7장 초안은 [원고 폴더](verso/PLBook/Ko)에 있습니다. [질문하기](https://github.com/Maokami/pl-semantics-seminar/discussions/categories/q-a) · [정정 제안](https://github.com/Maokami/pl-semantics-seminar/issues/new?template=correction.md) · [직접 PR로 고치기](docs/feedback-maintenance.ko.md#사람이-직접-고치는-경우)
+영어 38장을 기준으로 한국어 번역을 한 장씩 검토해 공개합니다. [한국어판 읽기와 번역 절차](docs/korean-translation.ko.md) [질문하기](https://github.com/Maokami/pl-semantics-seminar/discussions/categories/q-a) · [정정 제안](https://github.com/Maokami/pl-semantics-seminar/issues/new?template=correction.md) · [직접 PR로 고치기](docs/feedback-maintenance.ko.md#사람이-직접-고치는-경우)
 
 Actions나 Claude 사용량에 도달하면 [수동 검토·결제·재개 안내](docs/review-recovery.ko.md)를 이용하세요.
 

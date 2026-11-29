@@ -15,9 +15,9 @@ CHAPTER = '/chapter-01/index.html'
 
 class ChapterHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path == CHAPTER:
+        if self.path in (CHAPTER, '/ko' + CHAPTER):
             script = (ROOT / 'tests/reader-smoke.js').read_text()
-            page = (SITE / CHAPTER.lstrip('/')).read_text().replace('</body>', f'<script>{script}</script></body>')
+            page = (SITE / self.path.lstrip('/')).read_text().replace('</body>', f'<script>{script}</script></body>')
             self.send_response(200)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
             self.send_header('Content-Security-Policy', "default-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'")
@@ -45,14 +45,19 @@ def main():
             chrome = shutil.which('google-chrome') or shutil.which('chromium')
             if not chrome:
                 raise SystemExit('Chrome is required. On macOS use --serve and cmux browser.')
-            result = subprocess.run([chrome, '--headless', '--disable-gpu', '--disable-dev-shm-usage',
-                                     '--window-size=390,844', '--user-data-dir=' + profile,
-                                     '--virtual-time-budget=5000', '--dump-dom', url],
-                                    stdout=subprocess.PIPE, text=True, timeout=45, check=True)
-            if 'data-reader-test="passed"' not in result.stdout:
-                start = result.stdout.find('<body')
-                raise SystemExit('Reader smoke failed: ' + result.stdout[start:result.stdout.find('>', start)+1])
-            print('Reader smoke passed')
+            pages = [url]
+            alternate = SITE / 'ko' / CHAPTER.lstrip('/')
+            if alternate.is_file() and 'class="study"' in alternate.read_text():
+                pages.append(url.replace(CHAPTER, '/ko' + CHAPTER))
+            for page in pages:
+                result = subprocess.run([chrome, '--headless', '--disable-gpu', '--disable-dev-shm-usage',
+                                         '--window-size=390,844', '--user-data-dir=' + profile,
+                                         '--virtual-time-budget=5000', '--dump-dom', page],
+                                        stdout=subprocess.PIPE, text=True, timeout=45, check=True)
+                if 'data-reader-test="passed"' not in result.stdout:
+                    start = result.stdout.find('<body')
+                    raise SystemExit('Reader smoke failed: ' + result.stdout[start:result.stdout.find('>', start)+1])
+                print('Reader smoke passed:', page)
         server.shutdown()
 
 

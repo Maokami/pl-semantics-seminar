@@ -115,6 +115,9 @@ def update_pages(site):
             if sources:
                 s = s.replace('<strong>In this session.</strong>', '<strong>In this session.</strong> '
                               + f'<a href="{chapter_url}#{sources[1]}">Sources and proof status</a>', 1)
+            if ch == 1:
+                s = s.replace('>Sources and proof status</a>', '>Sources and proof status</a> · '
+                              '<a href="chapter-01/#ch01-s8">60-minute seminar plan</a>', 1)
             before, nav, after = s.rpartition('<nav class="prev-next-buttons">')
             if not nav:
                 raise ValueError(f'Chapter navigation missing in {p}')

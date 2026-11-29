@@ -102,3 +102,7 @@ main .course-toc section p {margin:.1rem 0 .65rem; color:#43576b}
 }
 /* Keep KaTeX's positioned accessibility layer inside each scrollable formula. */
 main .math {position:relative}
+
+.edition-link { display: inline-block; margin-block: .25rem .75rem; }
+.edition-index { max-width: 48rem; margin: 2rem auto; padding-inline: 1rem; font: 1rem/1.65 system-ui, sans-serif; }
+.edition-index li:target { outline: 2px solid currentColor; }

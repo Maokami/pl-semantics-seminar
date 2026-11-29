@@ -64,3 +64,24 @@ for i in range(1, 39):
 for asset in ("study.js", "study-math.js", "composer.js", "composer.css", "workbook.js"):
     assert (ROOT / "static" / asset).is_file(), asset
 print("38 chapters checked, including the three Lean exercises and discussion threads.")
+
+from translation import state
+
+for number in range(1, 39):
+    slug = f'chapter-{number:02}'
+    english = (ROOT / slug / 'index.html').read_text()
+    if state(number) != 'current':
+        assert f'ko/index.html#ch{number:02}' in english
+        continue
+    korean = (ROOT / 'ko' / slug / 'index.html').read_text()
+    assert f'href="ko/{slug}/index.html">한국어</a>' in english
+    assert f'href="{slug}/index.html">English</a>' in korean
+    assert '<html lang="ko">' in korean and '<base href="../../">' in korean
+    en, ko = Chapter(), Chapter()
+    en.feed(english)
+    ko.feed(korean)
+    assert en.passages == ko.passages, (slug, 'bilingual passage IDs')
+    assert en.panels[0]['data-thread'] == ko.panels[0]['data-thread']
+    assert en.panels[0]['data-revision'] == ko.panels[0]['data-revision']
+    assert any(f'/PLBook/Translations/Ch{number:02}.lean' in url for url in ko.links)
+print('Korean edition links, passage parity, source revisions and discussion mappings checked.')

@@ -6,7 +6,7 @@ import re
 
 DIRECTORY = Path(__file__).resolve().parents[1] / 'feedback/reviews'
 REPO = 'https://github.com/Maokami/pl-semantics-seminar'
-TARGET = re.compile(r'chapter-(0[1-9]|[12][0-9]|3[0-8])/#(ch[0-9]{2}(?:-[a-z0-9]+)*)')
+TARGET = re.compile(r'(?:ko/)?chapter-(0[1-9]|[12][0-9]|3[0-8])/#(ch[0-9]{2}(?:-[a-z0-9]+)*)')
 SOURCE = re.compile(re.escape(REPO) + r'/(issues|discussions)/([1-9][0-9]*)(?:#discussioncomment-[0-9]+)?')
 LABELS = {'change': 'Published correction', 'no-change': 'Reviewed · no change', 'needs-discussion': 'Further discussion'}
 
@@ -35,6 +35,8 @@ def chapter_reviews(page, number):
             if f'id="{old}"' not in page:
                 raise ValueError(f'Passage alias requires an addressable paragraph: {anchor}')
         label = LABELS[record['disposition']]
+        if record['target'].startswith('ko/'):
+            label += ' · 한국어판'
         rows.append(f'<li data-review-source="{source[1]}/{source[2]}">{label} · '
                     f'<a href="{html.escape(record["source_url"], quote=True)}">Feedback #{source[2]}</a> · '
                     f'<a href="{record["target"]}">View passage</a></li>')

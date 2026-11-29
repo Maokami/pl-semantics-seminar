@@ -41,6 +41,8 @@ def manual_queue(workflow):
             return f'Queue lookup unavailable. [Open corrections on GitHub]({repo}/issues?q=is%3Aopen+label%3A%22textbook+feedback%22).'
         links = [f'- [{item["kind"]} #{item["number"]}]({item["url"]}) · revision `{item["key"][:12]}`' for item in items]
         return f'Pending feedback ({len(items)})' + ('\n\n' + '\n'.join(links) if links else '')
+    if workflow == 'korean-translation':
+        return f'[Translation queue and offline commands]({repo}/blob/curriculum-v1.2/docs/korean-translation.ko.md)'
     if workflow == 'maintenance-triage':
         return f'[Maintainer dashboard]({repo}/issues/27) · [Open proposals]({repo}/pulls)'
     if workflow == 'seminar-brief':
@@ -51,7 +53,7 @@ def manual_queue(workflow):
 def main():
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('workflow', choices=['reader-feedback', 'reader-correction', 'maintenance-triage', 'seminar-brief'])
+    parser.add_argument('workflow', choices=['reader-feedback', 'reader-correction', 'maintenance-triage', 'seminar-brief', 'korean-translation'])
     workflow = parser.parse_args().workflow
     reason = hold_reason(workflow, os.environ, datetime.now(timezone.utc))
     with Path(os.environ['GITHUB_OUTPUT']).open('a') as out:

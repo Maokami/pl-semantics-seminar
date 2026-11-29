@@ -1,7 +1,7 @@
 name: Reader feedback checks and decisions
 on:
   workflow_run:
-    workflows: [Continuous reader feedback, Publish textbook]
+    workflows: [Continuous reader feedback, Continuous Korean translation, Publish textbook]
     types: [completed]
     branches: [curriculum-v1.2]
   pull_request_target:
@@ -66,6 +66,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          fetch-depth: 0
           ref: ${{ matrix.sha }}
           persist-credentials: false
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
@@ -77,6 +78,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - run: bash scripts/verify.sh
+        env:
+          TRANSLATION_BASE: ${{ matrix.base }}
       - run: python3 scripts/check_reader_browser.py
       - name: Readable preview for the maintainer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

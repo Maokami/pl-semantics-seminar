@@ -1,5 +1,5 @@
 // Runs on the generated chapter, with external requests disabled by the test server.
-window.addEventListener('load', () => {
+window.addEventListener('load', async () => {
   function check(condition, message) {
     if (!condition) throw new Error(message);
   }
@@ -41,6 +41,31 @@ window.addEventListener('load', () => {
     pick(blocks[1]);
     menu.children[5].click();
     check(menu.hidden && document.activeElement === blocks[1], 'Close lost the reading position');
+    const korean = document.documentElement.lang === 'ko';
+    const publicPath = (korean ? '/ko' : '') + '/chapter-01/';
+    let clipboard = '';
+    Object.defineProperty(navigator, 'clipboard', {value: {writeText: async text => { clipboard = text; }}});
+    const equation = document.getElementById(expected);
+    pick(equation);
+    await menu.children[0].onclick(new Event('click'));
+    check(clipboard.endsWith(publicPath + '#' + expected), 'Copy lost the edition or passage');
+    pick(equation);
+    await menu.children[3].onclick();
+    check(clipboard.startsWith('> ') && clipboard.includes(publicPath + '#' + expected)
+      && document.activeElement.id === 'chapter-discussion', 'Discussion quote did not carry its passage');
+    for (const action of [1, 2]) {
+      pick(equation);
+      menu.children[action].click();
+      message.value = 'Test the destination';
+      message.dispatchEvent(new Event('input'));
+      let destination;
+      window.open = target => { destination = new URL(target); };
+      dialog.querySelector('form').requestSubmit();
+      check(destination.pathname.endsWith(action === 1 ? '/discussions/new' : '/issues/new')
+        && destination.searchParams.get('body').includes(publicPath + '#' + expected),
+        'GitHub handoff lost its edition or intent');
+      close();
+    }
     document.body.dataset.readerTest = 'passed';
   } catch (error) {
     document.body.dataset.readerTest = error.message;

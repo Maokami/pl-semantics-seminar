@@ -2,6 +2,8 @@
   const panel = document.querySelector('main .study');
   if (!panel) return;
   const {session, thread, revision} = panel.dataset;
+  const korean = document.documentElement.lang === 'ko';
+  const edition = korean ? 'ko/' : '';
   const main = panel.closest('main');
   const url = new URL(location.href);
   const headings = [...main.querySelectorAll('h1[id],h2[id],h3[id]')].filter(h => !panel.contains(h));
@@ -179,14 +181,14 @@
     s.src = 'https://giscus.app/client.js'; s.crossOrigin = 'anonymous'; s.async = true;
     Object.assign(s.dataset, {repo:'Maokami/pl-semantics-seminar', repoId:'R_kgDOV5jDyw',
       category, categoryId, mapping:number ? 'number' : 'specific',
-      term:number || tag + ' · ' + title(headings[0]), strict:'1', reactionsEnabled:'0',
-      inputPosition:'top',theme:'light',lang:'en'});
+      term:number || tag + ' · ' + (panel.dataset.englishTitle || title(headings[0])), strict:'1', reactionsEnabled:'0',
+      inputPosition:'top',theme:'light',lang:korean ? 'ko' : 'en'});
     s.onerror = () => help.append(' The embedded comments could not load. Use the GitHub link above.');
     comments.querySelector('.giscus').append(s);
   }
   whenVisible(comments, loadComments);
 
-  const key = 'pl-study-notes:' + session;
+  const key = 'pl-study-notes:' + edition + session;
   const saved = panel.querySelector('.saved div');
   let notes = [];
   try { notes = JSON.parse(localStorage.getItem(key)) || []; } catch {}
@@ -215,12 +217,12 @@
   menu.setAttribute('role', 'group');
   menu.setAttribute('aria-label', 'Share selected passage');
   const button = label => Object.assign(document.createElement('button'), {type:'button', textContent:label});
-  const copy = link('Copy passage link', '#');
-  const ask = link('Ask a question', '#');
-  const propose = link('Suggest a correction', '#');
-  const discuss = button('Copy quote for chapter discussion');
-  const save = button('Save on this device');
-  const close = button('Close');
+  const copy = link(korean ? '문단 링크 복사' : 'Copy passage link', '#');
+  const ask = link(korean ? '질문하기' : 'Ask a question', '#');
+  const propose = link(korean ? '정정 제안' : 'Suggest a correction', '#');
+  const discuss = button(korean ? '장 토론에 인용할 문장 복사' : 'Copy quote for chapter discussion');
+  const save = button(korean ? '이 기기에 저장' : 'Save on this device');
+  const close = button(korean ? '닫기' : 'Close');
   menu.append(copy, ask, propose, discuss, save, close);
   const status = document.createElement('div');
   status.className = 'passage-status';
@@ -274,7 +276,7 @@
     status.textContent = '';
     const h = sectionAt(block);
     selected = {id:h.id, passage:block.id, quote};
-    const u = new URL('https://maokami.github.io/pl-semantics-seminar/chapter-' + session + '/');
+    const u = new URL('https://maokami.github.io/pl-semantics-seminar/' + edition + 'chapter-' + session + '/');
     u.hash = block.id;
     copy.href = u.href;
     const context = markdownQuote(quote) + '\n\n' + u.href + '\nRevision: ' + revision;
