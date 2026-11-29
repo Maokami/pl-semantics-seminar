@@ -42,7 +42,7 @@ def chapter_link(n, ko=False):
     return f'{chapter_slug(n, ko)}/index.html'
 
 
-def reader_buttons(page, current, order, names):
+def reader_buttons(page, current, order, names, translated=()):
     position = order.index(current) if current is not None else -1
     buttons = []
     for rel, offset in [('prev', -1), ('next', 1)]:
@@ -52,16 +52,23 @@ def reader_buttons(page, current, order, names):
             where = f'<span class="where">{n}. {html.escape(names[n])}</span>'
             arrow = '<span class="arrow">←</span>' if offset < 0 else '<span class="arrow">→</span>'
             body = arrow + where if offset < 0 else where + arrow
-            buttons.append(f'<a class="local-button active" rel="{rel}" href="{chapter_link(n)}">{body}</a>')
+            target = ('ko/' if n in translated else '') + chapter_link(n)
+            buttons.append(f'<a class="local-button active" rel="{rel}" href="{target}">{body}</a>')
     return re.sub(r'<nav class="prev-next-buttons">.*?</nav>',
                   lambda _: '<nav class="prev-next-buttons">' + ''.join(buttons) + '</nav>',
                   page, flags=re.S)
 
-def course_nav(groups, names, current, sidebar, reference=None):
+def course_nav(groups, names, current, sidebar, reference=None, korean_rows=None):
     blocks = []
-    for first, _, _, label, chapters in groups:
+    for part, (first, _, korean, label, chapters) in enumerate(groups, 1):
+        if korean_rows is not None:
+            label = f'{part}부 · {korean}'
         rows = []
         for n in chapters:
+            if korean_rows is not None:
+                target = '' if sidebar else f' id="ch{n:02}"'
+                rows.append(f'<li{target}>{korean_rows[n]}</li>')
+                continue
             meeting = f'Session {n}'
             active = ' aria-current="page"' if current == n else ''
             rows.append(f'<li><a{active} href="{chapter_link(n)}"><span class="meeting-no">{meeting}</span>'
@@ -72,16 +79,21 @@ def course_nav(groups, names, current, sidebar, reference=None):
             blocks.append(f'<details{opened}><summary>{label}</summary>{listing}</details>')
         else:
             blocks.append(f'<section><h3>{label}</h3>{listing}</section>')
+    ref_title = '참조 자료' if korean_rows is not None else 'Reference materials'
+    korean_refs = {'imp-card': 'IMP 언어 카드', 'machine-card': '스택 기계 카드',
+                   'lambda-card': '람다 언어 카드', 'glossary': '영한 용어집'}
     links = []
     for slug, label in REFERENCES:
+        if korean_rows is not None:
+            label = korean_refs[slug]
         active = ' aria-current="page"' if slug == reference else ''
         links.append(f'<li><a{active} href="{slug}/index.html">{label}</a></li>')
     listing = '<ul>' + ''.join(links) + '</ul>'
     if sidebar:
         opened = ' open' if reference else ''
-        blocks.append(f'<details{opened}><summary>Reference materials</summary>{listing}</details>')
+        blocks.append(f'<details{opened}><summary>{ref_title}</summary>{listing}</details>')
     else:
-        blocks.append(f'<section><h3>Reference materials</h3>{listing}</section>')
+        blocks.append(f'<section><h3>{ref_title}</h3>{listing}</section>')
     return '<div class="course-toc">' + ''.join(blocks) + '</div>'
 
 

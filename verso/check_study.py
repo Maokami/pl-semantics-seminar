@@ -96,3 +96,16 @@ for number in range(1, 39):
     assert en.panels[0]['data-revision'] == ko.panels[0]['data-revision']
     assert any(f'/PLBook/Translations/Ch{number:02}.lean' in url for url in ko.links)
 print('Korean edition links, passage parity, source revisions and discussion mappings checked.')
+
+# Both language choices should open the same book UI, including when the sidebar is collapsed.
+for relative, alternate in [('index.html', 'ko/index.html'), ('ko/index.html', 'index.html')]:
+    home = (ROOT / relative).read_text()
+    for element in ('<header>', 'id="toggle-toc"', 'class="split-toc book"', 'class="titlepage"',
+                    'class="prev-next-buttons"', 'href="book.css"', 'class="edition-switch"'):
+        assert element in home, (relative, element)
+    assert f'href="{alternate}"' in home.split('class="edition-switch"', 1)[1].split('</nav>', 1)[0]
+ko_home = (ROOT / 'ko/index.html').read_text()
+assert '<base href="../">' in ko_home
+for n in range(1, 39):
+    assert ko_home.count(f'id="ch{n:02}"') == 1, n
+print('Both homepages share the reader layout, edition switch and chapter targets.')
