@@ -20,15 +20,15 @@ An integer gives us its own value. For a variable, we look up the value it has b
 tag := "ch01-s1"
 %%%
 
-*Definition 1.1 (Arithmetic expressions).* Let $`x` range over variable names (strings) and $`n` over mathematical integers. An expression is a finite tree built with four constructors:
+*Definition 1.1 (Arithmetic expressions).* Let $`x` range over variable names (strings) and $`n` over mathematical integers. An expression is a finite tree. A leaf holds an integer or a variable name. To make a larger tree, join two expression trees under a plus or minus sign:
 
 $$`e ::= n \mid x \mid (e_1+e_2) \mid (e_1-e_2).`
 
-A minus sign at an internal node denotes binary subtraction. A negative integer at a leaf is a literal.
+The line above tells us which expressions we can write for this calculator. Both $`4` and $`x` are expressions. Adding or subtracting two expressions gives us another expression. We can therefore use all of $`x+4` inside a larger expression, such as $`(x+4)-1`. The letters $`e_1` and $`e_2` mark places where expressions we have already built can go.
 
-This is *BNF-style notation* (Backus–Naur Form), used here to describe trees rather than a grammar for parsing strings. Arithmetic expressions form a *syntactic category*: one kind of object described by the grammar. The letters are *metavariables*: $`e`, $`e_1` and $`e_2` stand for expressions, $`n` for integers and $`x` for variable names. The symbol $`::=` introduces alternatives, separated by vertical bars. In the grammar $`x` stands for any name. In the example $`x+4` it is one particular name.
+Read $`::=` as “has one of the following forms”. Each vertical bar separates two alternatives. Listing the forms this way is *BNF-style notation* (Backus–Naur Form). Letters that stand for objects in the grammar are called *metavariables*. Here $`e` stands for an expression, $`n` for an integer, and $`x` for a variable name. In the example $`x+4`, the letter names one particular variable. An integer written directly in an expression is a *literal*. A negative literal is a single leaf, whereas subtraction joins two trees.
 
-A *constructor* builds a tree from its parts. We write $`\operatorname{lit}(n)`, $`\operatorname{var}(x)`, $`\operatorname{add}(e_1,e_2)` and $`\operatorname{sub}(e_1,e_2)` when we want to name the constructors explicitly. A programmer may read Definition 1.1 as a datatype with these four cases. We use $`x + 4` as a concrete notation for $`\operatorname{add}\left( {\operatorname{var}(x),\operatorname{lit}(4)} \right)`, the tree
+Each of the four alternatives gives a way to build an expression. Such a building operation is called a *constructor*. An integer gives the leaf $`\operatorname{lit}(n)`; a name gives the leaf $`\operatorname{var}(x)`. With two expression trees we can build either $`\operatorname{add}(e_1,e_2)` or $`\operatorname{sub}(e_1,e_2)`. For instance, writing $`x + 4` builds the tree $`\operatorname{add}\left( {\operatorname{var}(x),\operatorname{lit}(4)} \right)`. We can draw it before we know the value of the variable:
 
 $$`\begin{matrix} & \operatorname{add} & \\ \swarrow & & \searrow \\ \operatorname{var}(x) & & \operatorname{lit}(4) \end{matrix}`
 
@@ -38,7 +38,7 @@ Every expression has exactly one outermost constructor, and the children of a bi
 
 This is an *inductive definition*: expressions are exactly the trees obtained by finitely many applications of the four constructors. Equivalently, they form the smallest set of trees closed under these constructors. The induction principle follows this construction.
 
-*Structural induction* proves a property $`P(e)` by considering each constructor. At a binary node, the claims $`P(e_1)` and $`P(e_2)` for its two immediate children are the *induction hypotheses*. The property $`P` is the *induction property*. To prove $`\forall e\in E,\ P(e)`, that is, $`P(e)` for every expression $`e`, it suffices to prove
+To prove a property $`P(e)` of every expression, first prove it for both kinds of leaf. Then show that whenever it holds for two expressions, it also holds for the sum and the difference built from them. This proof method is *structural induction*. At a binary node, the claims $`P(e_1)` and $`P(e_2)` for its two immediate children are the *induction hypotheses*. The property $`P` is the *induction property*. To prove $`\forall e\in E,\ P(e)`, that is, $`P(e)` for every expression $`e`, it suffices to prove
 
 $$`\begin{aligned}
 &P(n)\ \text{for every integer}\ n,\qquad P(x)\ \text{for every name}\ x,\\
@@ -58,7 +58,7 @@ An update builds a new state and leaves $`\sigma` unchanged: $`\sigma[x\mapsto 8
 tag := "ch01-s2"
 %%%
 
-*Definition 1.3 (Evaluation).* The evaluation function is defined by *structural recursion*. There is one equation per constructor, and recursive calls are made only on immediate children. At each binary node it obtains the two operand values in the same state.
+*Definition 1.3 (Evaluation).* To find the value of $`x+4`, look up the value of the variable and add four. If the left part is itself a sum or a difference, first find the values of its two parts in the same state, then add or subtract. In general, the outermost constructor tells us which equation to use. At a sum or a difference, the function calls itself on the two trees directly below the root (its immediate children). At an integer it returns that integer, and at a variable it looks up the value in the state. This way of defining a function is *structural recursion*. Each recursive call is on a smaller tree and eventually reaches a leaf. The four cases define the evaluation function $`\mathrm{eval}` as follows.
 
 $$`\begin{aligned}
 \mathrm{eval}(n,\sigma)&=n & \mathrm{eval}(x,\sigma)&=\sigma(x)\\
@@ -159,7 +159,7 @@ For instance, $`y\notin\mathrm{FV}(x+4)`, so Corollary 1.2 applied to the name $
 tag := "ch01-s4"
 %%%
 
-Why is $`7` a possible result for $`x+4` in $`\sigma`, and could $`8` also be justified? We answer by rules that justify proposed results without running $`\mathrm{eval}`. Write $`\sigma \vdash e \Downarrow n` for the claim that $`e` evaluates to $`n` in $`\sigma`. Such a claim is a *judgment*. The turnstile $`\vdash` separates the input state from the expression, and the result after $`\Downarrow` is an integer. Both $`\sigma\vdash x+4\Downarrow7` and $`\sigma\vdash x+4\Downarrow8` are judgments; the rules decide which can be justified.
+Fix a state $`\sigma` with $`\sigma(x)=3`. How can we justify the result $`7` for $`x+4`? Could the same rules also justify $`8`? We answer by rules that justify proposed results without running $`\mathrm{eval}`. Write $`\sigma \vdash e \Downarrow n` for the claim that $`e` evaluates to $`n` in $`\sigma`. Such a claim is a *judgment*. The turnstile $`\vdash` separates the input state from the expression, and the result after $`\Downarrow` is an integer. Both $`\sigma\vdash x+4\Downarrow7` and $`\sigma\vdash x+4\Downarrow8` are judgments; the rules decide which can be justified.
 
 An *inference rule* puts its premises above the line and its conclusion below. Once every premise is justified, so is the conclusion. A rule with no premises is an *axiom*. Four rules govern evaluation. Like $`n`, the letters $`n_1` and $`n_2` stand for integers.
 

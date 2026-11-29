@@ -59,8 +59,8 @@ number := false
 *
   * syntactic category
   * 구문 범주
-  * One kind of syntactic object described by a grammar, such as arithmetic expressions.
-  * Session 1 · [§1.1](chapter-01/index.html#ch01-s1)
+  * A kind of phrase recognized by a grammar. For example, an if-command takes a Boolean expression as its guard and a command in each branch.
+  * Session 2 · [A.4](imp-card/index.html#imp-a4)
 *
   * inductive definition
   * 귀납적 정의

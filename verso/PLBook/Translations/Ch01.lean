@@ -1,5 +1,5 @@
--- English SHA-256: 5c71e941f0bce692a3c0bf316f31f2ace45c40d24d8c5332b930ce5f76c330fd
--- Terminology SHA-256: e2c29c9179202b7c6fd33729771a2cfa753780133cf3244cb748b6ff3e4cd1e7
+-- English SHA-256: 43df9cc5b5346fe979ccc8c06ed9c139ea4f6fb375baa5ad0b78f3b780d5a28f
+-- Terminology SHA-256: 0f6ef8838c405278fb89a93a75e177dcf47b55d6091ddffbdd5cb77b5cf46e41
 import PLBook.Disclosure
 import PLBook.IMP.Arithmetic
 
@@ -22,15 +22,15 @@ file := "chapter-01"
 tag := "ch01-s1"
 %%%
 
-*정의 1.1 (산술식).* $`x`는 변수 이름(문자열)을, $`n`은 수학적 정수를 나타낸다. 식은 다음 네 생성자로 만든 유한 트리다.
+*정의 1.1 (산술식).* $`x`는 변수 이름(문자열)을, $`n`은 수학적 정수를 나타낸다. 식은 유한 트리다. 잎 하나에는 정수나 변수 이름이 들어간다. 두 식의 트리를 덧셈이나 뺄셈 기호 아래에 붙이면 더 큰 식이 된다.
 
 $$`e ::= n \mid x \mid (e_1+e_2) \mid (e_1-e_2).`
 
-내부 노드의 빼기 기호는 이항 뺄셈을 나타낸다. 잎에 있는 음의 정수는 리터럴이다.
+위 한 줄은 이 계산기에 어떤 식을 쓸 수 있는지 알려 준다. $`4`도 식이고 $`x`도 식이다. 두 식을 더하거나 빼면 그 결과로 쓴 것 역시 하나의 식이다. 그래서 $`x+4`를 통째로 다른 식에 넣어 $`(x+4)-1`이라고 쓸 수 있다. 문법식의 $`e_1`과 $`e_2`는 이렇게 이미 만든 식이 들어갈 자리다.
 
-이 *BNF식 표기*(Backus–Naur Form)는 여기서 문자열을 파싱하는 문법 대신 트리의 구조를 기술하는 데 쓰인다. 산술식은 문법이 기술하는 대상의 한 종류, 곧 하나의 *구문 범주*(syntactic category)를 이룬다. 문법에 나오는 글자는 *메타변수*(metavariable)다. $`e`, $`e_1`, $`e_2`는 식을, $`n`은 정수를, $`x`는 변수 이름을 대신한다. 기호 $`::=` 오른쪽에는 가능한 형태를 세로줄로 구분해 나열한다. 문법에서 $`x`는 임의의 이름이고, 예제 $`x+4`에서는 특정한 한 이름이다.
+$`::=`는 “다음 중 한 가지 모양이다”라고 읽고, 세로줄은 각 경우를 나눈다. 이처럼 가능한 형태를 나열하는 표기를 *BNF식 표기*(Backus–Naur Form)라고 한다. 문법에서 어떤 대상을 대신하는 글자를 *메타변수*(metavariable)라고 한다. 여기서 $`e`는 식을, $`n`은 정수를, $`x`는 변수 이름을 대신한다. 예제 $`x+4`에서 글자 x는 특정한 변수 하나의 이름이다. 식에 직접 적은 정수를 *리터럴*(literal)이라고 한다. 음의 정수도 잎 하나이고, 뺄셈은 두 트리를 연결한다.
 
-*생성자*(constructor)는 각 부분을 받아 트리를 만든다. 생성자 이름을 드러낼 때는 $`\operatorname{lit}(n)`, $`\operatorname{var}(x)`, $`\operatorname{add}(e_1,e_2)`, $`\operatorname{sub}(e_1,e_2)`이라고 쓴다. 프로그래머라면 정의 1.1을 이 네 경우로 이루어진 자료형으로 읽어도 좋다. 예컨대 $`x + 4`는 다음 트리 $`\operatorname{add}\left( {\operatorname{var}(x),\operatorname{lit}(4)} \right)`를 글자로 적은 것이다.
+네 경우에는 각각 식을 만드는 방법이 하나씩 있다. 이처럼 재료를 받아 특정한 모양의 식을 만드는 연산을 *생성자*(constructor)라고 한다. 정수 하나로 잎 $`\operatorname{lit}(n)`을 만들고, 이름 하나로 잎 $`\operatorname{var}(x)`를 만든다. 두 식의 트리가 있으면 $`\operatorname{add}(e_1,e_2)`나 $`\operatorname{sub}(e_1,e_2)`를 만들 수 있다. 예컨대 $`x + 4`라고 쓰면 다음 트리 $`\operatorname{add}\left( {\operatorname{var}(x),\operatorname{lit}(4)} \right)`가 된다. 변수의 값을 몰라도 이 트리를 그릴 수 있다.
 
 $$`\begin{matrix} & \operatorname{add} & \\ \swarrow & & \searrow \\ \operatorname{var}(x) & & \operatorname{lit}(4) \end{matrix}`
 
@@ -40,7 +40,7 @@ $$`\begin{matrix} & \operatorname{add} & \\ \swarrow & & \searrow \\ \operatorna
 
 이것은 *귀납적 정의*(inductive definition)다. 네 생성자를 유한 번 적용해 얻는 트리들이 정확히 모든 식을 이룬다. 달리 말하면 식의 집합은 이 생성자들에 대해 닫혀 있는 가장 작은 트리 집합이다. 귀납 원리는 이 구성 방식을 따른다.
 
-*구조적 귀납법*으로 성질 $`P(e)`를 증명하려면 생성자를 하나씩 살펴본다. 이항 노드에서는 두 직접 자식에 대한 명제 $`P(e_1)`과 $`P(e_2)`가 *귀납가정*(induction hypothesis)이다. 증명하려는 성질 $`P`를 *귀납 성질*(induction property)이라 한다. $`\forall e\in E,\ P(e)`, 즉 모든 식 $`e`에 대해 $`P(e)`임을 보이려면 다음을 증명하면 충분하다.
+모든 식에서 성질 $`P(e)`가 성립함을 보이려면 먼저 두 종류의 잎에서 확인한다. 그다음 두 식에서 성립한다고 가정하고, 그 둘로 만든 합과 차에서도 성립함을 보인다. 이런 증명 방법을 *구조적 귀납법*이라고 한다. 이항 노드에서는 두 직접 자식에 대한 명제 $`P(e_1)`과 $`P(e_2)`가 *귀납가정*(induction hypothesis)이다. 증명하려는 성질 $`P`를 *귀납 성질*(induction property)이라 한다. $`\forall e\in E,\ P(e)`, 즉 모든 식 $`e`에 대해 $`P(e)`임을 보이려면 다음을 증명하면 충분하다.
 
 $$`\begin{aligned}
 &P(n)\ \text{for every integer}\ n,\qquad P(x)\ \text{for every name}\ x,\\
@@ -60,7 +60,7 @@ $`\land`는 ‘그리고’, $`\Rightarrow`(또는 $`\Longrightarrow`)는 ‘~�
 tag := "ch01-s2"
 %%%
 
-*정의 1.3 (평가).* 평가 함수는 *구조적 재귀*(structural recursion)로 정의한다. 생성자마다 등식이 하나씩 있고, 직접 자식에 대해서만 재귀 호출한다. 이항 노드의 두 피연산자는 같은 상태에서 평가한다.
+*정의 1.3 (평가).* $`x+4`의 값을 구하려면 변수의 값을 찾아 4를 더한다. 왼쪽에 다시 합이나 차가 들어 있다면, 먼저 같은 상태에서 그 양쪽 식의 값을 구한 뒤 더하거나 뺀다. 어느 등식을 쓸지는 가장 바깥쪽 생성자가 정한다. 합과 차에서는 뿌리 바로 아래에 있는 두 트리(직접 자식)에 같은 함수를 호출한다. 정수에 이르면 그 수를 돌려주고, 변수에 이르면 상태에서 그 값을 찾는다. 이렇게 입력의 구조를 따라 함수를 정의하는 방법을 *구조적 재귀*(structural recursion)라고 한다. 재귀 호출을 할 때마다 트리가 작아지므로 결국 잎에 이른다. 이 네 경우를 등식으로 쓰면 평가 함수 $`\mathrm{eval}`의 정의를 얻는다.
 
 $$`\begin{aligned}
 \mathrm{eval}(n,\sigma)&=n & \mathrm{eval}(x,\sigma)&=\sigma(x)\\
@@ -161,7 +161,7 @@ $$`\operatorname{eval}\left( {e,\sigma\left\lbrack {x\mapsto n} \right\rbrack} \
 tag := "ch01-s4"
 %%%
 
-$`\sigma`에서 $`x+4`의 결과로 $`7`을 제시할 수 있는 이유는 무엇일까? $`8`도 정당화할 수 있을까? $`\mathrm{eval}`을 실행하지 않고도 제시한 결과를 정당화하는 규칙으로 답해 보자. $`e`가 $`\sigma`에서 $`n`으로 평가된다는 주장을 $`\sigma \vdash e \Downarrow n`로 쓴다. 이런 주장을 *판단*(judgment)이라 한다. 기호 $`\vdash`는 입력 상태와 식을 구분하고, $`\Downarrow` 다음에 나오는 결과는 정수다. $`\sigma\vdash x+4\Downarrow7`과 $`\sigma\vdash x+4\Downarrow8` 모두 판단이며, 어느 판단을 정당화할 수 있는지는 규칙이 정한다.
+$`\sigma(x)=3`인 상태 $`\sigma`를 고정하자. $`x+4`의 값이 $`7`임을 어떻게 정당화할 수 있을까? 같은 규칙으로 $`8`도 정당화할 수 있을까? $`\mathrm{eval}`을 실행하지 않고도 제시한 결과를 정당화하는 규칙으로 답해 보자. $`e`가 $`\sigma`에서 $`n`으로 평가된다는 주장을 $`\sigma \vdash e \Downarrow n`로 쓴다. 이런 주장을 *판단*(judgment)이라 한다. 기호 $`\vdash`는 입력 상태와 식을 구분하고, $`\Downarrow` 다음에 나오는 결과는 정수다. $`\sigma\vdash x+4\Downarrow7`과 $`\sigma\vdash x+4\Downarrow8` 모두 판단이며, 어느 판단을 정당화할 수 있는지는 규칙이 정한다.
 
 *추론 규칙*에서는 가로선 위에 전제를, 아래에 결론을 적는다. 모든 전제를 정당화하면 결론도 정당화된다. 전제가 없는 규칙을 *공리*(axiom)라고 한다. 평가에는 규칙 네 개를 쓴다. $`n`과 마찬가지로 $`n_1`과 $`n_2`도 정수를 나타낸다.
 
