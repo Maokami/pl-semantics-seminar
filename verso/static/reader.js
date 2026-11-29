@@ -46,7 +46,8 @@ if (location.protocol === 'file:') {
     const url = new URL(alternate.href);
     const question = new URL(location.href).searchParams.get('question');
     if (question) url.searchParams.set('question', question);
-    url.hash = location.hash;
+    const passage = document.getElementById(location.hash.slice(1));
+    url.hash = passage?.dataset.currentPassage || location.hash;
     alternate.href = url.href;
   }
   updateAlternate();
