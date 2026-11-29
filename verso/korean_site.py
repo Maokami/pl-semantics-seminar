@@ -4,7 +4,7 @@ import json
 import re
 import subprocess
 
-from editions import PARTS
+from editions import course_nav, reader_buttons, units
 from translation import ROOT, chapter_paths, state, terms, verify
 
 BLOCK = re.compile(r'<(?P<tag>p|pre)\b(?P<attrs>[^>]*)>(?P<body>.*?)</(?P=tag)>', re.S)
@@ -15,6 +15,12 @@ def manuscript(page):
     start = page.index('<section>', page.index('<main>'))
     end = page.rindex('</section>', start, page.index('</main>', start))
     return start, end + len('</section>')
+
+
+def korean_shell(page, previous_base, new_base):
+    page = page.replace('<html lang="en">', '<html lang="ko">')
+    page = page.replace(f'<base href="{previous_base}">', f'<base href="{new_base}">')
+    return re.sub(r'href=""(?= class="(?:header-title|toc-title)")', 'href="ko/index.html"', page)
 
 
 def localized_page(en, ko, number, available):
@@ -43,7 +49,7 @@ def localized_page(en, ko, number, available):
         a, b = [re.sub(r'^\d+(?:\.\d+)*\.\s*', '', s.strip()) for s in (old, new)]
         shell = shell.replace('>' + a + '<', '>' + b + '<')
     page = shell.replace('⟪chapter⟫', translated)
-    page = page.replace('<html lang="en">', '<html lang="ko">').replace('<base href="./../">', '<base href="../../">')
+    page = korean_shell(page, './../', '../../')
     page = page.replace(f'/verso/PLBook/Ch{number:02}.lean', f'/verso/PLBook/Translations/Ch{number:02}.lean')
     page = re.sub(r'href="find/\?domain=Verso.Genre.Manual.section&amp;name=(ch\d+[-\w]*)"',
                   lambda m: f'href="{slug}/#{m[1]}"', page)
@@ -61,6 +67,24 @@ def edition_link(page, target, label, lang):
     start = page.index('<main')
     end = page.index('</h1>', start) + len('</h1>')
     return page[:end] + switch + page[end:]
+
+
+def localized_home(english, names, rows, available):
+    page = korean_shell(english, './', '../')
+    page = page.replace('Programming Languages', '프로그래밍 언어').replace('>Table of Contents<', '>차례<')
+    page = page.replace('href="find/?domain=Verso.Genre.Manual.section&amp;name=pl-study"', 'href="ko/index.html"')
+    start = page.index('<p>', page.index('<div class="titlepage">'))
+    end = page.index('</div>', start)
+    preface = (ROOT / 'PLBook/Translations/home.html').read_text()
+    page = page[:start] + preface + page[end:]
+    note = ('<h2>차례</h2><p>영어 원문과 대조를 마친 장은 한국어로, 번역 대기 중인 장은 영어로 열린다. '
+            '<a href="ko/terms.json">용어 데이터와 출처 (JSON)</a></p>')
+    page = re.sub(r'<h2>\s*Contents</h2>', note, page, count=1)
+    groups = list(units())
+    page = re.sub(r'<div class="course-toc">.*?</div>',
+                  lambda match: course_nav(groups, names, None, '<details' in match[0], korean_rows=rows),
+                  page, flags=re.S)
+    return reader_buttons(page, None, [1], names, translated=available)
 
 
 def publish(site, work):
@@ -87,7 +111,8 @@ def publish(site, work):
         search = subprocess.check_output(['lake', 'env', 'printenv', 'LEAN_PATH'], cwd=ROOT, text=True).strip()
         subprocess.run(['lake', 'env', 'env', f'LEAN_PATH={work}:{search}', 'lean', '--run', str(main),
                         '--output', str(work / 'translated')], cwd=ROOT, check=True)
-    index = []
+    rows = {}
+    names = {}
     for n, status in states.items():
         slug = f'chapter-{n:02}'
         path = site / slug / 'index.html'
@@ -102,7 +127,8 @@ def publish(site, work):
             dest.write_text(edition_link(korean, f'{slug}/index.html', 'English', 'en'))
             path.write_text(edition_link(english, f'ko/{slug}/index.html', '한국어', 'ko'))
             ko_name = re.search(r'#doc \(Manual\) "([^"]+)"', ko_source.read_text())[1]
-            row = f'<a href="{slug}/index.html">{escape(ko_name)}</a>'
+            name = ko_name
+            target, language, suffix = f'ko/{slug}/index.html', 'ko', ''
         else:
             if status == 'stale':
                 dest = site / 'ko' / slug / 'index.html'
@@ -115,18 +141,16 @@ def publish(site, work):
                                 '<a href="../index.html">한국어판 목차</a>'
                                 '<script>document.querySelector("#original").hash=location.hash;</script></html>')
             label = '원문 변경 · 번역 갱신 대기' if status == 'stale' else '번역 대기'
-            row = f'<a href="../{slug}/index.html" lang="en">{escape(name)}</a> · {label}'
+            target, language, suffix = f'{slug}/index.html', 'en', f' · {label}'
             path.write_text(edition_link(english, f'ko/index.html#ch{n:02}', f'한국어 · {label}', 'ko'))
-        index.append(f'<li id="ch{n:02}">{row}</li>')
+        names[n] = name
+        rows[n] = (f'<a href="{target}"><span class="meeting-no">{n}장</span> · '
+                   f'<span lang="{language}">{escape(name)}</span></a>{suffix}')
     out = site / 'ko'
     out.mkdir(exist_ok=True)
     (out / 'terms.json').write_text(json.dumps(list(terms().values()), indent=2, ensure_ascii=False) + '\n')
-    lists = []
-    for part, (first, last, name, _) in enumerate(PARTS, 1):
-        rows = ''.join(index[first - 1:last])
-        lists.append(f'<h3>{part}부 · {escape(name)}</h3><ol start="{first}">{rows}</ol>')
-    template = (ROOT / 'PLBook/Translations/home.html').read_text()
-    index_page = template.replace('<!-- chapter lists -->', '\n'.join(lists))
-    (out / 'index.html').write_text(edition_link(index_page, '../index.html', 'English', 'en'))
     home = site / 'index.html'
-    home.write_text(edition_link(home.read_text(), 'ko/index.html', '한국어', 'ko'))
+    english = home.read_text()
+    index_page = localized_home(english, names, rows, available)
+    (out / 'index.html').write_text(edition_link(index_page, 'index.html', 'English', 'en'))
+    home.write_text(edition_link(english, 'ko/index.html', '한국어', 'ko'))

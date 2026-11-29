@@ -44,7 +44,7 @@ class TranslationTests(unittest.TestCase):
     def test_stale_edition_preserves_inbound_url_without_presenting_old_text(self):
         with TemporaryDirectory() as tmp:
             site = Path(tmp)
-            (site / 'index.html').write_text('<main><h1>Book</h1></main>')
+            (site / 'index.html').write_text('<main><div class="titlepage"><h1>Book</h1><p>Preface</p></div></main>')
             for n in range(1, 39):
                 dest = site / f'chapter-{n:02}' / 'index.html'
                 dest.parent.mkdir()
