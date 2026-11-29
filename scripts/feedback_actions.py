@@ -4,6 +4,7 @@ import os
 import base64
 import re
 import subprocess
+import hashlib
 from reader_feedback import api, pages, trusted_proposal, blocked_proposals, proposal_records, discussion_comments, SOURCE, REPO
 
 CONTEXT = 'Textbook verification'
@@ -86,10 +87,26 @@ def notification(pr, published=False, record=None, revision=None):
     return '\n\n'.join(lines)
 
 
+class GraphQLError(RuntimeError):
+    def __init__(self, errors):
+        self.errors = errors
+        super().__init__('GitHub GraphQL: ' + '; '.join(str(e.get('message', e.get('type', 'unknown error'))) for e in errors))
+
+
 def graphql(query, variables):
-    result = api('graphql', {'query': query, 'variables': variables})
+    try:
+        result = api('graphql', {'query': query, 'variables': variables})
+    except subprocess.CalledProcessError as exc:
+        # gh exits nonzero for GraphQL errors. Preserve the API explanation,
+        # not credentials, request bodies or a misleading exit-status-only log.
+        try:
+            result = json.loads(exc.stdout or '')
+        except (ValueError, TypeError):
+            raise exc
+        if not result.get('errors'):
+            raise exc
     if result.get('errors'):
-        raise RuntimeError(result['errors'])
+        raise GraphQLError(result['errors'])
     return result['data']
 
 
@@ -133,15 +150,30 @@ def notify_discussion(number, source_url, marker, body):
         if original is None:
             raise ValueError('Original discussion comment no longer exists: ' + source_url)
         parent = original.get('parent_id') or original['id']
+    matching = []
     for post in posts:
         author = post.get('author') or {}
         if (post.get('parent_id') == parent and author.get('__typename') == 'Bot'
                 and author.get('login') in ('github-actions', 'github-actions[bot]')
                 and marker in post['body']):
-            if post['body'] != body:
-                graphql('mutation($id:ID!,$body:String!){updateDiscussionComment(input:{commentId:$id,body:$body}){comment{id}}}',
-                        {'id': post['id'], 'body': body})
+            matching.append(post)
+    # A fallback reply records a transition. Later unrelated deployments must
+    # not append another identical published state just for a new revision SHA.
+    state = '\n'.join(line for line in body.splitlines() if not line.startswith('게시 리비전 ['))
+    transition = '<!-- reader-notice-version: ' + hashlib.sha256(state.encode()).hexdigest() + ' -->'
+    if matching:
+        post = matching[-1]
+        if post['body'] == body or transition in post['body']:
             return
+        try:
+            graphql('mutation($id:ID!,$body:String!){updateDiscussionComment(input:{commentId:$id,body:$body}){comment{id}}}',
+                    {'id': post['id'], 'body': body})
+            return
+        except GraphQLError as exc:
+            if not all(e.get('type') == 'FORBIDDEN' for e in exc.errors):
+                raise
+            print('Discussion comment update forbidden; recording the new state as a reply')
+            body += '\n\n' + transition
     discussion = api(f'repos/{REPO}/discussions/{number}')
     graphql('mutation($id:ID!,$parent:ID,$body:String!){addDiscussionComment(input:{discussionId:$id,replyToId:$parent,body:$body}){comment{id}}}',
             {'id': discussion['node_id'], 'parent': parent, 'body': body})

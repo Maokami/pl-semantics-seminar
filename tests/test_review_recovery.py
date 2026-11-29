@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from pathlib import Path
 import sys
+import json
 import unittest
 from unittest.mock import patch
 
@@ -11,6 +12,42 @@ import review_capacity as capacity
 
 
 class RecoveryTests(unittest.TestCase):
+    def test_graphql_errors_survive_gh_nonzero_exit(self):
+        errors = [{'type': 'FORBIDDEN', 'message': 'Resource not accessible by integration'}]
+        failure = actions.subprocess.CalledProcessError(1, ['gh', 'api'], output=json.dumps({'errors': errors}))
+        with patch.object(actions, 'api', side_effect=failure):
+            with self.assertRaises(actions.GraphQLError) as caught:
+                actions.graphql('mutation', {})
+            self.assertEqual(caught.exception.errors, errors)
+
+    def test_forbidden_update_adds_one_reply_per_transition(self):
+        post = {'id': 'old', 'body': 'marker\nold state', 'author': {'login': 'github-actions', '__typename': 'Bot'}}
+        denied = actions.GraphQLError([{'type': 'FORBIDDEN', 'message': 'denied'}])
+        body = 'marker\nPublished\n게시 리비전 [abc](commit/abc)'
+        with patch.object(actions, 'discussion_comments', return_value=[post]) as posts, \
+                patch.object(actions, 'api', return_value={'node_id': 'thread'}), \
+                patch.object(actions, 'graphql', side_effect=[denied, {}]) as graphql:
+            actions.notify_discussion('1', '', 'marker', body)
+            self.assertIn('addDiscussionComment', graphql.call_args.args[0])
+            reply = post | {'id': 'new', 'body': graphql.call_args.args[1]['body']}
+            posts.return_value = [post, reply]
+            graphql.reset_mock()
+            actions.notify_discussion('1', '', 'marker', body.replace('abc', 'def'))
+            graphql.assert_not_called()
+            # A new phase (including reopening) must not be suppressed by an old notice.
+            graphql.side_effect = [denied, {}]
+            actions.notify_discussion('1', '', 'marker', 'marker\nold state')
+            self.assertEqual(graphql.call_args_list[0].args[1]['id'], 'new')
+            self.assertIn('addDiscussionComment', graphql.call_args.args[0])
+
+    def test_non_permission_graphql_failure_does_not_post_a_reply(self):
+        post = {'id': 'old', 'body': 'marker\nold', 'author': {'login': 'github-actions', '__typename': 'Bot'}}
+        with patch.object(actions, 'discussion_comments', return_value=[post]), \
+                patch.object(actions, 'graphql', side_effect=actions.GraphQLError([{'type': 'RATE_LIMITED'}])) as graphql:
+            with self.assertRaises(actions.GraphQLError):
+                actions.notify_discussion('1', '', 'marker', 'marker\nnew')
+            self.assertEqual(graphql.call_count, 1)
+
     def test_missing_key_and_manual_mode_never_probe_or_buy_capacity(self):
         now = datetime.now(timezone.utc)
         with patch.object(capacity, 'api') as api:
