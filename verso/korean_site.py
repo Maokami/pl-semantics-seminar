@@ -1,5 +1,5 @@
 """Render synchronized Verso manuscripts with the same passage addresses in both editions."""
-from html import escape, unescape
+from html import escape
 import json
 import re
 import subprocess
@@ -12,8 +12,7 @@ HEADING = re.compile(r'<h[123](?: id="[^"]*")?>\s*(.*?)<span class="permalink-wi
 
 def manuscript(page):
     start = page.index('<section>', page.index('<main>'))
-    end = page.rindex('</section>', start, page.index('<aside class="study"', start)
-                      if '<aside class="study"' in page[start:] else page.index('</main>', start))
+    end = page.rindex('</section>', start, page.index('</main>', start))
     return start, end + len('</section>')
 
 
@@ -45,9 +44,6 @@ def localized_page(en, ko, number, available):
     page = shell.replace('⟪chapter⟫', translated)
     page = page.replace('<html lang="en">', '<html lang="ko">').replace('<base href="./../">', '<base href="../../">')
     page = page.replace(f'/verso/PLBook/Ch{number:02}.lean', f'/verso/PLBook/Translations/Ch{number:02}.lean')
-    # Both editions must use the same giscus term before a numbered thread exists.
-    thread_title = escape(unescape(eng_heads[0]).strip(), quote=True)
-    page = page.replace('data-session=', f'data-english-title="{thread_title}" data-session=', 1)
     page = re.sub(r'href="find/\?domain=Verso.Genre.Manual.section&amp;name=(ch\d+[-\w]*)"',
                   lambda m: f'href="{slug}/#{m[1]}"', page)
     return re.sub(r'href="chapter-(\d\d)/', lambda m: f'href="ko/chapter-{m[1]}/'
@@ -55,8 +51,15 @@ def localized_page(en, ko, number, available):
 
 
 def edition_link(page, target, label, lang):
-    link = f'<a class="edition-link" lang="{lang}" hreflang="{lang}" href="{target}">{label}</a>'
-    return re.sub(r'</h1>', lambda _: '</h1>' + link, page, count=1)
+    current_lang, current_name = ('ko', '한국어') if lang == 'en' else ('en', 'English')
+    current = f'<span lang="{current_lang}" aria-current="true">{current_name}</span>'
+    alternate = f'<a class="edition-link" lang="{lang}" hreflang="{lang}" href="{target}">{label}</a>'
+    choices = current + alternate if current_lang == 'en' else alternate + current
+    name = '교재 언어' if current_lang == 'ko' else 'Reading language'
+    switch = f'<nav class="edition-switch" aria-label="{name}">{choices}</nav>'
+    start = page.index('<main')
+    end = page.index('</h1>', start) + len('</h1>')
+    return page[:end] + switch + page[end:]
 
 
 def publish(site, work):
@@ -117,11 +120,12 @@ def publish(site, work):
     out = site / 'ko'
     out.mkdir(exist_ok=True)
     (out / 'terms.json').write_text(json.dumps(list(terms().values()), indent=2, ensure_ascii=False) + '\n')
-    (out / 'index.html').write_text('<!doctype html><html lang="ko"><meta charset="utf-8">'
+    index_page = ('<!doctype html><html lang="ko"><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1"><title>한국어판 목차</title>'
         '<link rel="stylesheet" href="../static/reader.css"><main class="edition-index"><h1>한국어판 목차</h1>'
         '<p>영어 정본과 대조한 장부터 공개합니다. 대기 중인 장은 영어 원문으로 연결됩니다.</p>'
-        '<p><a href="../index.html">English edition</a> · <a href="../glossary/index.html">영한 용어집</a> · '
+        '<p><a href="../glossary/index.html">영한 용어집</a> · '
         '<a href="terms.json">용어 데이터와 출처 (JSON)</a></p><ol>' + ''.join(index) + '</ol></main></html>')
+    (out / 'index.html').write_text(edition_link(index_page, '../index.html', 'English', 'en'))
     home = site / 'index.html'
     home.write_text(edition_link(home.read_text(), 'ko/index.html', '한국어판 목차', 'ko'))

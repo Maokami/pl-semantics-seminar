@@ -2,6 +2,9 @@
 import html
 import json
 import re
+import subprocess
+from review_index import chapter_reviews
+import re
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -12,55 +15,105 @@ LAB_REPO = "https://github.com/Maokami/pl-semantics-labs"
 REPO = "https://github.com/Maokami/pl-semantics-seminar"
 
 
-def chapter_tools(number, title, revision, reviews=''):
-    tag = f"Session {number:02}"
-    thread = THREADS.get(str(number))
-    discussion = f"{REPO}/discussions/{thread}" if thread else f"{REPO}/discussions?{urlencode({'discussions_q': tag})}"
-    ask = REPO + "/discussions/new?" + urlencode({"category": "q-a", "title": f"[{tag}] "})
-    unanswered = REPO + "/discussions?" + urlencode({"discussions_q": f'category:"Q&A" is:unanswered "{tag}"'})
-    issue_body = f"Chapter: {title}\nRevision: {revision}\n\nCurrent text or section:\n\nSuggested change and reason:\n"
-    issue = REPO + "/issues/new?" + urlencode({"title": f"[{tag}] ", "template": "correction.md", "body": issue_body})
-    node = lambda url: html.escape(url, quote=True)
-    picker = '<p class="passage-help">Select text in the chapter to share it. <button type="button" class="passage-picker">Choose a passage</button> · <a href="https://github.com/Maokami/pl-semantics-seminar/blob/curriculum-v1.2/docs/reader-guide.ko.md" lang="ko">스터디 이용 안내</a></p>'
-    questions = f"{REPO}/discussions?" + urlencode({"discussions_q": f'category:"Q&A" "{tag}"'})
-    discussion_tools = f"""<div class="chapter-questions"><div class="questions-heading"><h3>Questions from readers</h3><button type="button" class="refresh-questions" aria-label="Refresh chapter questions" hidden>Refresh</button></div>
-<div class="question-feed" aria-live="polite"></div>
-<div class="study-actions"><a data-compose="question" href="{node(ask)}">Ask a question</a><a href="{node(questions)}">All chapter questions ↗</a></div></div>
-<div class="comments" id="chapter-discussion" tabindex="-1">
-<h3>Chapter discussion</h3>
-<p class="discussion-help">Reply in English or Korean using your GitHub account. <a href="{node(discussion)}">View on GitHub ↗</a></p>
-<div class="giscus"></div></div>"""
-    lab = workbook_script = ""
-    if number <= 3:
-        workbook_script = '<script defer src="static/workbook.js"></script>'
-        lab = f"""<div class="lean-lab" data-session="{number:02}" data-revision="{LAB_REVISION}">
-<h3>Lean workbook</h3><p class="lab-instruction"></p>
-<div class="lab-actions"><button class="lab-start" type="button" hidden>Open Lean editor</button>
-<a href="https://codespaces.new/Maokami/pl-semantics-labs?quickstart=1">Open project workspace ↗</a></div>
-<p class="lab-path"><a href="{LAB_REPO}/blob/{LAB_REVISION}/Exercises/Session{number:02}.lean"><code>Exercises/Session{number:02}.lean</code></a></p>
+def practice(number, ko):
+    if number > 3:
+        return ''
+    sheet = f'Exercises/Session{number:02}.lean'
+    return f"""<div class="lean-lab" data-session="{number:02}" data-revision="{LAB_REVISION}">
+<h3>{'Lean 실습' if ko else 'Lean workbook'}</h3><p class="lab-instruction"></p>
+<div class="lab-actions"><button class="lab-start" type="button" hidden>{'Lean 편집기 열기' if ko else 'Open Lean editor'}</button>
+<a href="{LAB_REPO}/blob/{LAB_REVISION}/{sheet}">{'실습 원본' if ko else 'Workbook source'}</a>
+<a href="https://codespaces.new/Maokami/pl-semantics-labs?quickstart=1">{'프로젝트 열기' if ko else 'Open project workspace'}</a></div>
 <p role="status" class="lab-status"></p></div>"""
-    source = f"{REPO}/blob/{revision}/verso/PLBook/Ch{number:02}.lean"
-    history = f"{REPO}/commits/{revision}/verso/PLBook/Ch{number:02}.lean"
-    proposals = f"{REPO}/pulls?" + urlencode({"q": f'is:pr label:"reader proposal" "[Session {number:02}]"'})
-    queue = f"{REPO}/pulls?" + urlencode({"q": 'is:pr is:open label:"reader proposal"'})
-    corrections = f"{REPO}/issues?" + urlencode({"q": f'is:issue label:"textbook feedback" "[{tag}]"'})
-    briefs = REPO + '/issues?' + urlencode({'q': f'is:issue label:"seminar agenda" "{tag}"'})
-    return f"""<aside class="study" lang="en" data-session="{number:02}" data-thread="{thread or ''}" data-revision="{revision}" aria-label="Study together">
-<div class="study-head"><h2 id="study-together" tabindex="-1">Study together</h2></div>
-{picker}
-{discussion_tools}
-<div class="meeting-tools" aria-label="Seminar preparation">{lab}
-<details class="presenter"><summary>Prepare to present<small>Readings and meeting agenda</small></summary><div class="study-links"></div><p><a href="{node(unanswered)}">Unanswered questions</a> · <a href="{node(briefs)}">Meeting briefs</a></p></details></div>
-<details class="saved" hidden><summary>Saved passages</summary><div></div></details>
-<section class="feedback-progress" aria-label="Correction review status">
-<h3>Corrections and review</h3>
-<p>Questions stay open for answers. Maintainers review proposed corrections and publish accepted changes here.</p>
-{reviews}
-<div class="correction-feed" aria-live="polite"></div>
-<p><a href="{node(proposals)}">Chapter review decisions</a> · <a href="{node(corrections)}">All chapter corrections</a></p>
-<details><summary>How review works</summary><p>Suggest a correction with its section and reason. AI compares it with the current manuscript and prepares a proposal. The maintainer checks the changes and build result, then merges or closes the proposal. The original discussion links to the decision; a merged change appears after a successful textbook build.</p>
-<p><a href="{node(queue)}">Maintainer review queue</a> · <a href="{REPO}/blob/curriculum-v1.2/docs/feedback-maintenance.ko.md" lang="ko">승인·거부 안내</a></p></details>
-</section>
-<footer><div><a data-compose="correction" href="{node(issue)}">Suggest a correction</a> · <a href="{node(corrections)}">Track corrections</a></div>
-<div>Manuscript <a class="source-revision" href="{node(source)}">{revision[:7]}</a> · <a href="{node(history)}">Chapter history</a></div></footer>
+
+
+def reading_materials(page, number, ko):
+    # Verso's four unnumbered chapter sections are siblings. Keep their tags and
+    # passage IDs intact when pairing an exercise with its solutions.
+    labels = (('연습문제', '해답과 더 읽을거리', '세미나 읽기', '출처와 형식화') if ko else
+              ('Exercises', 'Solutions and Further Reading', 'Reading for the Seminar', 'Sources and Formalization'))
+    kinds = dict(zip(labels, ('exercises', 'solutions', 'seminar', 'sources')))
+    pattern = r'<section>\s*(<h2 id="[^"]+">\s*(' + '|'.join(map(re.escape, labels)) + r')<span class="permalink-widget.*?</h2>)(.*?)</section>'
+    sections = list(re.finditer(pattern, page, re.S))
+    if len(sections) != 4 or any(page[a.end():b.start()].strip() for a, b in zip(sections, sections[1:])):
+        raise ValueError(f'Unexpected supplementary sections in chapter {number}')
+    rendered = {}
+    for match in sections:
+        heading, label, body = match.groups()
+        kind = kinds[label]
+        if kind == 'exercises':
+            body += practice(number, ko)
+        elif kind == 'seminar':
+            query = urlencode({'discussions_q': f'category:"Q&A" is:unanswered "Session {number:02}"'})
+            briefs = urlencode({'q': f'is:issue label:"seminar agenda" "Session {number:02}"'})
+            body += (f'<p class="seminar-links"><a href="{REPO}/discussions?{query}">'
+                     f'{"답변을 기다리는 질문" if ko else "Unanswered questions"}</a> · '
+                     f'<a href="{REPO}/issues?{briefs}">{"모임 안건" if ko else "Meeting briefs"}</a></p>')
+        rendered[label] = (f'<section><details class="chapter-appendix" data-kind="{kind}">'
+                           f'<summary>{heading}</summary>{body}</details></section>')
+    page = page[:sections[0].start()] + '\n'.join(rendered[label] for label in labels) + page[sections[-1].end():]
+    # The chapter sidebar lists the same four rows.
+    rows = re.compile(r'<tr class="unnumbered">(?:(?!</tr>).)*?>(%s)</a></td></tr>' % '|'.join(map(re.escape, labels)), re.S)
+    matches = list(rows.finditer(page))
+    if len(matches) == 4 and not any(page[a.end():b.start()].strip() for a, b in zip(matches, matches[1:])):
+        by_label = {m[1]: m[0] for m in matches}
+        page = page[:matches[0].start()] + ''.join(by_label[label] for label in labels) + page[matches[-1].end():]
+    return page
+
+
+def chapter_tools(number, title, revision, reviews, ko, thread_title):
+    def label(en, kr):
+        return kr if ko else en
+
+    tag = f'Session {number:02}'
+    thread = THREADS.get(str(number))
+    def url(path, **fields):
+        return html.escape(f'{REPO}/{path}?' + urlencode(fields), quote=True)
+
+    discussion = f'{REPO}/discussions/{thread}' if thread else url('discussions', discussions_q=tag)
+    ask = url('discussions/new', category='q-a', title=f'[{tag}] ')
+    questions = url('discussions', discussions_q=f'category:"Q&A" "{tag}"')
+    issue_body = f'Chapter: {title}\nRevision: {revision}\n\nCurrent text or section:\n\nSuggested change and reason:\n'
+    issue = url('issues/new', title=f'[{tag}] ', template='correction.md', body=issue_body)
+    corrections = url('issues', q=f'is:issue label:"textbook feedback" "[{tag}]"')
+    proposals = url('pulls', q=f'is:pr label:"reader proposal" "{tag}"')
+    source = f'/{revision}/verso/PLBook/{"Translations/" if ko else ""}Ch{number:02}.lean'
+    workbook_script = '<script defer src="static/workbook.js"></script>' if number <= 3 else ''
+    return f"""<aside class="study" lang="{label('en','ko')}" data-session="{number:02}" data-thread="{thread or ''}" data-revision="{revision}" data-english-title="{html.escape(thread_title, quote=True)}" aria-labelledby="study-together">
+<h2 id="study-together" tabindex="-1">{label('Questions and feedback','질문과 의견')}</h2>
+<div class="study-actions"><a data-compose="question" href="{ask}">{label('Ask a question','질문하기')}</a>
+<a data-compose="correction" href="{issue}">{label('Suggest a correction','정정 제안')}</a>
+<button type="button" class="passage-picker">{label('Choose a passage','문단 선택')}</button></div>
+<details class="discussion-panel"><summary>{label('Reader questions and discussion','독자 질문과 토론')}</summary>
+<div class="chapter-questions"><div class="questions-heading"><h3>{label('Questions from readers','독자 질문')}</h3><button type="button" class="refresh-questions" hidden>{label('Refresh','새로고침')}</button></div>
+<div class="question-feed" aria-live="polite"></div><a href="{questions}">{label('All chapter questions','이 장의 질문 전체')}</a></div>
+<div class="comments" id="chapter-discussion" tabindex="-1"><h3>{label('Chapter discussion','장 토론')}</h3>
+<p class="discussion-help"><a href="{discussion}">{label('Reply on GitHub','GitHub에서 댓글 쓰기')}</a></p>
+<div class="giscus"></div></div></details>
+<details class="saved" hidden><summary>{label('Saved passages','저장한 문단')}</summary><div></div></details>
+<details class="feedback-progress"><summary>{label('Corrections and chapter history','정정 기록과 원고 이력')}</summary>
+{reviews}<div class="correction-feed" aria-live="polite"></div>
+<p><a href="{corrections}">{label('All chapter corrections','정정 요청 전체')}</a> · <a href="{proposals}">{label('Chapter review decisions','검토 결과')}</a></p>
+<p><a class="source-revision" href="{REPO}/blob{source}">{label('Manuscript','원고')} {revision[:7]}</a> · <a href="{REPO}/commits{source}">{label('Chapter history','원고 변경 이력')}</a> · <a lang="ko" href="{REPO}/blob/curriculum-v1.2/docs/feedback-maintenance.ko.md">정정 검토 안내</a></p></details>
+<a class="reader-guide" lang="ko" href="{REPO}/blob/curriculum-v1.2/docs/reader-guide.ko.md">스터디 이용 안내</a>
 </aside><link rel="stylesheet" href="static/composer.css"><script defer src="static/study-math.js"></script><script defer src="static/composer.js"></script>{workbook_script}<script defer src="static/study.js"></script>"""
+
+
+def finish_chapters(site, names):
+    revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    for number, title in names.items():
+        slug = f'chapter-{number:02}/index.html'
+        english = (site / slug).read_text()
+        heading = re.search(r'<h1 id="ch\d+">\s*(.*?)<span class="permalink-widget', english, re.S)
+        thread_title = html.unescape(heading[1].strip())
+        for ko, path in ((False, site / slug), (True, site / 'ko' / slug)):
+            if not path.exists():
+                continue
+            page = path.read_text()
+            if '<main>' not in page:  # A stale translation has a redirect notice.
+                continue
+            page, reviews = chapter_reviews(page, number, ko)
+            page = reading_materials(page, number, ko)
+            i = page.index('</nav>', page.rindex('<nav class="prev-next-buttons">')) + len('</nav>')
+            panel = chapter_tools(number, title, revision, reviews, ko, thread_title)
+            path.write_text(page[:i] + panel + page[i:])

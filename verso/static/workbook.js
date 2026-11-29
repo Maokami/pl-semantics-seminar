@@ -3,6 +3,7 @@
   const lab = document.querySelector('.lean-lab');
   if (!lab) return;
   const {session, revision} = lab.dataset;
+  const ko = document.documentElement.lang === 'ko';
   const firstTheorem = {'01': 'plusFour', '02': 'sequenceRun', '03': 'assignmentResult'}[session];
   const base = 'https://raw.githubusercontent.com/Maokami/pl-semantics-labs/' + revision + '/';
   const button = lab.querySelector('.lab-start');
@@ -10,7 +11,7 @@
   button.hidden = false;
   const theorem = document.createElement('code');
   theorem.textContent = firstTheorem;
-  lab.querySelector('.lab-instruction').replaceChildren('Complete the proof of ', theorem, '.');
+  lab.querySelector('.lab-instruction').replaceChildren(ko ? '' : 'Complete the proof of ', theorem, ko ? '의 증명을 완성해 보세요.' : '.');
   async function loadFile(path, expectedImport) {
     const response = await fetch(base + path);
     if (!response.ok) throw new Error(path);
@@ -22,7 +23,7 @@
   }
   button.addEventListener('click', async () => {
     button.disabled = true;
-    status.textContent = 'Loading the workbook…';
+    status.textContent = (ko ? '실습 파일을 불러오는 중…' : 'Loading the workbook…');
     try {
       const files = [loadFile('PLBook/IMP/Language.lean')];
       if (session === '01') files.push(loadFile('Labs/Evaluation.lean', 'PLBook.IMP.Language'));
@@ -33,7 +34,7 @@
       fullScreen.href = url;
       fullScreen.target = '_blank';
       fullScreen.rel = 'noopener';
-      fullScreen.textContent = 'Open starter in a new tab ↗';
+      fullScreen.textContent = (ko ? '새 탭에서 실습 열기' : 'Open starter in a new tab ↗');
       button.after(fullScreen);
       const frame = document.createElement('iframe');
       frame.src = url;
@@ -43,18 +44,18 @@
       const toggle = document.createElement('button');
       toggle.type = 'button';
       toggle.className = 'lab-start';
-      toggle.textContent = 'Hide editor';
+      toggle.textContent = (ko ? '편집기 접기' : 'Hide editor');
       toggle.setAttribute('aria-controls', frame.id);
       toggle.setAttribute('aria-expanded', 'true');
       toggle.onclick = () => {
         frame.hidden = !frame.hidden;
-        toggle.textContent = frame.hidden ? 'Show editor' : 'Hide editor';
+        toggle.textContent = frame.hidden ? (ko ? '편집기 열기' : 'Show editor') : (ko ? '편집기 접기' : 'Hide editor');
         toggle.setAttribute('aria-expanded', String(!frame.hidden));
       };
       button.replaceWith(toggle);
-      status.textContent = 'Use the editor’s download option to keep your work.';
+      status.textContent = (ko ? '편집기의 다운로드 기능으로 풀이를 저장할 수 있습니다.' : 'Use the editor’s download option to keep your work.');
     } catch {
-      status.textContent = 'The browser editor could not load the workbook. Retry or open the workbook source.';
+      status.textContent = (ko ? '실습 파일을 불러올 수 없습니다. 다시 시도하거나 실습 원본을 여세요.' : 'The browser editor could not load the workbook. Retry or open the workbook source.');
       button.disabled = false;
     }
   });

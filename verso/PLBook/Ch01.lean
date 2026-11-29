@@ -9,7 +9,9 @@ tag := "ch01"
 file := "chapter-01"
 %%%
 
-In a state where the variable $`x` holds $`3`, the expression $`x + 4` has value $`7`. This chapter gives two precise accounts of that sentence. The first is a function that computes the value from the leaves of the expression up. The second is a set of rules that justify a proposed value step by step. We shall prove that a proposed value has a justification by the rules exactly when the function returns it.
+Two people work out $`x+4`. One gets $`7`; the other gets $`8`. Could both be right? If the first used $`x=3` and the second used $`x=4`, both sums are correct. If they both used $`x=3`, only $`7` is correct. To find out how the other answer arose, we would ask to see the steps.
+
+In this chapter we write down how to calculate with numbers, variables, addition and subtraction. We also spell out what counts as a correct step in a written solution. Once the variables have been given their values, can we explain every answer we calculate using just those steps? Could following those same steps ever justify a different answer?
 
 # Abstract syntax and states
 %%%

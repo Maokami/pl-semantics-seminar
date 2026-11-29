@@ -23,7 +23,7 @@
 
 ## 관리자의 승인·거부
 
-[검토 대기 목록](https://github.com/Maokami/pl-semantics-seminar/pulls?q=is%3Apr+is%3Aopen+label%3A%22reader+proposal%22)을 엽니다. 각 장 **Corrections and review → How review works → Maintainer review queue**에서도 갈 수 있습니다.
+[검토 대기 목록](https://github.com/Maokami/pl-semantics-seminar/pulls?q=is%3Apr+is%3Aopen+label%3A%22reader+proposal%22)을 엽니다. 각 장의 **정정 기록과 원고 이력**에서는 해당 장의 요청과 검토 결과를 확인할 수 있습니다.
 
 1. PR의 원래 의견 링크, 판단 근거, **Files changed**를 확인합니다.
 2. **Textbook verification** 검사가 초록색인지 확인합니다. 전체 Lean/Verso 빌드와 학습 링크를 검사하며, Actions artifact `reader-preview-N`에 생성 HTML을 제공합니다. 실패하면 merge하지 말고 수정 요청을 남깁니다.

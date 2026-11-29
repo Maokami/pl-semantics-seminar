@@ -44,11 +44,11 @@ class TranslationTests(unittest.TestCase):
     def test_stale_edition_preserves_inbound_url_without_presenting_old_text(self):
         with TemporaryDirectory() as tmp:
             site = Path(tmp)
-            (site / 'index.html').write_text('<h1>Book</h1>')
+            (site / 'index.html').write_text('<main><h1>Book</h1></main>')
             for n in range(1, 39):
                 dest = site / f'chapter-{n:02}' / 'index.html'
                 dest.parent.mkdir()
-                dest.write_text('<h1>Chapter</h1>')
+                dest.write_text('<main><h1>Chapter</h1></main>')
             with patch.object(korean_site, 'state', lambda n: 'stale' if n == 1 else 'missing'):
                 korean_site.publish(site, site)
             outdated = (site / 'ko/chapter-01/index.html').read_text()
