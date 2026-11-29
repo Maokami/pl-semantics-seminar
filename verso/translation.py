@@ -38,6 +38,12 @@ def terms():
                                     forbidden=[], evidence=[])
     policy = json.loads((ROOT / 'term-evidence.json').read_text())
     for name, extra in policy.items():
+        if set(extra) - {'evidence', 'forbidden', 'source_aliases', 'check_mentions'}:
+            raise ValueError(f'{name}: glossary policy cannot override the published entry')
+        for entry in extra.get('evidence', []):
+            if (not all(entry.get(k) for k in ('source', 'locator', 'kind', 'url'))
+                    or not entry['url'].startswith('https://')):
+                raise ValueError(f'{name}: incomplete terminology evidence')
         records[name].update(extra)
     return records
 
@@ -92,6 +98,17 @@ def protected_lines(source):
         yield line, Counter(tokens[int(i)] for i in ids)
 
 
+# These labels describe different evidence for a result. Keep the scope as well as the name.
+PROOF_STATUS = {
+    'selected cases checked in lean': '일부 경우만 Lean으로 검사됨',
+    'checked in lean': 'Lean으로 검사됨',
+    'externally checked': '외부에서 검사됨',
+    'paper proof only': '종이 증명만',
+}
+RESULT = {'Definition': '정의', 'Lemma': '보조정리', 'Theorem': '정리', 'Corollary': '따름정리',
+          'Example': '예', 'Proposition': '명제'}
+
+
 def check_pair(english, korean):
     en, ko = list(protected_lines(english)), list(protected_lines(korean))
     if len(en) != len(ko):
@@ -113,6 +130,15 @@ def check_pair(english, korean):
             raise ValueError(f'Unit {i}: missing Korean prose')
         if Counter(re.findall(r'(?<![0-9])\d+(?:\.\d+)+', a)) != Counter(re.findall(r'(?<![0-9])\d+(?:\.\d+)+', b)):
             raise ValueError(f'Unit {i}: changed definition, theorem, or section number')
+        label = re.match(r'^(?:\* )?\*([A-Z][a-z]+) (\d+(?:\.\d+)+)', a)
+        if label and label[1] in RESULT and not re.match(
+                r'^(?:\* )?\*' + RESULT[label[1]] + ' ' + re.escape(label[2]) + r'\b', b):
+            raise ValueError(f'Unit {i}: changed numbered result kind')
+        source_note, note = a.lower(), b
+        for original, preferred in PROOF_STATUS.items():
+            if source_note.count(original) != note.count(preferred):
+                raise ValueError(f'Unit {i}: changed proof status {original}')
+            source_note, note = source_note.replace(original, ''), note.replace(preferred, '')
         for alias in forbidden:
             if alias in b:
                 raise ValueError(f'Unit {i}: glossary forbids {alias}')

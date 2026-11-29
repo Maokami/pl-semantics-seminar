@@ -22,6 +22,8 @@ class TranslationTests(unittest.TestCase):
             ('Read.\n\nProve.', '읽어라.'),
             ('[Result](chapter-02/#a)', '[결과](chapter-02/#b)'),
             ('*Theorem 1.3.*', '*정리 1.4.*'),
+            ('*Theorem 1.3.*', '*보조정리 1.3.*'),
+            ('Selected cases checked in Lean.', 'Lean으로 검사됨.'),
             ('*Structural induction* gives the claim.', '*구조 귀납법*을 쓴다.'),
             ('*Structural induction* gives the claim.', '*귀납*을 쓴다.'),
             ('Do the exercise.', 'Do the exercise.'),
