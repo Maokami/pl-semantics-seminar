@@ -1,10 +1,10 @@
 # PL 스터디 교재 이용 안내
 
-매주 모두 같은 장을 읽고, 돌아가며 한 사람이 그 장을 발표합니다. 영어 원문을 기준으로 읽고, 장 제목 아래에서 **English / 한국어**를 전환할 수 있습니다. 번역 대기 표시를 누르면 해당 장의 번역 상태를 확인할 수 있습니다. 두 판의 질문과 토론은 같은 곳에 모입니다. [교재 목차](https://maokami.github.io/pl-semantics-seminar/)
+매주 모두 같은 장을 읽고, 돌아가며 한 사람이 그 장을 발표합니다. 영어 원문을 기준으로 읽고, 장 제목 아래에서 **English / 한국어**를 전환할 수 있습니다. 번역 대기 표시를 누르면 해당 장의 번역 상태를 확인할 수 있습니다. 두 판의 질문과 토론은 같은 곳에 모입니다. [교재 목차](https://maokami.github.io/programming-languages/)
 
 ## 모임 전 · 이번 장 읽기
 
-1장의 한 시간 모임에서는 예 1.2의 유도 트리를 그린 뒤 정리 1.3의 두 방향을 증명합니다. 전체 해답과 원전 해설은 필요할 때 펼쳐 보세요. [예 1.2](https://maokami.github.io/pl-semantics-seminar/chapter-01/#ch01-s4-p-example-1-2) · [정리 1.3](https://maokami.github.io/pl-semantics-seminar/chapter-01/#ch01-s5-p-theorem-1-3)
+1장의 한 시간 모임에서는 예 1.2의 유도 트리를 그린 뒤 정리 1.3의 두 방향을 증명합니다. 전체 해답과 원전 해설은 필요할 때 펼쳐 보세요. [예 1.2](https://maokami.github.io/programming-languages/chapter-01/#ch01-s4-p-example-1-2) · [정리 1.3](https://maokami.github.io/programming-languages/chapter-01/#ch01-s5-p-theorem-1-3)
 
 본문을 읽다가 증명의 한 단계가 걸리면 그 문장을 선택하세요. 수식을 선택하기 어려우면 장 끝의 **문단 선택**(Choose a passage)를 누르고 문단을 고를 수 있습니다.
 
@@ -15,13 +15,13 @@
 | 답을 따로 추적할 질문 남기기 | 문장을 선택하고 **Ask a question**을 누릅니다. GitHub에서 인용문과 링크를 확인하고 새 Q&A를 게시하세요. 기존 질문은 **독자 질문과 토론**에서 제목을 누르면 교재 안에서 읽고 답할 수 있습니다. |
 | 오타, 수식 오류, 설명 수정 제안하기 | **Suggest a correction**를 누르고 어떤 표현을 어떻게 바꾸면 좋을지 씁니다. 제안은 GitHub Issue로 게시되어 처리 과정을 볼 수 있습니다. |
 
-예를 들어 1장을 읽다가 “변수 이름이 무한히 많은데 상태가 모든 변수의 값을 준다는 건 무슨 뜻인가요?”라는 의문이 들면, 정의 1.2의 첫 문장을 선택한 뒤 질문을 남겨 주세요. 읽는 사람도 같은 정의에서 출발할 수 있습니다. [정의 1.2 · States](https://maokami.github.io/pl-semantics-seminar/chapter-01/#ch01-s1-p-definition-1-2)
+예를 들어 1장을 읽다가 “변수 이름이 무한히 많은데 상태가 모든 변수의 값을 준다는 건 무슨 뜻인가요?”라는 의문이 들면, 정의 1.2의 첫 문장을 선택한 뒤 질문을 남겨 주세요. 읽는 사람도 같은 정의에서 출발할 수 있습니다. [정의 1.2 · States](https://maokami.github.io/programming-languages/chapter-01/#ch01-s1-p-definition-1-2)
 
 질문이나 수정 제안에 본문의 수식을 다시 쓰려면 **Insert a formula → From this passage**에서 수식을 고르세요. **Common notation**에서는 평가 판단, 상태 갱신, 타입 판단 등의 예를 넣어 기호만 수정할 수 있습니다. 직접 입력한 `$…$` 또는 `$$…$$`도 **Math preview**에서 확인한 뒤 게시할 수 있습니다.
 
 GitHub에서 곧바로 질문이나 정정을 만들 때는 본문에 장 번호를 한 줄로 적으세요(예: `Session: 01`). 제목을 바꿔도 교재가 같은 장에서 글을 찾습니다.
 
-댓글과 답글은 교재와 GitHub Discussions에서 함께 보이는 공개 글입니다. 읽기는 로그인 없이 가능하고, 교재에서 처음 글을 쓸 때는 **Sign in with GitHub**를 눌러 댓글 도구인 giscus를 승인합니다. 댓글창을 불러올 수 없는 환경에서는 **GitHub에서 댓글 쓰기**를 이용하세요. [1장 토론 바로가기](https://maokami.github.io/pl-semantics-seminar/chapter-01/#chapter-discussion)
+댓글과 답글은 교재와 GitHub Discussions에서 함께 보이는 공개 글입니다. 읽기는 로그인 없이 가능하고, 교재에서 처음 글을 쓸 때는 **Sign in with GitHub**를 눌러 댓글 도구인 giscus를 승인합니다. 댓글창을 불러올 수 없는 환경에서는 **GitHub에서 댓글 쓰기**를 이용하세요. [1장 토론 바로가기](https://maokami.github.io/programming-languages/chapter-01/#chapter-discussion)
 
 GitHub에서 질문을 올리거나 삭제한 뒤 교재 탭으로 돌아오면 **Questions from readers** 목록을 다시 불러옵니다. 같은 화면에 머무는 동안 다른 사람이 바꾼 내용은 목록 옆의 **Refresh**로 확인하세요.
 

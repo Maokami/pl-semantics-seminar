@@ -39,7 +39,7 @@ for i in range(1, 39):
     if i == 1:
         assert 'ch01-s1-p-definition-1-2' in chapter.passages
     assert len(chapter.panels) == 1 and chapter.panels[0]["data-session"] == f"{i:02}"
-    assert any("pl-semantics-seminar/issues/new?" in link for link in chapter.links)
+    assert any("programming-languages/issues/new?" in link for link in chapter.links)
     assert chapter.scripts.count("static/composer.js") == 1
     assert chapter.scripts.index("static/study-math.js") < chapter.scripts.index("static/composer.js")
     assert ("static/workbook.js" in chapter.scripts) == (i <= 3)

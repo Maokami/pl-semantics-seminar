@@ -10,13 +10,13 @@
   const headings = [...main.querySelectorAll('h1[id],h2[id],h3[id]')].filter(h => !panel.contains(h));
   const title = h => h.textContent.replace(/🔗/g, '').trim();
   const tag = 'Session ' + session;
-  const repo = 'https://github.com/Maokami/pl-semantics-seminar';
+  const repo = 'https://github.com/Maokami/programming-languages';
   const link = (text, href) => Object.assign(document.createElement('a'), {textContent: text, href});
   function sectionAt(node) {
     return headings.filter(h => h.contains(node) || (h.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)).pop() || headings[0];
   }
   const comments = panel.querySelector('.comments');
-  const api = 'https://api.github.com/repos/Maokami/pl-semantics-seminar/discussions';
+  const api = 'https://api.github.com/repos/Maokami/programming-languages/discussions';
   const requested = url.searchParams.get('question');
   function discussionURL(number) {
     const dest = new URL(location.pathname, location.href);
@@ -27,8 +27,10 @@
   function belongsToChapter(item) {
     const field = /^Session:\s*(\d{1,2})\s*$/im.exec(item.body || '');
     if (field) return Number(field[1]) === Number(session);
-    const chapterLink = 'https://maokami.github.io/pl-semantics-seminar/chapter-' + session + '/';
-    return item.title.startsWith('[' + tag + ']') || (item.body || '').includes(chapterLink);
+    const chapter = '/chapter-' + session + '/';
+    const roots = ['https://maokami.github.io/programming-languages', 'https://maokami.github.io/pl-semantics-seminar'];
+    return item.title.startsWith('[' + tag + ']') || roots.some(root =>
+      [root + chapter, root + '/ko' + chapter].some(url => (item.body || '').includes(url)));
   }
   function isChapterQuestion(q) {
     return q.category?.slug === 'q-a' && belongsToChapter(q);
@@ -84,7 +86,7 @@
     try {
       const items = [];
       for (let page = 1; items.length < 6; page++) {
-        const response = await fetch('https://api.github.com/repos/Maokami/pl-semantics-seminar/issues?state=all&labels=textbook%20feedback&sort=updated&direction=desc&per_page=100&page=' + page);
+        const response = await fetch('https://api.github.com/repos/Maokami/programming-languages/issues?state=all&labels=textbook%20feedback&sort=updated&direction=desc&per_page=100&page=' + page);
         if (!response.ok) throw new Error();
         const issues = await response.json();
         if (request !== correctionRequest) return;
@@ -158,7 +160,7 @@
     }
     const s = document.createElement('script');
     s.src = 'https://giscus.app/client.js'; s.crossOrigin = 'anonymous'; s.async = true;
-    Object.assign(s.dataset, {repo:'Maokami/pl-semantics-seminar', repoId:'R_kgDOV5jDyw',
+    Object.assign(s.dataset, {repo:'Maokami/programming-languages', repoId:'R_kgDOV5jDyw',
       category, categoryId, mapping:number ? 'number' : 'specific',
       term:number || tag + ' · ' + (panel.dataset.englishTitle || title(headings[0])), strict:'1', reactionsEnabled:'0',
       inputPosition:'top',theme:'light',lang:korean ? 'ko' : 'en'});
@@ -268,7 +270,7 @@
     status.textContent = '';
     const h = sectionAt(block);
     selected = {id:h.id, passage:block.id, quote};
-    const u = new URL('https://maokami.github.io/pl-semantics-seminar/' + edition + 'chapter-' + session + '/');
+    const u = new URL('https://maokami.github.io/programming-languages/' + edition + 'chapter-' + session + '/');
     u.hash = block.id;
     copy.href = u.href;
     const context = markdownQuote(quote) + '\n\n' + u.href + '\nRevision: ' + revision;

@@ -22,7 +22,7 @@ def main():
         root = Path(work)
         shutil.copytree(ROOT / '.github', root / '.github')
         subprocess.run(['git', 'init', '-q'], cwd=root, check=True)
-        subprocess.run(['git', 'remote', 'add', 'origin', 'https://github.com/Maokami/pl-semantics-seminar'], cwd=root, check=True)
+        subprocess.run(['git', 'remote', 'add', 'origin', 'https://github.com/Maokami/programming-languages'], cwd=root, check=True)
         subprocess.run(['gh', 'aw', 'compile', '--no-check-update'], cwd=root, check=True)
         after = generated(root)
         expected = {p.name.replace('.md', '.lock.yml') for p in (root/'.github/workflows').glob('*.md')}

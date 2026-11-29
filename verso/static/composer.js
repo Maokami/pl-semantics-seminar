@@ -5,7 +5,7 @@
   const t = (en, ko) => edition ? ko : en;
   const {session, revision} = panel.dataset;
   const sections = [...panel.closest('main').querySelectorAll('h1[id], h2[id], h3[id]')].filter(h => !panel.contains(h));
-  const root = 'https://github.com/Maokami/pl-semantics-seminar';
+  const root = 'https://github.com/Maokami/programming-languages';
   const nameOf = h => h.textContent.replace(/🔗/g, '').trim();
   const dialog = document.createElement('dialog');
   dialog.className = 'reader-composer'; dialog.lang = document.documentElement.lang;
@@ -59,7 +59,7 @@
     choices.querySelector('div').replaceChildren(...formulas.map(tex => formulaButton(tex, tex)));
   }
   for (const h of sections) select.add(new Option(nameOf(h), h.id));
-  const publicChapter = new URL("https://maokami.github.io/pl-semantics-seminar/" + edition + "chapter-" + session + "/");
+  const publicChapter = new URL("https://maokami.github.io/programming-languages/" + edition + "chapter-" + session + "/");
   let copiedBody;
   let mode, quoted, passage, focusOrigin, draftScope;
   const draftKey = () => 'pl-composer:' + edition + session + ':' + mode + ':' + draftScope;

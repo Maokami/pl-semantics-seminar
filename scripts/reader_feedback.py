@@ -13,7 +13,18 @@ import subprocess
 import time
 from approved_feedback import SOURCE as APPROVED_SOURCE, approved_post
 
-REPO = os.environ.get('GITHUB_REPOSITORY', 'Maokami/pl-semantics-seminar')
+REPO = os.environ.get('GITHUB_REPOSITORY', 'Maokami/programming-languages')
+LEGACY_URL = 'https://github.com/Maokami/pl-semantics-seminar/'
+REPO_URL = f'https://github.com/{REPO}/'
+
+
+def current_source_url(url):
+    # Historical PR blobs keep the original slug. Compare their links with live API URLs.
+    if REPO == 'Maokami/programming-languages' and url.startswith(LEGACY_URL):
+        return REPO_URL + url[len(LEGACY_URL):]
+    return url
+
+
 MARKER = re.compile(r'<!-- reader-feedback: ([a-f0-9]{64}) -->')
 SOURCE = re.compile(r'<!-- reader-source: (issue|discussion):(\d+) -->')
 LABEL = 'reader proposal'
@@ -120,12 +131,13 @@ def proposal_records(pr):
         record = json.loads(base64.b64decode(blob['content']))
         if not isinstance(record, dict) or record.get('key') != match[1]:
             raise ValueError('Review record key does not match its path')
+        source_url = current_source_url(record.get('source_url', ''))
         source = re.fullmatch(r'https://github\.com/' + re.escape(REPO)
-                              + r'/(issues|discussions)/([1-9][0-9]*)(?:#discussioncomment-[0-9]+)?', record.get('source_url', ''))
+                              + r'/(issues|discussions)/([1-9][0-9]*)(?:#discussioncomment-[0-9]+)?', source_url)
         if not source:
             raise ValueError('Review source must be an issue/discussion in this repository')
         records.append({'key': match[1], 'kind': {'issues': 'issue', 'discussions': 'discussion'}[source[1]],
-                        'number': source[2], 'url': record['source_url'], 'disposition': record.get('disposition'),
+                        'number': source[2], 'url': source_url, 'disposition': record.get('disposition'),
                         'target': record.get('target')})
     return records
 
@@ -182,7 +194,9 @@ def collect():
         for comment in discussion_comments(1):
             if approved_post(comment):
                 revision = hashlib.sha256(APPROVED_SOURCE.read_bytes()).hexdigest()
-                key = hashlib.sha256(f"{comment['url']}:{revision}".encode()).hexdigest()
+                # Retain the original submission identity across the repository rename.
+                key_url = comment['url'].replace(REPO_URL, LEGACY_URL, 1)
+                key = hashlib.sha256(f"{key_url}:{revision}".encode()).hexdigest()
                 candidates.append({'kind': 'discussion', 'number': 1, 'key': key,
                                    'url': comment['url'], 'title': thread['title'],
                                    'approved_file': 'feedback/submissions/chapter01-review.ko.md',
