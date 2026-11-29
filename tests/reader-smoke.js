@@ -68,6 +68,17 @@ window.addEventListener('load', async () => {
     pick(blocks[1]);
     menu.children[5].click();
     check(menu.hidden && document.activeElement === blocks[1], 'Close lost the reading position');
+    // A real DOM range exercises the drag path, which does not use the picker.
+    const range = document.createRange();
+    range.selectNodeContents(blocks[0]);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+    check(!menu.hidden && menu.children[0].hash === '#' + blocks[0].id, 'Selected text lost its passage');
+    menu.children[1].click();
+    close();
+    check(document.activeElement === blocks[0], 'Closing the composer lost the selected passage');
+    getSelection().removeAllRanges();
     const korean = document.documentElement.lang === 'ko';
     const publicPath = (korean ? '/ko' : '') + '/chapter-01/';
     let clipboard = '';

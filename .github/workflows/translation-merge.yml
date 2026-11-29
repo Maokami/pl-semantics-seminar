@@ -13,7 +13,13 @@ concurrency:
   cancel-in-progress: false
 jobs:
   merge:
-    if: github.ref == 'refs/heads/curriculum-v1.2' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    if: >-
+      github.ref == 'refs/heads/curriculum-v1.2' &&
+      (github.event_name != 'pull_request_target' ||
+        (github.event.pull_request.user.login == 'github-actions[bot]' && startsWith(github.event.pull_request.title, '[Korean translation]'))) &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         !(github.event.workflow_run.name == 'Feedback automation tests' && github.event.workflow_run.event == 'push')))
     runs-on: ubuntu-latest
     permissions:
       contents: write

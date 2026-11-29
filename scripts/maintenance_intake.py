@@ -20,6 +20,7 @@ def qualifies(name, event, dashboard):
     if name == 'workflow_run':
         run = event.get('workflow_run', {})
         return (run.get('name') in PRODUCERS and run.get('conclusion') == 'success'
+                and not (run.get('name') == 'Reader feedback checks and decisions' and run.get('event') == 'pull_request_target')
                 and run.get('head_branch') == 'curriculum-v1.2'
                 and (run.get('head_repository') or {}).get('full_name') == REPO)
     if event.get('sender', {}).get('type') != 'User' or not human({'user': event.get('sender', {})}):

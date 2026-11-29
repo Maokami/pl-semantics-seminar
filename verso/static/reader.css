@@ -112,3 +112,12 @@ main .math {position:relative}
 .chapter-appendix:not([open]) > summary .permalink-widget {display:none}
 @media print {.edition-switch {display:none}}
 .course-toc li:target { outline: 2px solid currentColor; }
+
+header .korean-search {display:flex;align-items:center;gap:.25rem;margin-inline-start:auto}
+.korean-search input {width:clamp(5rem,14vw,13rem);min-width:0;font:inherit;border:0;border-bottom:1px solid currentColor;background:Canvas;color:CanvasText}
+.korean-search button {padding:.35rem .45rem;background:Canvas;color:CanvasText;border:1px solid #a5b7af;border-radius:.3rem;cursor:pointer}
+#book-search {scroll-margin-block-start:4rem}
+#book-search ol {padding-inline-start:1.5rem}
+#book-search li {margin-block:.55rem}
+html[lang=ko] main section p {word-break:keep-all;overflow-wrap:anywhere}
+@media print { .korean-search,#book-search {display:none} }

@@ -2,7 +2,7 @@ name: Queue maintenance after PR changes
 on:
   pull_request_target:
     branches: [curriculum-v1.2]
-    types: [opened, edited, reopened, closed, synchronize, ready_for_review, converted_to_draft, labeled, unlabeled]
+    types: [opened, reopened, closed, ready_for_review, converted_to_draft]
 permissions: {}
 jobs:
   dispatch:

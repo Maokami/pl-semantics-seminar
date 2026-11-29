@@ -67,7 +67,10 @@ def course_nav(groups, names, current, sidebar, reference=None, korean_rows=None
         for n in chapters:
             if korean_rows is not None:
                 target = '' if sidebar else f' id="ch{n:02}"'
-                rows.append(f'<li{target}>{korean_rows[n]}</li>')
+                row = korean_rows[n]
+                if n == current:
+                    row = row.replace('<a ', '<a aria-current="page" ', 1)
+                rows.append(f'<li{target}>{row}</li>')
                 continue
             meeting = f'Session {n}'
             active = ' aria-current="page"' if current == n else ''
@@ -75,7 +78,7 @@ def course_nav(groups, names, current, sidebar, reference=None, korean_rows=None
                         f' · {html.escape(names[n])}</a></li>')
         listing = '<ul>' + ''.join(rows) + '</ul>'
         if sidebar:
-            opened = ' open' if current in chapters or (current is None and reference is None and first == 1) else ''
+            opened = ' open' if current in chapters else ''
             blocks.append(f'<details{opened}><summary>{label}</summary>{listing}</details>')
         else:
             blocks.append(f'<section><h3>{label}</h3>{listing}</section>')

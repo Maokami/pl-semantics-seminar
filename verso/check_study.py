@@ -1,4 +1,6 @@
 """Check that published study links match the rendered session."""
+import json
+from urllib.parse import urlsplit
 from pathlib import Path
 from html.parser import HTMLParser
 
@@ -111,3 +113,17 @@ assert '<base href="../">' in ko_home
 for n in range(1, 39):
     assert ko_home.count(f'id="ch{n:02}"') == 1, n
 print('Both homepages share the reader layout, edition switch and chapter targets.')
+
+
+# Published Korean search results must point to a real passage in this edition.
+search = json.loads((ROOT / 'ko/search-passages.json').read_text())
+assert search and any(href.startswith('ko/index.html#preface-') for _, href, _ in search)
+pages = {}
+for _, href, snippet in search:
+    dest = urlsplit(href)
+    assert dest.path.startswith('ko/') and dest.fragment and snippet
+    if dest.path not in pages:
+        pages[dest.path] = (ROOT / dest.path).read_text()
+    assert f'id="{dest.fragment}"' in pages[dest.path], href
+for name in ('index.html', 'ko/index.html', 'chapter-01/index.html', 'ko/chapter-01/index.html'):
+    assert 'maximum-scale=1' not in (ROOT / name).read_text(), name

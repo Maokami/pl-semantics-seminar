@@ -1,5 +1,5 @@
 """Render synchronized Verso manuscripts with the same passage addresses in both editions."""
-from html import escape
+from html import escape, unescape
 import json
 import re
 import subprocess
@@ -20,6 +20,13 @@ def manuscript(page):
 def korean_shell(page, previous_base, new_base):
     page = page.replace('<html lang="en">', '<html lang="ko">')
     page = page.replace(f'<base href="{previous_base}">', f'<base href="{new_base}">')
+    page = page.replace('Programming Languages</h1>', '프로그래밍 언어</h1>').replace('>Table of Contents<', '>차례<')
+    # The upstream full-text index contains the English manuscript only.
+    page = re.sub(r'<script[^>]+src="-verso-search/(?:elasticlunr.min|fuzzysort.min|searchIndex|search-config|search-init)\.js"></script>', '', page)
+    form = ('<form class="korean-search" action="ko/index.html#book-search" role="search">'
+            '<input type="search" name="q" required aria-label="한국어판 검색" placeholder="교재 검색">'
+            '<button type="submit">검색</button></form>')
+    page = page.replace('</header>', form + '</header>', 1)
     return re.sub(r'href=""(?= class="(?:header-title|toc-title)")', 'href="ko/index.html"', page)
 
 
@@ -76,6 +83,8 @@ def localized_home(english, names, rows, available):
     start = page.index('<p>', page.index('<div class="titlepage">'))
     end = page.index('</div>', start)
     preface = (ROOT / 'PLBook/Translations/home.html').read_text()
+    paragraphs = iter(range(1, len(re.findall(r'<p>', preface)) + 1))
+    preface = re.sub(r'<p>', lambda _: f'<p id="preface-{next(paragraphs)}">', preface)
     page = page[:start] + preface + page[end:]
     note = ('<h2>차례</h2><p>영어 원문과 대조를 마친 장은 한국어로, 번역 대기 중인 장은 영어로 열린다. '
             '<a href="ko/terms.json">용어 데이터와 출처 (JSON)</a></p>')
@@ -84,6 +93,7 @@ def localized_home(english, names, rows, available):
     page = re.sub(r'<div class="course-toc">.*?</div>',
                   lambda match: course_nav(groups, names, None, '<details' in match[0], korean_rows=rows),
                   page, flags=re.S)
+    page = page.replace('<h2>차례</h2>', '<section id="book-search" hidden></section><script defer src="static/korean-search.js"></script><h2>차례</h2>')
     return reader_buttons(page, None, [1], names, translated=available)
 
 
@@ -111,6 +121,8 @@ def publish(site, work):
         search = subprocess.check_output(['lake', 'env', 'printenv', 'LEAN_PATH'], cwd=ROOT, text=True).strip()
         subprocess.run(['lake', 'env', 'env', f'LEAN_PATH={work}:{search}', 'lean', '--run', str(main),
                         '--output', str(work / 'translated')], cwd=ROOT, check=True)
+    chapters = {}
+    search = []
     rows = {}
     names = {}
     for n, status in states.items():
@@ -124,7 +136,7 @@ def publish(site, work):
             korean = localized_page(english, raw, n, available)
             dest = site / 'ko' / slug / 'index.html'
             dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_text(edition_link(korean, f'{slug}/index.html', 'English', 'en'))
+            chapters[n] = (dest, edition_link(korean, f'{slug}/index.html', 'English', 'en'))
             path.write_text(edition_link(english, f'ko/{slug}/index.html', '한국어', 'ko'))
             ko_name = re.search(r'#doc \(Manual\) "([^"]+)"', ko_source.read_text())[1]
             name = ko_name
@@ -146,11 +158,27 @@ def publish(site, work):
         names[n] = name
         rows[n] = (f'<a href="{target}"><span class="meeting-no">{n}장</span> · '
                    f'<span lang="{language}">{escape(name)}</span></a>{suffix}')
+    for n, (dest, page) in chapters.items():
+        nav = course_nav(list(units()), names, n, True, korean_rows=rows)
+        page = re.sub(r'<div class="course-toc">.*?</div>', lambda _: nav, page, count=1, flags=re.S)
+        dest.write_text(reader_buttons(page, n, list(states), names, translated=available))
+        # Use the published passage addresses, including paragraphs in folded sections.
+        for block in BLOCK.finditer(page):
+            anchor = re.search(r'\bid="([^"]+)" data-passage', block['attrs'])
+            if anchor:
+                snippet = ' '.join(unescape(re.sub(r'<[^>]+>', '', block['body'])).split())
+                search.append([f'{n}장 · {names[n]}', f'ko/chapter-{n:02}/index.html#{anchor[1]}', snippet])
     out = site / 'ko'
     out.mkdir(exist_ok=True)
     (out / 'terms.json').write_text(json.dumps(list(terms().values()), indent=2, ensure_ascii=False) + '\n')
     home = site / 'index.html'
     english = home.read_text()
     index_page = localized_home(english, names, rows, available)
+    for block in BLOCK.finditer(index_page):
+        anchor = re.search(r'id="(preface-\d+)"', block['attrs'])
+        if anchor:
+            snippet = ' '.join(unescape(re.sub(r'<[^>]+>', '', block['body'])).split())
+            search.append(['서문', f'ko/index.html#{anchor[1]}', snippet])
+    (out / 'search-passages.json').write_text(json.dumps(search, ensure_ascii=False))
     (out / 'index.html').write_text(edition_link(index_page, 'index.html', 'English', 'en'))
     home.write_text(edition_link(english, 'ko/index.html', '한국어', 'ko'))

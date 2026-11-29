@@ -15,7 +15,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   plan:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.name == 'Continuous reader feedback' || github.event.workflow_run.conclusion == 'success'
+    if: >-
+      (github.event_name != 'pull_request_target' ||
+        contains(github.event.pull_request.labels.*.name, 'reader proposal') ||
+        (github.event.pull_request.user.login == 'github-actions[bot]' && startsWith(github.event.pull_request.title, '[Korean translation]'))) &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.name == 'Continuous reader feedback' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     permissions:
       actions: read
