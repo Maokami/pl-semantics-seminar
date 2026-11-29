@@ -1,0 +1,16 @@
+{
+  "key": "e7dbc8ebe7ac5635a24157112a4e00500218ac2f8914235b229705ac6e35b6a8",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/51",
+  "disposition": "change",
+  "reason_ko": "정의 1.1은 'Arithmetic expressions(산술식)'로 제목을 붙이지만 바로 뒤부터 장 전체가 '식'만 쓴다. 영어 원문도 같은 구조(Arithmetic expressions → expression)이므로 번역 오류가 아니라 영어 원고의 문제다. 1장에는 산술식 한 종류뿐이라 '식'으로 통일해도 의미가 변하지 않으므로, 용어를 모두 바꾸는 대신 정의 1.1에서 'arithmetic expression'이 이후 'expression'으로 줄여 쓰인다고 한 문장으로 밝혔다. 수학적 내용은 그대로다. 한국어 원고(Translations/Ch01.lean)는 영어 변경 뒤 번역 대기열이 다시 번역하며 이 PR에서는 고치지 않았다. 빌드는 실행하지 않았다.",
+  "sections": [
+    "Session 01 §1 Definition 1.1 (verso/PLBook/Ch01.lean)"
+  ],
+  "validation": [
+    "이슈 본문과 댓글(없음)을 GitHub 조회 도구로 읽음",
+    "영어 원문 Ch01.lean과 한국어 Translations/Ch01.lean의 정의 1.1 및 도입부를 대조해 영어 원문이 같은 용어 구조임을 확인",
+    "해당 문장이 정확히 한 번 교체되었는지 스크립트로 확인",
+    "Lean/Verso 빌드와 번역 검사는 실행하지 않음"
+  ],
+  "target": "chapter-01/#ch01-s1"
+}

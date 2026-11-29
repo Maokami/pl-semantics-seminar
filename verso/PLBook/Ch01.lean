@@ -20,7 +20,7 @@ An integer gives us its own value. For a variable, we look up the value it has b
 tag := "ch01-s1"
 %%%
 
-*Definition 1.1 (Arithmetic expressions).* Let $`x` range over variable names (strings) and $`n` over mathematical integers. An expression is a finite tree. A leaf holds an integer or a variable name. To make a larger tree, join two expression trees under a plus or minus sign:
+*Definition 1.1 (Arithmetic expressions).* Let $`x` range over variable names (strings) and $`n` over mathematical integers. An arithmetic expression is a finite tree. Every expression in this chapter is arithmetic, so from here on we write “expression” for “arithmetic expression”. A leaf holds an integer or a variable name. To make a larger tree, join two expression trees under a plus or minus sign:
 
 $$`e ::= n \mid x \mid (e_1+e_2) \mid (e_1-e_2).`
 
