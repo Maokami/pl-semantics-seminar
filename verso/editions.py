@@ -68,6 +68,8 @@ def course_nav(groups, names, current, sidebar, reference=None, korean_rows=None
             if korean_rows is not None:
                 target = '' if sidebar else f' id="ch{n:02}"'
                 row = korean_rows[n]
+                if sidebar and '</a> · ' in row:
+                    row = row.split('</a>', 1)[0] + ' <small lang="en" aria-label="영어 원문">EN</small></a>'
                 if n == current:
                     row = row.replace('<a ', '<a aria-current="page" ', 1)
                 rows.append(f'<li{target}>{row}</li>')
@@ -78,8 +80,7 @@ def course_nav(groups, names, current, sidebar, reference=None, korean_rows=None
                         f' · {html.escape(names[n])}</a></li>')
         listing = '<ul>' + ''.join(rows) + '</ul>'
         if sidebar:
-            opened = ' open' if current in chapters else ''
-            blocks.append(f'<details{opened}><summary>{label}</summary>{listing}</details>')
+            blocks.append(f'<details><summary>{label}</summary>{listing}</details>')
         else:
             blocks.append(f'<section><h3>{label}</h3>{listing}</section>')
     ref_title = '참조 자료' if korean_rows is not None else 'Reference materials'
@@ -125,5 +126,11 @@ def update_pages(site):
         if ch or p == site/'index.html':
             s = reader_buttons(s, ch, order, names)
         if ch:
+            # Keep the heading links for the current chapter first in keyboard and visual order.
+            book = r'(<div class="split-toc book">.*?<div class="course-toc">.*?</div>\s*</div>)'
+            outline = r'(\s*<div class="split-toc">.*?</table>\s*</div>)'
+            s, count = re.subn(book + outline, r'\2\1', s, count=1, flags=re.S)
+            if count != 1:
+                raise ValueError(f'Chapter outline missing in {p}')
             s = address_passages(s)
         p.write_text(s.replace('<html>', '<html lang="en">', 1))
