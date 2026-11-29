@@ -62,7 +62,7 @@ An update builds a new state and leaves $`\sigma` unchanged: $`\sigma[x\mapsto 8
 tag := "ch01-s2"
 %%%
 
-*Definition 1.3 (Evaluation).* To find the value of $`x+4`, look up the value of the variable and add four. If the left part is itself a sum or a difference, first find the values of its two parts in the same state, then add or subtract. In general, the outermost constructor tells us which equation to use. At a sum or a difference, the function calls itself on the two trees directly below the root (its immediate children). At an integer it returns that integer, and at a variable it looks up the value in the state. This way of defining a function is *structural recursion*. Each recursive call is on a smaller tree and eventually reaches a leaf. The four cases define the evaluation function $`\mathrm{eval}` as follows.
+*Definition 1.3 (Evaluation).* The evaluation function $`\mathrm{eval}` takes an expression and a state and returns an integer. The four equations below define it, one for each constructor. An integer literal has the value it represents. A variable has the value assigned to its name by the state. For a sum or a difference, evaluate both operands in the same state. For a sum, add their values. For a difference, subtract the right value from the left.
 
 $$`\begin{aligned}
 \mathrm{eval}(n,\sigma)&=n & \mathrm{eval}(x,\sigma)&=\sigma(x)\\
@@ -72,7 +72,7 @@ $$`\begin{aligned}
 
 Here $`\mathrm{eval}:E\times\Sigma\to\mathbb Z`. On the left of the first equation, $`n` is the leaf $`\operatorname{lit}(n)`; on the right it is an integer. The expression on the left of the third equation belongs to the *object language*, the language being described. Its plus sign constructs a tree. We write the equations in a *metalanguage*, here the mathematics of functions and integers. The plus sign on the right adds two integers. The Lean formalization encodes the same distinction between an expression constructor and an operation on its values.
 
-Calling $`\mathrm{eval}` only on immediate children is what makes the equations a definition. For each fixed state, the first two equations give the value at every leaf, and a binary equation gives the value at a node from the values at its two children. Every tree is built from its leaves in finitely many steps, so the equations determine a unique total function.
+Each equation follows the way the expression was built. At a sum or a difference, $`\mathrm{eval}` calls itself on the *immediate children* of the expression, the two subtrees directly below its root. At a leaf it returns a value without a recursive call. Defining a function in this way is called *structural recursion*. Each call is on a smaller tree, so on any finite expression the computation reaches leaves whose values are already determined. The four equations therefore determine a unique total function.
 
 Structural recursion defines a value at a parent from the values at its children. Structural induction proves a property at a parent using the induction hypotheses for its children. Both follow the same constructors in the inductive definition. [Session 4](chapter-04/index.html#ch04-s1) studies this pattern of recursion and its uniqueness more generally.
 
