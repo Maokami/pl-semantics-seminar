@@ -128,10 +128,8 @@ For a request that is already addressed or unsupported, record a reason instead 
 inventing a manuscript change. This review record still needs a human decision.
 
 In the PR body (Korean) give the concrete problem, before/after behavior, source
-links, evidence, actual validation and limitations. For EVERY selected item copy
-these exact machine-readable markers, substituting the supplied values:
-<!-- reader-feedback: KEY -->
-<!-- reader-source: KIND:NUMBER -->
+links, evidence, actual validation and limitations. For EVERY selected item read the raw file docs/feedback-maintenance.ko.md, section
+“PR 연결 표식”, and copy both example lines into the PR body with the supplied values.
 Do not use closing keywords such as Fixes/Closes. Include the chapters as
 [Session NN] in the title for the site search. Explain that the maintainer approves
 with Merge after the Textbook verification check, or rejects with Comment and

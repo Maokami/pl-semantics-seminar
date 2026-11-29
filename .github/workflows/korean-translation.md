@@ -100,6 +100,7 @@ If the chapter cannot be finished and checked, return noop with the precise
 blocker. Open one draft PR only for a complete chapter. In Korean give its
 source, terminology evidence, examples of checked mathematical claims, and any
 remaining uncertainty. The revision key is ${{ needs.pre_activation.outputs.key }}.
-Copy it into the PR body as `<!-- translation: KEY -->`, replacing KEY with that value.
+Read the raw file docs/korean-translation.ko.md, section “PR 연결 표식”,
+and copy that example line into the PR body, replacing KEY with this revision key.
 
 Never merge or publish. The maintainer reviews the bilingual preview and CI.
