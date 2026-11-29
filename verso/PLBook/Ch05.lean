@@ -83,7 +83,7 @@ For a concrete use of concatenation, suppose a path takes a conditional with a t
 tag := "ch05-s3"
 %%%
 
-An *infinite path* from $`p` is witnessed by a function $`f` from natural numbers to configurations with $`f(0)=p` and $`f(i)\to f(i+1)` for every $`i`. The coinductive presentation uses a predicate on configurations: the greatest predicate $`X`, under inclusion, satisfying $`X(p)\iff\exists q,\ p\to q\land X(q)`.
+An *infinite path* from $`p` is witnessed by a function $`f` from natural numbers to configurations with $`f(0)=p` and $`f(i)\to f(i+1)` for every $`i`. There is also a way to describe these paths without numbering their steps. From each configuration in the set we must be able to take a step to another configuration in the set. Taking the largest set allowed by this condition gives the coinductive description: the greatest predicate $`X`, under inclusion, satisfying $`X(p)\iff\exists q,\ p\to q\land X(q)`.
 
 *Example 5.5 (An infinite path indexed by the natural numbers).* Fix any state $`\sigma` and let $`W` be `while true do skip`. Put $`p=\langle W,\sigma\rangle` and $`p'=\langle\mathsf{skip};W,\sigma\rangle`. The small-step loop iteration rule gives $`p\to p'`. The skip-discarding rule gives $`p'\to p`. Set $`f(2i)=p` and $`f(2i+1)=p'`. At an even index the required edge is $`p\to p'`; at an odd index the next index is $`2(i+1)`, giving $`p'\to p`. Thus the function supplies every required edge, starting at $`p`.
 

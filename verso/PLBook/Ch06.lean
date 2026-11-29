@@ -16,7 +16,7 @@ Session 2 represents a terminating execution by a tree. Session 5 represents it 
 tag := "ch06-s1"
 %%%
 
-Use the judgments of Session 2, Definition 2.1 and Session 5, §5.2. A *sequence context* with suffix $`k` is the operation sending a residual $`c` to $`c;k`. The suffix stays fixed, including when $`c` changes. In this session $`k` is an arbitrary command, not the branch selected by a guard as in A.5. Applying this operation to every command along a path, with the states unchanged, is called *path lifting*.
+Use the judgments of Session 2, Definition 2.1 and Session 5, §5.2. Keep the command on the right of a sequence fixed and leave a hole on the left. Filling the hole with the remaining command $`c` gives $`c;k`. The sequence with this hole is a *sequence context*, with suffix $`k`. In this session $`k` is an arbitrary command, not the branch selected by a guard as in A.5. Applying this operation to every command along a path, with the states unchanged, is called *path lifting*.
 
 For a particularly small trace take the assignment `x := 2` from state `σ` to skip at `σ₁ = σ[x ↦ 2]`. Fix the suffix `y := x`. Lifting produces one transition of the combined command whose target is `skip; y := x` in state `σ₁`. For distinct names `x` and `y`, at this point the proof still knows that `y` has its *old* value. No transition of the suffix was used in the lifted path. Only after the skip is removed does the next assignment read the already updated `x`.
 

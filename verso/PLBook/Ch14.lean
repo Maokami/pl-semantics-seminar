@@ -15,7 +15,7 @@ Compile $`x+1` to the three instructions $`\mathsf{load}(x)`, $`\mathsf{push}(1)
 tag := "ch14-s1"
 %%%
 
-The [stack machine card](machine-card/index.html#machine-b1) fixes the machine. Code is a list of instructions. A machine configuration $`\langle\mathit{pc},S,\sigma\rangle` consists of a program counter, a stack written with its top on the left, and a state. The compiler for expressions ([B.6](machine-card/index.html#machine-b6)) is
+The [stack machine card](machine-card/index.html#machine-b1) fixes the machine. Code is a list of instructions. A machine configuration $`\langle\mathit{pc},S,\sigma\rangle` records the position of the next instruction (the program counter), the stack of temporary values with its top on the left, and the current variable state. The compiler for expressions ([B.6](machine-card/index.html#machine-b6)) is
 
 $$`\begin{aligned}
 \mathrm{cexp}(n)&=[\mathsf{push}(n)] \qquad \mathrm{cexp}(x)=[\mathsf{load}(x)]\\

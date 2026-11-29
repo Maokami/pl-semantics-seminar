@@ -12,7 +12,7 @@ Two variables can name one cell. In the program
 
 $$`\mathsf{let}\ r=\mathsf{ref}\ 0\ \mathsf{in}\ \mathsf{let}\ q=r\ \mathsf{in}\ (q\mathrel{:=}\mathsf{succ}\ 0;\ {!}r)`
 
-the write goes through $`q` and the read through $`r`, and the read returns $`\mathsf{succ}\ 0`. After its first step the program contains a location, and no typing rule of Sessions 24–29 gives a location a type. This session types locations with a store typing and proves that a step keeps the type, even a step that allocates. The same sharing breaks the polymorphic let of Session 29, and the value restriction repairs it.
+the write goes through $`q` and the read through $`r`, and the read returns $`\mathsf{succ}\ 0`. After its first step the program contains a location, and no typing rule of Sessions 24–29 gives a location a type. This session types locations with a store typing and proves that a step keeps the type, even a step that allocates. With shared cells the polymorphic let of Session 29 would allow a write at one type and a read at another. We will permit let to generalize type variables only when the expression being bound is already a value. This is the *value restriction*.
 
 # Locations and stores
 %%%

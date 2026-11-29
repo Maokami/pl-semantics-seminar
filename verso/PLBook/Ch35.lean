@@ -15,7 +15,7 @@ A recursive function can be run, and it can be given a meaning. Take the functio
 tag := "ch35-s1"
 %%%
 
-PCF is the typed language of Booleans, natural numbers and functions from the [Lambda language card](lambda-card/index.html), with three changes. Evaluation is big-step and evaluates an application by name, $`\mathsf{pred}\ 0` has no evaluation, and a *recursion operator* $`\mathsf{fix}` is added.
+PCF is the typed language of Booleans, natural numbers and functions from the [Lambda language card](lambda-card/index.html), with three changes. Evaluation is big-step and evaluates an application by name, $`\mathsf{pred}\ 0` has no evaluation, and there is a new way to express a recursive call. Given a function body written in terms of a proposed recursive function, the *recursion operator* $`\mathsf{fix}` supplies the recursive function itself when the definition is unfolded.
 
 *Definition 35.1 (Types, terms and values).*
 

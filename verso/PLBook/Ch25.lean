@@ -8,7 +8,7 @@ tag := "ch25"
 file := "chapter-25"
 %%%
 
-Let $`\Gamma` be the context $`n{:}\mathsf{Nat}`. Under the extra binding $`x{:}\mathsf{Nat}`, the term $`\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0` has type $`\mathsf{Bool}\to\mathsf{Nat}`. Under $`\Gamma` alone, $`\mathsf{succ}\ n` has type $`\mathsf{Nat}`. Replace $`x` by $`\mathsf{succ}\ n`. Does $`\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ \mathsf{succ}\ n\ \mathsf{else}\ 0` have type $`\mathsf{Bool}\to\mathsf{Nat}` under $`\Gamma`? Its derivation must type $`\mathsf{succ}\ n` under $`n{:}\mathsf{Nat},z{:}\mathsf{Bool}`, a context with a binding that the given derivation of $`\mathsf{succ}\ n` never saw. This session proves that the answer is always yes.
+To check a term with free variables, record the type assumed for each one. This record is its typing context. Start with the context $`\Gamma` containing just $`n{:}\mathsf{Nat}`. Under the extra binding $`x{:}\mathsf{Nat}`, the term $`\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0` has type $`\mathsf{Bool}\to\mathsf{Nat}`. Under $`\Gamma` alone, $`\mathsf{succ}\ n` has type $`\mathsf{Nat}`. Replace $`x` by $`\mathsf{succ}\ n`. Does $`\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ \mathsf{succ}\ n\ \mathsf{else}\ 0` have type $`\mathsf{Bool}\to\mathsf{Nat}` under $`\Gamma`? Its derivation must type $`\mathsf{succ}\ n` under $`n{:}\mathsf{Nat},z{:}\mathsf{Bool}`, a context with a binding that the given derivation of $`\mathsf{succ}\ n` never saw. This session proves that the answer is always yes.
 
 # Contexts and derivations
 %%%

@@ -20,7 +20,7 @@ Let $`W` be `while 0 < x do skip`. By [A.4](imp-card/index.html#imp-a4) its guar
 
 *Definition 8.1 (Outcomes).* Let $`\bot`, read *bottom*, be an element that is not a state. Put $`\Sigma_{\bot}=\Sigma\cup\{\bot\}`. An *outcome* is an element of $`\Sigma_{\bot}`: either a state or $`\bot`. As the result of a command, $`\bot` records that there is no final state, that is, nontermination.
 
-*Definition 8.2 (State transformer).* A *state transformer* is a total function $`f:\Sigma\to\Sigma_{\bot}`. Two state transformers $`f,g` are equal when $`f(\sigma)=g(\sigma)` for every state $`\sigma`.
+*Definition 8.2 (State transformer).* Give the function any initial state. Its answer is either the final state or bottom when there is no final state. Such a function is called a *state transformer*. Formally, it is a total function $`f:\Sigma\to\Sigma_{\bot}`. Two state transformers $`f,g` are equal when $`f(\sigma)=g(\sigma)` for every state $`\sigma`.
 
 In the *denotational semantics* of IMP the mathematical meaning, or *denotation*, of each command $`c` is a state transformer $`f_c`. A sequence uses the meanings of its two parts to compute its own meaning (§8.2). A loop must also account for the possibility of arbitrarily many iterations. [Section 9.3](chapter-09/index.html#ch09-s3) uses the information order to determine which solution of the loop equation describes execution.
 

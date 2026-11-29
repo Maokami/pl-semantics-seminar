@@ -33,7 +33,7 @@ $$`\begin{aligned}
 
 An assignment target is not a read name: $`\mathrm{RV}(x:=1)=\varnothing`. For the body $`c=(z:=y;\ y:=x;\ g:=g-1)` of the opening loop, $`\mathrm{RV}(c)=\{y\}\cup\{x\}\cup\{g\}=\{g,x,y\}`.
 
-Fix a command $`c` and a set $`L` of names read after $`c`, the *observed set*. The liveness transfer computes a set $`\mathrm{live}(c,L)`. It is meant to contain every name whose value before $`c` can influence the value of a name of $`L` after $`c`. A name in $`\mathrm{live}(c,L)` is *live* before $`c`. The other names are *dead* there. Session 20 proves the guarantee that the removal of dead assignments needs.
+Fix a command $`c` and a set $`L` of names read after $`c`, the *observed set*. Work backwards from the values we want to read after $`c`. We need a set of names that includes every input whose value can affect those observations. The function taking $`L` to this set $`\mathrm{live}(c,L)` is the liveness transfer for $`c`. A name in $`\mathrm{live}(c,L)` is *live* before $`c`. The other names are *dead* there. Session 20 proves the guarantee that the removal of dead assignments needs.
 
 *Definition 19.2 (Liveness transfer, loop-free clauses).* For every set $`L` of names,
 
