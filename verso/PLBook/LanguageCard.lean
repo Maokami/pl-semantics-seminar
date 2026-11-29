@@ -48,7 +48,7 @@ tag := "imp-a2"
 number := false
 %%%
 
-A state records the current integer value of every variable in IMP. We represent it by a total function $`\sigma:\mathrm{Name}\to\mathbb Z`. Write $`\Sigma` for the set of states. The update $`\sigma[x\mapsto n]` is the function whose value at $`x` is $`n` and whose value at each other name $`y` is $`\sigma(y)`. Equality of states means equality at every name.
+An IMP program starts in an initial state supplied as input. In our model this state assigns an integer to every variable name. Reading a variable before the program first assigns to it gives the value supplied by the initial state. Each state is a function defined on every name, that is, a *total function* $`\sigma:\mathrm{Name}\to\mathbb Z`. Write $`\Sigma` for the set of states. The update $`\sigma[x\mapsto n]` is the function whose value at $`x` is $`n` and whose value at each other name $`y` is $`\sigma(y)`. Equality of states means equality at every name.
 
 # A.3 Expression evaluation · Session 1
 %%%
