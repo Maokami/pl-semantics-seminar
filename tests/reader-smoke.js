@@ -76,7 +76,9 @@ window.addEventListener('load', async () => {
     document.dispatchEvent(new Event('selectionchange'));
     check(!menu.hidden && menu.children[0].hash === '#' + blocks[0].id, 'Selected text lost its passage');
     menu.children[1].click();
+    const closed = new Promise(done => dialog.addEventListener('close', done, {once:true}));
     close();
+    await closed;
     check(document.activeElement === blocks[0], 'Closing the composer lost the selected passage');
     getSelection().removeAllRanges();
     const korean = document.documentElement.lang === 'ko';

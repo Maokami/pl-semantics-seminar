@@ -121,3 +121,7 @@ header .korean-search {display:flex;align-items:center;gap:.25rem;margin-inline-
 #book-search li {margin-block:.55rem}
 html[lang=ko] main section p {word-break:keep-all;overflow-wrap:anywhere}
 @media print { .korean-search,#book-search {display:none} }
+main .titlepage :is(h1,.authors) {text-align:start}
+@media screen and (max-width:700px) {
+  main:has(.study) .content-wrapper > .prev-next-buttons:first-child {display:none}
+}
