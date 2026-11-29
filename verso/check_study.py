@@ -40,8 +40,10 @@ for i in range(1, 39):
         assert 'ch01-s1-p-definition-1-2' in chapter.passages
     assert len(chapter.panels) == 1 and chapter.panels[0]["data-session"] == f"{i:02}"
     assert any("programming-languages/issues/new?" in link for link in chapter.links)
-    assert chapter.scripts.count("static/composer.js") == 1
-    assert chapter.scripts.index("static/study-math.js") < chapter.scripts.index("static/composer.js")
+    revision = chapter.panels[0]["data-revision"]
+    composer = f"static/composer.js?rev={revision}"
+    assert chapter.scripts.count(composer) == chapter.scripts.count(f"static/study.js?rev={revision}") == 1
+    assert chapter.scripts.index("static/study-math.js") < chapter.scripts.index(composer)
     assert ("static/workbook.js" in chapter.scripts) == (i <= 3)
     for section_name in ("Exercises", "Reading for the Seminar", "Solutions and Further Reading", "Sources and Formalization"):
         assert section_name in page, (i, section_name)
