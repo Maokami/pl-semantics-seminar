@@ -12,8 +12,8 @@ number := false
 The two questions in Part 2 are how a term steps and which type it has. For example, in [C.3](lambda-card/index.html#lambda-c3) the application $`(\lambda x{:}\mathsf{Bool}.x)\,\mathsf{true}` has type $`\mathsf{Bool}` by the typing rules and steps to $`\mathsf{true}` by the evaluation rules. [C.8](lambda-card/index.html#lambda-c8) collects the safety results that connect the two judgments.
 
 * [C.1](lambda-card/index.html#lambda-c1) gives evaluation and substitution for untyped lambda terms.
-* Use the constructs introduced up to the session you are reading. The typed language starts with [Booleans and natural numbers](lambda-card/index.html#lambda-c2), then adds [functions and Unit](lambda-card/index.html#lambda-c3) and [products and sums](lambda-card/index.html#lambda-c4). In its grammars, $`\cdots` stands for previously introduced forms.
-* [C.5](lambda-card/index.html#lambda-c5) introduces let and type inference. [C.6](lambda-card/index.html#lambda-c6) adds references and a store to the evaluation judgment. [C.7](lambda-card/index.html#lambda-c7) adds type abstraction.
+* Each session keeps the typed constructs from the preceding sessions. The typed language starts with [Booleans and natural numbers](lambda-card/index.html#lambda-c2), then adds [functions and Unit](lambda-card/index.html#lambda-c3) and [products and sums](lambda-card/index.html#lambda-c4). In its grammars, $`\cdots` stands for previously introduced forms.
+* [C.5](lambda-card/index.html#lambda-c5) adds let to the typed language. Its inference form omits type annotations, as do the untyped terms in C.1. [C.6](lambda-card/index.html#lambda-c6) adds references and a store to the evaluation judgment. [C.7](lambda-card/index.html#lambda-c7) adds type abstraction.
 
 Rule names follow Pierce’s _Types and Programming Languages_. The [source sections](lambda-card/index.html#lambda-sources) identify the passages for each extension.
 

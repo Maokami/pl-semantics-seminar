@@ -9,9 +9,11 @@ tag := "ch01"
 file := "chapter-01"
 %%%
 
-Two people work out $`x+4`. One gets $`7`; the other gets $`8`. Could both be right? If the first used $`x=3` and the second used $`x=4`, both sums are correct. If they both used $`x=3`, only $`7` is correct. To find out how the other answer arose, we would ask to see the steps.
+Let us design a language for a calculator. It has integers, variables, addition, and subtraction. We can already write $`x+4`, then use that whole expression in another one, such as $`(x+4)-(y+1)`. We can keep doing this for as long as we like. How could we write a calculator that handles every expression we can build this way?
 
-In this chapter we write down how to calculate with numbers, variables, addition and subtraction. We also spell out what counts as a correct step in a written solution. Once the variables have been given their values, can we explain every answer we calculate using just those steps? Could following those same steps ever justify a different answer?
+Take the second expression with $`x=3` and $`y=1`. The sum on the left is $`7` and the sum on the right is $`2`, so the difference is $`5`. Suppose we replace $`x+4` with a longer expression. Finding its value may take more work, but the last step is still the same. Once we have the two values, we subtract the one on the right from the one on the left.
+
+An integer gives us its own value. For a variable, we look up the value it has been given. For a sum or a difference, we find the values of the two parts and add or subtract. Now suppose we want to check the answer someone has written down. We can ask them to show how each step follows from the values they started with or the steps they have already justified. We will prove that, once the variables have values, every answer the calculator gives has such a justification, and no other answer does.
 
 # Abstract syntax and states
 %%%

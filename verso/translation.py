@@ -158,6 +158,13 @@ def verify(n):
     check_pair(en.read_text(), HEADER.sub('', ko.read_text(), count=1))
 
 
+def home_stamp():
+    source = (ROOT / 'PLBook.lean').read_text()
+    start = source.index('#doc (Manual)')
+    end = source.index('\n{include ', start)
+    return f'<!-- English preface SHA-256: {digest(source[start:end].strip())} -->'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     options = parser.add_mutually_exclusive_group()
@@ -165,6 +172,7 @@ def main():
     options.add_argument('--check', type=int, choices=range(1, 39))
     options.add_argument('--queue', action='store_true')
     options.add_argument('--terms', action='store_true')
+    options.add_argument('--home-stamp', action='store_true')
     args = parser.parse_args()
     if args.chapter:
         source = chapter_paths(args.chapter)[0].read_text()
@@ -173,11 +181,15 @@ def main():
         print(json.dumps(relevant_terms(source), ensure_ascii=False, indent=2))
     elif args.check:
         verify(args.check)
+    elif args.home_stamp:
+        print(home_stamp())
     elif args.terms:
         print(json.dumps(list(terms().values()), ensure_ascii=False, indent=2))
     elif args.queue:
         print(' '.join(f'{n:02}' for n in queue()))
     else:
+        if home_stamp() not in (KOREAN / 'home.html').read_text().splitlines():
+            raise ValueError('Review the Korean home against PLBook.lean, then update its --home-stamp')
         changed = set()
         if os.environ.get('TRANSLATION_BASE'):
             paths = subprocess.check_output(['git', 'diff', '--name-only', '--diff-filter=AMR',
