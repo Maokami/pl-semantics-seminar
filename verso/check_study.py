@@ -31,6 +31,7 @@ for i in range(1, 39):
     chapter = Chapter()
     page = (ROOT / f"chapter-{i:02}/index.html").read_text()
     chapter.feed(page)
+    assert page.index('<div class="split-toc">') < page.index('<div class="split-toc book">'), i
     assert len(chapter.passages) == len(set(chapter.passages)) >= 10, i
     assert all(anchor.startswith(f"ch{i:02}") for anchor in chapter.passages), i
     assert page.count('class="passage-picker"') == 1
