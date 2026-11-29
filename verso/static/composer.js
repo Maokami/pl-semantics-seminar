@@ -69,7 +69,8 @@
     try { sessionStorage.setItem(draftKey(), JSON.stringify({subject:subject.value, text:message.value, section:select.value, quote:quoted, passage})); } catch {}
   }
   function open(modeName, selection) {
-    focusOrigin = document.activeElement;
+    focusOrigin = (selection && document.getElementById(selection.passage)) || document.activeElement;
+    if (selection && focusOrigin.matches('[data-passage]')) focusOrigin.tabIndex = -1;
     mode = modeName;
     draftScope = selection?.passage || 'chapter';
     let draft = {};
@@ -139,7 +140,9 @@
     window.open(target.href, '_blank', 'noopener,noreferrer');
   };
   for (const b of dialog.querySelectorAll('.cancel,.dismiss')) b.onclick = () => dialog.close();
-  dialog.addEventListener('close', () => { focusOrigin?.focus?.(); });
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) focusOrigin?.focus?.({preventScroll:true});
+  });
   panel.addEventListener('click', event => {
     const el = event.target.closest('[data-compose]');
     if (!el) return;

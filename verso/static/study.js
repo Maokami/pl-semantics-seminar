@@ -187,14 +187,14 @@
   try { notes = JSON.parse(localStorage.getItem(key)) || []; } catch {}
   function persist(next) {
     try { localStorage.setItem(key, JSON.stringify(next)); notes = next; draw(); return true; }
-    catch { announce('This browser could not save the reading note.'); return false; }
+    catch { announce(t('This browser could not save the reading note.', '이 브라우저에서 문단을 저장하지 못했습니다.')); return false; }
   }
   function draw() {
     saved.replaceChildren();
     const details = saved.closest('details');
     details.hidden = !notes.length;
     details.querySelector('summary').textContent = t('Saved on this device (', '이 기기에 저장한 문단 (') + notes.length + ')';
-    if (!notes.length) saved.textContent = 'Select a passage to save it on this device.';
+    if (!notes.length) saved.textContent = t('Select a passage to save it on this device.', '이 기기에 저장할 문단을 선택하세요.');
     for (const [i, note] of notes.entries()) {
       const row = document.createElement('p');
       const remove = Object.assign(document.createElement('button'), {textContent: t('Remove', '삭제'), type: 'button'});
@@ -208,7 +208,7 @@
   menu.className = 'study-selection';
   menu.hidden = true;
   menu.setAttribute('role', 'group');
-  menu.setAttribute('aria-label', 'Share selected passage');
+  menu.setAttribute('aria-label', t('Share selected passage', '선택한 문단 공유'));
   const button = label => Object.assign(document.createElement('button'), {type:'button', textContent:label});
   const copy = link(korean ? '문단 링크 복사' : 'Copy passage link', '#');
   const ask = link(korean ? '질문하기' : 'Ask a question', '#');
@@ -229,7 +229,7 @@
   }
   async function write(text) {
     try { await navigator.clipboard.writeText(text); return true; }
-    catch { return window.prompt('Copy the text below, then choose OK.', text) !== null; }
+    catch { return window.prompt(t('Copy the text below, then choose OK.', '아래 내용을 복사한 뒤 확인을 누르세요.'), text) !== null; }
   }
   function hide() {
     menu.hidden = true;
@@ -238,7 +238,7 @@
   }
   copy.onclick = async event => {
     event.preventDefault();
-    if (await write(copy.href)) { hide(); announce('Passage link copied.'); }
+    if (await write(copy.href)) { hide(); announce(t('Passage link copied.', '문단 링크를 복사했습니다.')); }
   };
   discuss.onclick = async () => {
     const text = markdownQuote(selected.quote) + '\n\n[' + tag + ' · passage](' + copy.href + ')';
@@ -248,7 +248,7 @@
     discussion.open = true;
     comments.focus({preventScroll:true});
     comments.scrollIntoView({block:'center'});
-    announce('Quote and link copied. Paste them into your chapter comment.');
+    announce(t('Quote and link copied. Paste them into your chapter comment.', '인용문과 링크를 복사했습니다. 장 토론의 댓글에 붙여 넣으세요.'));
   };
   for (const [control, mode] of [[ask, 'question'], [propose, 'correction']]) {
     control.onclick = event => {
@@ -261,7 +261,7 @@
     const exists = notes.some(note => note.passage === selected.passage && note.quote === selected.quote);
     if (!exists && !persist([...notes, selected])) return;
     hide();
-    announce(exists ? 'Already saved on this device.' : 'Passage saved on this device.');
+    announce(exists ? t('Already saved on this device.', '이미 이 기기에 저장한 문단입니다.') : t('Passage saved on this device.', '이 기기에 문단을 저장했습니다.'));
   };
   close.onclick = hide;
   const markdownQuote = text => text.split('\n').map(line => '> ' + line).join('\n');
@@ -307,7 +307,10 @@
     if (firstMath) range.setStartBefore(firstMath);
     if (lastMath) range.setEndAfter(lastMath);
     const block = blockOf(range.startContainer);
-    if (!block || !blockOf(range.endContainer)) return;
+    if (!block || !blockOf(range.endContainer)) {
+      if (!trigger) menu.hidden = true;
+      return;
+    }
     const quote = quoteOf(range.cloneContents());
     if (quote) { trigger = null; choose(block, quote); }
   }
@@ -327,7 +330,7 @@
     main.classList.add('picking-passage');
     for (const block of blocks) block.tabIndex = 0;
     blocks[0].focus();
-    announce('Choose a passage. Use Tab and Enter, or tap a paragraph. Escape cancels.');
+    announce(t('Choose a passage. Use Tab and Enter, or tap a paragraph. Escape cancels.', '문단을 누르거나 Tab으로 이동해 Enter를 누르세요. Esc로 취소합니다.'));
   };
   function pick(event) {
     if (!picking || (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ')) return;
@@ -344,7 +347,7 @@
   main.addEventListener('keydown', pick);
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
-      if (picking) { stopPicking(); picker.focus(); }
+      if (picking) { stopPicking(); status.textContent = ''; picker.focus(); }
       if (!menu.hidden) hide();
     }
   });

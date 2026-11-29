@@ -23,11 +23,12 @@ def build():
                        cwd=ROOT, check=True)
         stage = out / "html-multi"
         for page in [stage / "index.html", *stage.glob("*/index.html")]:
-            text = page.read_text()
+            text = page.read_text().replace(', minimum-scale=1, maximum-scale=1', '')
             external = "https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"
             if external in text:
-                page.write_text(re.sub(r'<script src="' + re.escape(external) + r'"[^>]*>',
-                                       '<script src="static/marked.min.js">', text))
+                text = re.sub(r'<script src="' + re.escape(external) + r'"[^>]*>',
+                                       '<script src="static/marked.min.js">', text)
+            page.write_text(text)
         update_pages(stage)
         publish(stage, out)
         finish_chapters(stage, titles())

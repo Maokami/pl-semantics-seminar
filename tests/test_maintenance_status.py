@@ -55,9 +55,17 @@ class MaintenanceStatusTests(unittest.TestCase):
             self.assertEqual(api.call_count, 1)
             write.assert_not_called()
 
+    def test_notice_keeps_first_publication_and_accepts_a_repaired_target(self):
+        previous = 'Posted\n게시 리비전 [abc](commit-a)\n[문단](old-link)'
+        replay = previous.replace('[abc](commit-a)', '[def](commit-b)')
+        self.assertFalse(actions.notice_changed(previous, replay))
+        self.assertFalse(actions.notice_changed(previous, 'Waiting for Pages'))
+        self.assertTrue(actions.notice_changed(previous, replay.replace('old-link', 'new-link')))
+
     def test_closure_requires_opt_in_change_and_respects_reopening(self):
         pr = {'merged_at': '2026-11-28T00:00:00Z'}
-        issue = {'state': 'open', 'labels': [{'name': actions.CLOSE_LABEL}]}
+        issue = {'state': 'open', 'number': 13, 'html_url': 'https://example.org', 'title': 'Correction', 'labels': [{'name': actions.CLOSE_LABEL}]}
+        reviewed = {'disposition': 'change', 'key': actions.snapshot('issue', issue, [])['key']}
         with patch.object(actions, 'api', return_value=issue) as read, \
                 patch.object(actions, 'pages', return_value=[]) as events, \
                 patch.object(actions.subprocess, 'run') as write:
@@ -75,7 +83,9 @@ class MaintenanceStatusTests(unittest.TestCase):
             actions.close_published_issue(pr, '13', [{'disposition': 'change'}])
             write.assert_not_called()
             events.return_value = []
-            actions.close_published_issue(pr, '13', [{'disposition': 'change'}])
+            actions.close_published_issue(pr, '13', [{'disposition': 'change', 'key': 'outdated'}])
+            write.assert_not_called()
+            actions.close_published_issue(pr, '13', [reviewed])
             self.assertEqual(json.loads(write.call_args.kwargs['input']), {'state': 'closed', 'state_reason': 'completed'})
             issue['state'] = 'closed'
             actions.close_published_issue(pr, '13', [{'disposition': 'change'}])

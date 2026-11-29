@@ -11,6 +11,32 @@ if (location.protocol === 'file:') {
   });
 }
 
+// Verso's mobile drawer uses a label and a hidden checkbox.
+(() => {
+  const toggle = document.getElementById('toggle-toc-click');
+  const checkbox = document.getElementById('toggle-toc');
+  if (!toggle || !checkbox) return;
+  toggle.tabIndex = 0;
+  toggle.setAttribute('role', 'button');
+  toggle.setAttribute('aria-label', document.documentElement.lang === 'ko' ? '차례' : 'Table of contents');
+  toggle.setAttribute('aria-controls', 'toc');
+  const sync = () => toggle.setAttribute('aria-expanded', String(checkbox.checked));
+  sync();
+  checkbox.addEventListener('change', sync);
+  toggle.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      toggle.click();
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && checkbox.checked && toggle.getClientRects().length) {
+      toggle.click();
+      toggle.focus();
+    }
+  });
+})();
+
 // Keep the original sections, IDs and permalink links available to the table of contents.
 (() => {
   if (!document.querySelector('main .study')) return;
@@ -51,7 +77,9 @@ if (location.protocol === 'file:') {
           notice.className = 'passage-moved';
           notice.setAttribute('role', 'status');
         }
-        notice.textContent = 'This passage has changed. The link opens its section.';
+        notice.textContent = document.documentElement.lang === 'ko'
+          ? '문단이 변경되어 해당 절의 처음으로 이동했습니다.'
+          : 'This passage has changed. The link opens its section.';
         section.after(notice);
         section.scrollIntoView();
       }
