@@ -73,7 +73,7 @@ def textbook_result(statuses, checks):
     if any(state in ('error', 'failure', 'timed_out', 'action_required') for state in results):
         return '실패'
     if any(state in ('pending', 'in_progress', 'queued', 'waiting', 'requested') for state in results):
-        return '검사 중'
+        return '진행 중'
     return ' / '.join(dict.fromkeys(results))
 
 
