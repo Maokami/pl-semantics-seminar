@@ -40,7 +40,7 @@ class MaintenanceStatusTests(unittest.TestCase):
         self.assertEqual(data['issues'][0]['merged_prs'], [24])
         text = status.render(data, 'now')
         self.assertIn('요청 전체 해결·게시 여부 확인 후 닫기', text)
-        self.assertIn('AI agent `skipped`', text)
+        self.assertIn('AI 작업 생략', text)
         self.assertNotIn('<script>', text)
         self.assertNotIn('@user', text)
 

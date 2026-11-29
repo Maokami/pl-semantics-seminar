@@ -2,6 +2,8 @@
 
 매주 모두 같은 장을 읽고, 돌아가며 한 사람이 그 장을 발표합니다. 영어 원문을 기준으로 읽고, 장 제목 아래에서 **English / 한국어**를 전환할 수 있습니다. 번역 대기 표시를 누르면 해당 장의 번역 상태를 확인할 수 있습니다. 두 판의 질문과 토론은 같은 곳에 모입니다. [교재 목차](https://maokami.github.io/programming-languages/)
 
+질문이나 정정 제안에서 **제목**에는 목록에 보일 요점을 한 줄로, **본문**에는 설명을 적습니다. 예를 들어 제목은 ‘정의 1.1에서 산술식과 식의 관계 설명’, 본문에는 두 표현을 어디서 보았고 어떻게 바꾸면 좋을지 적으면 됩니다. 선택한 문단과 장·언어·리비전은 자동으로 붙습니다. **정정 제안**은 GitHub Issue로 접수되고, 검토가 끝나면 해당 Issue의 댓글에 제안 PR이 연결됩니다. **질문하기**는 GitHub Discussions로 연결됩니다.
+
 ## 모임 전 · 이번 장 읽기
 
 1장의 한 시간 모임에서는 예 1.2의 유도 트리를 그린 뒤 정리 1.3의 두 방향을 증명합니다. 전체 해답과 원전 해설은 필요할 때 펼쳐 보세요. [예 1.2](https://maokami.github.io/programming-languages/chapter-01/#ch01-s4-p-example-1-2) · [정리 1.3](https://maokami.github.io/programming-languages/chapter-01/#ch01-s5-p-theorem-1-3)

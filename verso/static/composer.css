@@ -10,7 +10,7 @@
 .reader-composer h2 {margin:.25rem 0 .55rem;font-size:1.45rem}
 .reader-composer small,.reader-composer .handoff {color:#48626a}.reader-composer .dismiss {border:0;font-size:1.5rem;line-height:1}
 .reader-composer label {display:block;font-weight:600;margin-top:.85rem}
-.reader-composer select,.reader-composer textarea {display:block;margin-top:.35rem;width:100%;box-sizing:border-box;font:400 1rem/1.55 system-ui,sans-serif;border:1px solid #849b95;border-radius:.4rem;padding:.55rem;color:#152e35;background:#fff}
+.reader-composer input,.reader-composer select,.reader-composer textarea {display:block;margin-top:.35rem;width:100%;box-sizing:border-box;font:400 1rem/1.55 system-ui,sans-serif;border:1px solid #849b95;border-radius:.4rem;padding:.55rem;color:#152e35;background:#fff}
 .reader-composer textarea {resize:vertical}.reader-composer blockquote {margin:.8rem 0;padding:.5rem .8rem;border-left:3px solid #528278;background:var(--tint);max-height:5rem;overflow:auto;white-space:pre-wrap}
 .reader-composer .handoff,.reader-composer .long-draft {font-size:.88rem;line-height:1.5}
 .reader-composer footer {justify-content:flex-end}.reader-composer .primary,.study-actions [data-compose=question] {background:#23584c;color:#fff}

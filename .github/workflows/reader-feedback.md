@@ -119,7 +119,11 @@ Use native Write/Edit tools for files and run local git commands separately.
 Prepare ONE small PR for the selected items. Prefer precise, justified edits over
 adding new theory. For a ko/chapter-NN reader link, compare the paragraph in PLBook/Translations/ChNN.lean
 with the English original. Correct translation-only errors there and retain ko/ in the record target.
-For an English source change, the translation queue owns retranslation.
+If a reader reports a problem in a published Korean chapter and the fix also changes its English source,
+edit English first and update the corresponding Korean passages in the same PR. Refresh the two header
+lines from python3 verso/translation.py --chapter NN after comparing the texts, then run
+python3 verso/translation.py --check NN. Keep the reader's Korean passage as the record target.
+Other English-only chapter changes can use the translation queue.
 Leave archived Ko manuscripts in their historical edition. For each item create
 feedback/reviews/<key>.json with fields
 key, source_url, disposition (change/no-change/needs-discussion), reason_ko,

@@ -1,4 +1,5 @@
 """Read-only queue snapshot; never execute or check out a pull request."""
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import os
@@ -42,6 +43,40 @@ def summarize(item):
         'labels': sorted(label['name'] for label in item.get('labels', []))}
 
 
+KST = timezone(timedelta(hours=9))
+
+
+def korean_time(timestamp):
+    return timestamp.astimezone(KST).strftime('%Y-%m-%d %H:%M KST')
+
+
+def head_checks(sha):
+    statuses = api(f'repos/{REPO}/commits/{sha}/status')['statuses']
+    statuses = [{k: s.get(k) for k in ('context', 'state', 'target_url')} for s in statuses]
+    checks, page = [], 1
+    while True:
+        batch = api(f'repos/{REPO}/commits/{sha}/check-runs?per_page=100&page={page}')['check_runs']
+        checks.extend({k: c.get(k) for k in ('id', 'name', 'status', 'conclusion', 'html_url')} for c in batch)
+        if len(batch) < 100:
+            break
+        page += 1
+    return statuses, checks
+
+
+def textbook_result(statuses, checks):
+    results = [s['state'] for s in statuses if s['context'] == 'Textbook verification']
+    results += [c['conclusion'] or c['status'] for c in checks if c['name'] == 'Textbook verification']
+    if not results:
+        return '결과 없음'
+    if all(state == 'success' for state in results):
+        return '통과'
+    if any(state in ('error', 'failure', 'timed_out', 'action_required') for state in results):
+        return '실패'
+    if any(state in ('pending', 'in_progress', 'queued', 'waiting', 'requested') for state in results):
+        return '검사 중'
+    return ' / '.join(dict.fromkeys(results))
+
+
 def snapshot(dashboard):
     items = []
     for issue in pages(f'repos/{REPO}/issues?state=open'):
@@ -63,23 +98,20 @@ def snapshot(dashboard):
                                   pages(f'repos/{REPO}/pulls/{pr["number"]}/comments')]
         # Include exact-head CI changes in deduplication, without timestamps that
         # would cause an otherwise unchanged queue to spend another AI budget.
-        statuses = api(f'repos/{REPO}/commits/{pr["head"]["sha"]}/status')['statuses']
-        row['statuses'] = [{k: s.get(k) for k in ('context', 'state', 'target_url')} for s in statuses]
-        checks, page = [], 1
-        while True:
-            batch = api(f'repos/{REPO}/commits/{pr["head"]["sha"]}/check-runs?per_page=100&page={page}')['check_runs']
-            checks.extend({k: c.get(k) for k in ('id', 'name', 'status', 'conclusion', 'html_url')} for c in batch)
-            if len(batch) < 100:
-                break
-            page += 1
-        row['checks'] = checks
+        row['statuses'], row['checks'] = head_checks(pr['head']['sha'])
         items.append(row)
     # Bounded context, explicitly described as such to the agent. Older linked
     # PRs remain available through read tools when a source calls for them.
     closed = api(f'repos/{REPO}/pulls?state=closed&sort=updated&direction=desc&per_page=20')
     recent = [summarize(pr) | {'sha': pr['head']['sha']} for pr in closed]
     data = {'open': sorted(items, key=lambda r: r['number']), 'recent_closed_prs': recent}
-    refs = [{k: r[k] for k in ('kind', 'number', 'html_url')} for r in data['open']]
+    refs = []
+    for row in data['open']:
+        ref = {k: row[k] for k in ('kind', 'number', 'html_url')}
+        if row['kind'] == 'pr':
+            ref.update(head=row['sha'], draft=row['draft'],
+                       textbook_verification=textbook_result(row['statuses'], row['checks']))
+        refs.append(ref)
     return digest(data), refs
 
 
@@ -107,6 +139,7 @@ def main():
         raise RuntimeError('ANTHROPIC_API_KEY is required')
     with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
         out.write(f'run={str(run).lower()}\nkey={key}\n')
+        out.write('observed_at=' + korean_time(datetime.now(timezone.utc)) + '\n')
         out.write('items=' + json.dumps(refs) + '\n')
         out.write('guidance=' + json.dumps(guidance, ensure_ascii=False) + '\n')
     print(json.dumps({'run': run, 'eligible_event': eligible, 'dashboard': dashboard, 'items': refs}))

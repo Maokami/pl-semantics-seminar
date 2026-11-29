@@ -18,6 +18,15 @@ class MaintenanceTests(unittest.TestCase):
         lock = (root / '.github/workflows/maintenance-triage.lock.yml').read_text()
         self.assertIn('GH_AW_NEEDS_PRE_ACTIVATION_OUTPUTS_KEY: ${{ needs.pre_activation.outputs.key }}', lock)
 
+    def test_textbook_commit_status_counts_even_without_a_check_run(self):
+        passed = {'context': 'Textbook verification', 'state': 'success'}
+        failed = {'name': 'Textbook verification', 'status': 'completed', 'conclusion': 'failure'}
+        self.assertEqual(m.textbook_result([passed], []), '통과')
+        self.assertEqual(m.textbook_result([passed], [failed]), '실패')
+        self.assertEqual(m.textbook_result([], []), '결과 없음')
+        self.assertEqual(m.korean_time(m.datetime.fromisoformat('2026-11-29T16:03:00+00:00')),
+                         '2026-11-30 01:03 KST')
+
     def test_dashboard_and_bot_activity_do_not_loop(self):
         event = {'sender': {'type': 'User', 'login': 'reader'}, 'issue': {'number': 13},
                  'action': 'created', 'comment': {'user': {'type': 'User'}}}
