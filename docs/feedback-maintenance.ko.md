@@ -77,3 +77,7 @@ PR 생성 권한이 없으면 gh-aw 1.2.2는 `fallback-as-issue: false`에도 �
 <!-- reader-feedback: KEY -->
 <!-- reader-source: KIND:NUMBER -->
 ```
+
+## PR 보완 요청
+
+관리자 PR 댓글의 `/revise 수정할 내용` 또는 현재 커밋에 대한 **Request changes**로 AI에게 같은 PR의 보완을 맡길 수 있습니다. 일반 PR 댓글을 독자 의견으로 수집하는 경로와 별개입니다. 지원 PR·실행 조건·실패 시 처리·승인과 게시의 구분은 [PR 보완 안내](pr-revisions.ko.md)를 따릅니다.
