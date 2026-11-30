@@ -18,9 +18,18 @@ on:
         persist-credentials: false
     - name: Validate owner request and live PR
       id: request
+      if: github.event.sender.type == 'User' && github.event.sender.login == github.repository_owner
       env:
         GH_TOKEN: ${{ github.token }}
-      run: python3 scripts/pr_revision.py
+      run: |
+        # A review can load this workflow from its introducing PR before the
+        # trusted default branch contains the intake. Never execute PR code here.
+        if [ ! -f scripts/pr_revision.py ]; then
+          echo 'eligible=false' >> "$GITHUB_OUTPUT"
+          echo 'PR revision is not installed on curriculum-v1.2 yet. Merge the setup PR before submitting a revision request.' >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+        fi
+        python3 scripts/pr_revision.py
     - name: Check revision capacity
       if: steps.request.outputs.eligible == 'true'
       id: capacity

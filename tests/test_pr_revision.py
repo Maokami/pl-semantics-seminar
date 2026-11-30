@@ -1,5 +1,9 @@
 import copy
+import os
+import subprocess
 import sys
+import tempfile
+import textwrap
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -21,6 +25,22 @@ EVENT['issue']['pull_request'] = {'url': f'https://api.github.com/repos/{r.REPO}
 
 
 class RevisionTests(unittest.TestCase):
+    def test_intake_before_installation_skips_but_installed_failures_surface(self):
+        workflow = (Path(__file__).resolve().parents[1] / '.github/workflows/pr-revision.md').read_text()
+        command = textwrap.dedent(workflow.split('      run: |\n', 1)[1].split('    - name:', 1)[0])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            env = os.environ | {'GITHUB_OUTPUT': str(root / 'output'),
+                                'GITHUB_STEP_SUMMARY': str(root / 'summary')}
+            result = subprocess.run(['bash', '-e', '-c', command], cwd=root, env=env, capture_output=True)
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual((root / 'output').read_text(), 'eligible=false\n')
+            self.assertIn('not installed', (root / 'summary').read_text())
+            (root / 'scripts').mkdir()
+            (root / 'scripts/pr_revision.py').write_text('raise SystemExit(17)\n')
+            result = subprocess.run(['bash', '-e', '-c', command], cwd=root, env=env, capture_output=True)
+            self.assertEqual(result.returncode, 17)
+
     def test_generated_default_branches_accept_commands_and_reviews(self):
         # gh-aw v1.2.2 falls back to <workflow-id>-<random-hex> when the
         # agent does not choose its own branch name.
