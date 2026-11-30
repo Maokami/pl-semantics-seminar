@@ -63,12 +63,17 @@ tag := "ch01-s2"
 *Definition 1.3 (Evaluation).* The evaluation function $`\mathrm{eval}` takes an expression and a state and returns an integer. The four equations below define it, one for each constructor. An integer literal has the value it represents. A variable has the value assigned to its name by the state. For a sum or a difference, evaluate both operands in the same state. For a sum, add their values. For a difference, subtract the right value from the left.
 
 $$`\begin{aligned}
-\mathrm{eval}(n,\sigma)&=n & \mathrm{eval}(x,\sigma)&=\sigma(x)\\
-\mathrm{eval}(e_1+e_2,\sigma)&=\mathrm{eval}(e_1,\sigma)+\mathrm{eval}(e_2,\sigma)\\
-\mathrm{eval}(e_1-e_2,\sigma)&=\mathrm{eval}(e_1,\sigma)-\mathrm{eval}(e_2,\sigma).
+\mathrm{eval}(\operatorname{lit}(n),\sigma)&=n\\
+\mathrm{eval}(\operatorname{var}(x),\sigma)&=\sigma(x)\\
+\mathrm{eval}(\operatorname{add}(e_1,e_2),\sigma)&=\mathrm{eval}(e_1,\sigma)+\mathrm{eval}(e_2,\sigma)\\
+\mathrm{eval}(\operatorname{sub}(e_1,e_2),\sigma)&=\mathrm{eval}(e_1,\sigma)-\mathrm{eval}(e_2,\sigma).
 \end{aligned}`
 
-Here $`\mathrm{eval}:E\times\Sigma\to\mathbb Z`. On the left of the first equation, $`n` is the leaf $`\operatorname{lit}(n)`; on the right it is an integer. The expression $`e_1+e_2` on the left of the sum equation (the first equation of the second line) belongs to the *object language*, the language being described. Its plus sign is shorthand for the constructor $`\operatorname{add}(e_1,e_2)`, which builds a tree. We write the equations in a *metalanguage*, here the mathematics of functions and integers. The plus sign on the right of the same equation adds two integers, the values $`\mathrm{eval}(e_1,\sigma)` and $`\mathrm{eval}(e_2,\sigma)`. The difference equation distinguishes its two minus signs in the same way. The Lean formalization encodes the same distinction between an expression constructor and an operation on its values.
+Here $`\mathrm{eval}:E\times\Sigma\to\mathbb Z`. We write the constructors explicitly to distinguish syntax from values: $`\operatorname{lit}(n)` is an expression tree, whereas $`n` on the right is an integer. In the addition equation, $`\operatorname{add}:E\times E\to E` constructs a tree; $`+:\mathbb Z\times\mathbb Z\to\mathbb Z` on the right adds two integer values. The subtraction equation makes the same distinction.
+
+The *object language* is the language whose expressions these trees represent. The *metalanguage* is the language in which we describe it, here the mathematics of trees, functions and integers. The entire evaluation equation is a statement in that metalanguage; its first argument represents an object-language expression.
+
+Below we continue to abbreviate $`\operatorname{lit}(n)`, $`\operatorname{var}(x)`, $`\operatorname{add}(e_1,e_2)` and $`\operatorname{sub}(e_1,e_2)` as $`n`, $`x`, $`e_1+e_2` and $`e_1-e_2`. These abbreviations change only the notation. The Lean formalization likewise separates expression constructors from operations on their values.
 
 Each equation follows the way the expression was built. At a sum or a difference, $`\mathrm{eval}` calls itself on the *immediate children* of the expression, the two subtrees directly below its root. At a leaf it returns a value without a recursive call. Defining a function in this way is called *structural recursion*. Each call is on a smaller tree, so on any finite expression the computation reaches leaves whose values are already determined. The four equations therefore determine a unique total function.
 

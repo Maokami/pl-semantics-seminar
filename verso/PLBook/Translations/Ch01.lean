@@ -1,4 +1,4 @@
--- English SHA-256: 6dd870d89a29db4c2f26701a38a959c7057c80d8c5e3aff40e3df605fc701f8a
+-- English SHA-256: 09830ac9d667e1fd9ae11f6e40dac1b0c49102901c8805403bb641299a04be9f
 -- Terminology SHA-256: dbabedb83007d4755d0fff6447847c030d361ea63ff1b7dac1702c7d925b82c3
 import PLBook.Disclosure
 import PLBook.IMP.Arithmetic
@@ -65,12 +65,17 @@ tag := "ch01-s2"
 *정의 1.3 (평가).* 평가 함수 $`\mathrm{eval}`은 식과 상태를 받아 정수를 돌려준다. 이 함수는 아래 네 등식으로 정의한다. 각 등식은 생성자 하나에 대응한다. 정수 리터럴의 값은 그 리터럴이 나타내는 정수이고, 변수의 값은 상태에서 그 이름에 대응하는 정수다. 덧셈식과 뺄셈식에서는 같은 상태에서 양쪽 식의 값을 각각 구한다. 덧셈식이면 두 값을 더하고, 뺄셈식이면 왼쪽 값에서 오른쪽 값을 뺀다.
 
 $$`\begin{aligned}
-\mathrm{eval}(n,\sigma)&=n & \mathrm{eval}(x,\sigma)&=\sigma(x)\\
-\mathrm{eval}(e_1+e_2,\sigma)&=\mathrm{eval}(e_1,\sigma)+\mathrm{eval}(e_2,\sigma)\\
-\mathrm{eval}(e_1-e_2,\sigma)&=\mathrm{eval}(e_1,\sigma)-\mathrm{eval}(e_2,\sigma).
+\mathrm{eval}(\operatorname{lit}(n),\sigma)&=n\\
+\mathrm{eval}(\operatorname{var}(x),\sigma)&=\sigma(x)\\
+\mathrm{eval}(\operatorname{add}(e_1,e_2),\sigma)&=\mathrm{eval}(e_1,\sigma)+\mathrm{eval}(e_2,\sigma)\\
+\mathrm{eval}(\operatorname{sub}(e_1,e_2),\sigma)&=\mathrm{eval}(e_1,\sigma)-\mathrm{eval}(e_2,\sigma).
 \end{aligned}`
 
-여기서 $`\mathrm{eval}:E\times\Sigma\to\mathbb Z`이다. 첫 등식 왼쪽의 $`n`은 잎 $`\operatorname{lit}(n)`이고, 오른쪽에서는 정수다. 둘째 줄의 덧셈 등식 왼쪽의 식 $`e_1+e_2`는 우리가 기술하는 언어, 곧 *대상 언어*(object language)에 속한다. 거기서 더하기 기호는 생성자 $`\operatorname{add}(e_1,e_2)`의 줄임 표기이며 트리를 만든다. 등식을 적는 *메타언어*(metalanguage)는 여기서는 함수와 정수를 다루는 수학이다. 같은 등식 오른쪽의 더하기 기호는 두 값 $`\mathrm{eval}(e_1,\sigma)`와 $`\mathrm{eval}(e_2,\sigma)`, 곧 두 정수를 더한다. 뺄셈 등식의 두 빼기 기호도 같은 방식으로 구분된다. Lean 형식화에서도 같은 구분을 식의 생성자와 그 값에 대한 연산으로 표현한다.
+여기서 $`\mathrm{eval}:E\times\Sigma\to\mathbb Z`이다. 구문과 값을 구별할 수 있도록 생성자를 드러내어 썼다. $`\operatorname{lit}(n)`은 식 트리이고, 오른쪽의 $`n`은 정수다. 덧셈을 정의하는 등식에서 $`\operatorname{add}:E\times E\to E`는 트리를 만들고, 오른쪽의 $`+:\mathbb Z\times\mathbb Z\to\mathbb Z`는 두 정수 값을 더한다. 뺄셈을 정의하는 등식도 같은 방식으로 구별된다.
+
+*대상 언어*(object language)는 이 트리들이 식으로 나타내는 언어다. *메타언어*(metalanguage)는 대상 언어를 설명하는 데 쓰는 언어이며, 여기서는 트리·함수·정수를 다루는 수학이다. 평가 등식 전체는 메타언어로 쓴 명제이고, 평가 함수의 첫 번째 인자가 대상 언어의 식을 나타낸다.
+
+아래에서는 $`\operatorname{lit}(n)`, $`\operatorname{var}(x)`, $`\operatorname{add}(e_1,e_2)`, $`\operatorname{sub}(e_1,e_2)`를 계속 $`n`, $`x`, $`e_1+e_2`, $`e_1-e_2`로 줄여 쓴다. 표기만 줄였을 뿐 같은 식을 가리킨다. Lean 형식화에서도 식의 생성자와 그 값에 대한 연산을 구분한다.
 
 각 등식은 식이 만들어진 방식을 따른다. 덧셈식과 뺄셈식에서 $`\mathrm{eval}`은 뿌리 바로 아래에 있는 두 부분 트리, 곧 *직접 자식*에 대해 자기 자신을 호출한다. 잎에서는 재귀 호출 없이 값을 돌려준다. 이렇게 함수를 정의하는 방법을 *구조적 재귀*(structural recursion)라고 한다. 호출할 때마다 트리가 작아지므로 유한한 식을 계산하다 보면 결국 값이 정해진 잎에 이른다. 따라서 네 등식은 유일한 전함수를 정한다.
 
