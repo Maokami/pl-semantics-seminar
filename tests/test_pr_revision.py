@@ -21,6 +21,50 @@ EVENT['issue']['pull_request'] = {'url': f'https://api.github.com/repos/{r.REPO}
 
 
 class RevisionTests(unittest.TestCase):
+    def test_generated_default_branches_accept_commands_and_reviews(self):
+        # gh-aw v1.2.2 falls back to <workflow-id>-<random-hex> when the
+        # agent does not choose its own branch name.
+        for title, branch, labels in [
+            ('[Reader feedback] Fix notation', 'reader-feedback-0123456789abcdef',
+             [{'name': 'reader proposal'}]),
+            ('[Korean translation] 한국어 3장', 'korean-translation-0123456789abcdef', []),
+            ('[Reader feedback] Fix notation', 'fix/evaluation-notation',
+             [{'name': 'reader proposal'}]),
+            ('[Korean translation] 한국어 3장', 'translation/chapter-three', []),
+        ]:
+            with self.subTest(branch=branch):
+                pr = copy.deepcopy(PR)
+                pr.update(title=title, labels=labels)
+                pr['head']['ref'] = branch
+                with patch.object(r, 'api', side_effect=[pr, COMMENT]):
+                    item = r.collect('issue_comment', EVENT)
+                self.assertIsNotNone(item)
+                self.assertEqual(item['branch'], branch)
+                review = {'id': 10, 'user': OWNER, 'state': 'CHANGES_REQUESTED',
+                          'commit_id': SHA, 'body': 'Please clarify the notation.',
+                          'html_url': 'https://github.com/review'}
+                event = {'sender': OWNER, 'action': 'submitted',
+                         'pull_request': pr, 'review': review}
+                with patch.object(r, 'api', side_effect=[pr, review]), \
+                        patch.object(r, 'pages', return_value=[]):
+                    item = r.collect('pull_request_review', event)
+                self.assertIsNotNone(item)
+                self.assertEqual(item['head'], SHA)
+
+    def test_default_branch_names_do_not_bypass_pr_guards(self):
+        pr = copy.deepcopy(PR)
+        pr['head']['ref'] = 'reader-feedback-0123456789abcdef'
+        for mutate in [lambda p: p.update(labels=[]),
+                       lambda p: p.update(user={'login': 'Maokami'}),
+                       lambda p: p['head'].update(repo={'full_name': 'other/fork'}),
+                       lambda p: p['base'].update(ref='other'),
+                       lambda p: p.update(state='closed'),
+                       lambda p: p.update(title='Unrelated automation'),
+                       lambda p: p['head'].update(ref=r.BASE)]:
+            candidate = copy.deepcopy(pr)
+            mutate(candidate)
+            self.assertFalse(r.supported(candidate))
+
     def test_command_admitted_and_payload_is_data(self):
         with patch.object(r, 'api', side_effect=[PR, COMMENT]):
             item = r.collect('issue_comment', EVENT)

@@ -18,12 +18,15 @@ def supported(pr):
     if (pr.get('state') != 'open' or pr.get('merged_at')
             or pr.get('user', {}).get('login') != 'github-actions[bot]'
             or pr.get('base', {}).get('ref') != BASE
+            or pr.get('head', {}).get('ref') in (None, '', BASE)
             or (pr.get('head', {}).get('repo') or {}).get('full_name') != REPO):
         return False
-    title, branch = pr.get('title', ''), pr['head']['ref']
-    reader = (title.startswith('[Reader feedback] ') and branch.startswith('feedback/')
+    # Creation workflows constrain the author/title/labels, not the branch name:
+    # gh-aw accepts agent-chosen names or defaults to <workflow-id>-<random-hex>.
+    title = pr.get('title', '')
+    reader = (title.startswith('[Reader feedback] ')
               and any(x['name'] == 'reader proposal' for x in pr.get('labels', [])))
-    translation = title.startswith('[Korean translation] ') and branch.startswith('translate-ch')
+    translation = title.startswith('[Korean translation] ')
     return reader or translation
 
 
