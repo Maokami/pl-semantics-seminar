@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent
 THREADS = json.loads((ROOT / "static/study-threads.json").read_text())
 LAB_REVISION = "75e26a2974b0b802b4fd2b439cc790b4e14a26e0"
 LAB_REPO = "https://github.com/Maokami/pl-semantics-labs"
-REPO = "https://github.com/Maokami/pl-semantics-seminar"
+REPO = "https://github.com/Maokami/programming-languages"
 
 
 def practice(number, ko):
@@ -96,7 +96,7 @@ def chapter_tools(number, title, revision, reviews, ko, thread_title):
 <p><a href="{corrections}">{label('All chapter corrections','정정 요청 전체')}</a> · <a href="{proposals}">{label('Chapter review decisions','검토 결과')}</a></p>
 <p><a class="source-revision" href="{REPO}/blob{source}">{label('Manuscript','원고')} {revision[:7]}</a> · <a href="{REPO}/commits{source}">{label('Chapter history','원고 변경 이력')}</a> · <a lang="ko" href="{REPO}/blob/curriculum-v1.2/docs/feedback-maintenance.ko.md">정정 검토 안내</a></p></details>
 <a class="reader-guide" lang="ko" href="{REPO}/blob/curriculum-v1.2/docs/reader-guide.ko.md">스터디 이용 안내</a>
-</aside><link rel="stylesheet" href="static/composer.css"><script defer src="static/study-math.js"></script><script defer src="static/composer.js"></script>{workbook_script}<script defer src="static/study.js"></script>"""
+</aside><link rel="stylesheet" href="static/composer.css"><script defer src="static/study-math.js"></script><script defer src="static/composer.js?rev={revision}"></script>{workbook_script}<script defer src="static/study.js?rev={revision}"></script>"""
 
 
 def finish_chapters(site, names):

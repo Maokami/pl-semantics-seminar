@@ -1,0 +1,15 @@
+{
+  "key": "e7dbc8ebe7ac5635a24157112a4e00500218ac2f8914235b229705ac6e35b6a8",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/51",
+  "disposition": "change",
+  "reason_ko": "정의 1.1에서 이 장의 산술식을 ‘식’으로 줄여 부른다고 두 판에 명시했다. 잎을 처음 소개할 때 뜻을 설명하고, 실제 식의 잎과 연산을 센 뒤 귀납 성질을 기호로 적는다.",
+  "sections": [
+    "1장 §1.1 정의 1.1과 구조적 귀납법 (영문·한국어판)"
+  ],
+  "validation": [
+    "영문 정의와 한국어 번역에서 용어·예제·귀납가정의 의미를 대조했다.",
+    "두 식을 결합할 때 잎의 수는 두 부분의 합이고 연산 수는 두 부분의 합에 1을 더한 값임을 확인했다.",
+    "두 판의 원문 지문과 번역 구조, 수식, 링크를 translation.py --check 1로 검사했다."
+  ],
+  "target": "ko/chapter-01/#ch01-s1-p-definition-1-1"
+}

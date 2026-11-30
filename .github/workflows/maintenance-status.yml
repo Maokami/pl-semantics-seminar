@@ -8,7 +8,7 @@ on:
     branches: [curriculum-v1.2]
     types: [opened, edited, reopened, closed, synchronize, ready_for_review, converted_to_draft]
   workflow_run:
-    workflows: [Publish textbook, Reader feedback checks and decisions, Feedback automation tests, Continuous reader feedback, Continuous issue and PR triage]
+    workflows: [Publish textbook, Reader feedback checks and decisions, Feedback automation tests, Continuous reader feedback, Continuous Korean translation, Continuous issue and PR triage]
     types: [completed]
   schedule:
     - cron: '43 * * * *'
@@ -26,6 +26,8 @@ jobs:
       contents: read
       issues: write
       pull-requests: read
+      checks: read
+      statuses: read
       actions: read
     steps:
       # Always execute trusted base code; no PR checkout or AI credentials.

@@ -1,4 +1,6 @@
 """Check that published study links match the rendered session."""
+import json
+from urllib.parse import urlsplit
 from pathlib import Path
 from html.parser import HTMLParser
 
@@ -29,6 +31,7 @@ for i in range(1, 39):
     chapter = Chapter()
     page = (ROOT / f"chapter-{i:02}/index.html").read_text()
     chapter.feed(page)
+    assert page.index('<div class="split-toc">') < page.index('<div class="split-toc book">'), i
     assert len(chapter.passages) == len(set(chapter.passages)) >= 10, i
     assert all(anchor.startswith(f"ch{i:02}") for anchor in chapter.passages), i
     assert page.count('class="passage-picker"') == 1
@@ -39,9 +42,11 @@ for i in range(1, 39):
     if i == 1:
         assert 'ch01-s1-p-definition-1-2' in chapter.passages
     assert len(chapter.panels) == 1 and chapter.panels[0]["data-session"] == f"{i:02}"
-    assert any("pl-semantics-seminar/issues/new?" in link for link in chapter.links)
-    assert chapter.scripts.count("static/composer.js") == 1
-    assert chapter.scripts.index("static/study-math.js") < chapter.scripts.index("static/composer.js")
+    assert any("programming-languages/issues/new?" in link for link in chapter.links)
+    revision = chapter.panels[0]["data-revision"]
+    composer = f"static/composer.js?rev={revision}"
+    assert chapter.scripts.count(composer) == chapter.scripts.count(f"static/study.js?rev={revision}") == 1
+    assert chapter.scripts.index("static/study-math.js") < chapter.scripts.index(composer)
     assert ("static/workbook.js" in chapter.scripts) == (i <= 3)
     for section_name in ("Exercises", "Reading for the Seminar", "Solutions and Further Reading", "Sources and Formalization"):
         assert section_name in page, (i, section_name)
@@ -71,6 +76,17 @@ for i in range(1, 39):
         assert any(link.endswith("/discussions/" + thread) for link in chapter.links)
 for asset in ("study.js", "study-math.js", "composer.js", "composer.css", "workbook.js"):
     assert (ROOT / "static" / asset).is_file(), asset
+
+# Old reader bookmarks must still select the same result in both languages.
+for edition, theorem in (("", "Theorem 1.1 (Correspondence)"), ("ko", "정리 1.1 (대응)")):
+    page = (ROOT / edition / "chapter-01/index.html").read_text()
+    for anchor, result in (
+        ("ch01-s5-p-theorem-1-3", theorem),
+        ("ch01-notes-p-corollary-1-2", "Arithmetic.html#updateIrrelevant"),
+        ("ch01-notes-p-corollary-1-4", "Arithmetic.html#uniqueValue"),
+    ):
+        paragraph = page.split(f'id="{anchor}"', 1)[1].split("</p>", 1)[0]
+        assert result in paragraph, (edition, anchor, result)
 print("38 chapters checked, including the three Lean exercises and discussion threads.")
 
 from translation import state
@@ -109,3 +125,17 @@ assert '<base href="../">' in ko_home
 for n in range(1, 39):
     assert ko_home.count(f'id="ch{n:02}"') == 1, n
 print('Both homepages share the reader layout, edition switch and chapter targets.')
+
+
+# Published Korean search results must point to a real passage in this edition.
+search = json.loads((ROOT / 'ko/search-passages.json').read_text())
+assert search and any(href.startswith('ko/index.html#preface-') for _, href, _ in search)
+pages = {}
+for _, href, snippet in search:
+    dest = urlsplit(href)
+    assert dest.path.startswith('ko/') and dest.fragment and snippet
+    if dest.path not in pages:
+        pages[dest.path] = (ROOT / dest.path).read_text()
+    assert f'id="{dest.fragment}"' in pages[dest.path], href
+for name in ('index.html', 'ko/index.html', 'chapter-01/index.html', 'ko/chapter-01/index.html'):
+    assert 'maximum-scale=1' not in (ROOT / name).read_text(), name

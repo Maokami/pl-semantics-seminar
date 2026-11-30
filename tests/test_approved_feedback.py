@@ -10,7 +10,7 @@ import reader_feedback as reader
 
 
 def posted(body=None, login='github-actions', kind='Bot'):
-    return {'id': 'comment', 'url': 'https://github.com/Maokami/pl-semantics-seminar/discussions/1#discussioncomment-123',
+    return {'id': 'comment', 'url': 'https://github.com/Maokami/programming-languages/discussions/1#discussioncomment-123',
             'body': submission_body() if body is None else body,
             'author': {'login': login, '__typename': kind}}
 

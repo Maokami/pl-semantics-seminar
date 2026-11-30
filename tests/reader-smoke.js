@@ -11,6 +11,7 @@ window.addEventListener('load', async () => {
     block.click();
   }
   const message = dialog.querySelector('textarea');
+  const subject = dialog.querySelector('input[name=subject]');
   const close = () => dialog.querySelector('.cancel').click();
   try {
     const expected = 'ch01-s4-p-example-1-2-equation-1';
@@ -47,16 +48,17 @@ window.addEventListener('load', async () => {
     const rect = menu.getBoundingClientRect();
     check(rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth + 1, 'Passage menu overflow');
     menu.children[1].click();
+    subject.value = 'First passage';
     message.value = 'A question about the first passage';
     message.dispatchEvent(new Event('input'));
     close();
     pick(blocks[1]);
     menu.children[1].click();
-    check(message.value === '', 'Question draft leaked into another passage');
+    check(message.value === '' && subject.value === '', 'Question draft leaked into another passage');
     close();
     pick(blocks[0]);
     menu.children[1].click();
-    check(message.value === 'A question about the first passage', 'Returning to the original passage lost its draft');
+    check(subject.value === 'First passage' && message.value === 'A question about the first passage', 'Returning to the original passage lost its draft');
     close();
     pick(blocks[0]);
     menu.children[4].click();
@@ -66,6 +68,19 @@ window.addEventListener('load', async () => {
     pick(blocks[1]);
     menu.children[5].click();
     check(menu.hidden && document.activeElement === blocks[1], 'Close lost the reading position');
+    // A real DOM range exercises the drag path, which does not use the picker.
+    const range = document.createRange();
+    range.selectNodeContents(blocks[0]);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+    check(!menu.hidden && menu.children[0].hash === '#' + blocks[0].id, 'Selected text lost its passage');
+    menu.children[1].click();
+    const closed = new Promise(done => dialog.addEventListener('close', done, {once:true}));
+    close();
+    await closed;
+    check(document.activeElement === blocks[0], 'Closing the composer lost the selected passage');
+    getSelection().removeAllRanges();
     const korean = document.documentElement.lang === 'ko';
     const publicPath = (korean ? '/ko' : '') + '/chapter-01/';
     let clipboard = '';
@@ -81,12 +96,15 @@ window.addEventListener('load', async () => {
     for (const action of [1, 2]) {
       pick(equation);
       menu.children[action].click();
-      message.value = 'Test the destination';
+      subject.value = 'Clarify the terminology';
+      message.value = 'A detailed account of the proposed change. '.repeat(5);
       message.dispatchEvent(new Event('input'));
       let destination;
       window.open = target => { destination = new URL(target); };
       dialog.querySelector('form').requestSubmit();
       check(destination.pathname.endsWith(action === 1 ? '/discussions/new' : '/issues/new')
+        && destination.searchParams.get('title') === '[Session 01] Clarify the terminology'
+        && destination.searchParams.get('body').includes(message.value.trim())
         && destination.searchParams.get('body').includes(publicPath + '#' + expected),
         'GitHub handoff lost its edition or intent');
       close();

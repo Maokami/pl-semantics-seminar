@@ -3,7 +3,7 @@ import os
 from approved_feedback import approved_post, submission_body
 from reader_feedback import api, REPO
 
-TARGET_REPO = 'Maokami/pl-semantics-seminar'
+TARGET_REPO = 'Maokami/programming-languages'
 DISCUSSION_ID = 'D_kwDOV5jDy84Arggz'
 
 

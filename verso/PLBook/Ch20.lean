@@ -52,7 +52,7 @@ $$`\begin{aligned}
 
 The assignment in $`\mathrm{elim}(x:=e,L)` is *dead* if $`x\notin L`. In a sequence, the first command is transformed with the set live before the second. A loop body is transformed with the loop-head set, because after the body the execution returns to the loop head. Guards are never changed. For the example, $`\mathrm{elim}(c_0,\{z\})=y:=x+1;\ (z:=y+2;\ \mathsf{skip})`.
 
-As in [Session 1, §1.3](chapter-01/index.html#ch01-s3), states $`\sigma` and $`\sigma''` agree on a set $`X` of names, written $`\sigma|_X=\sigma''|_X`, if $`\sigma(y)=\sigma''(y)` for every $`y\in X`. Agreement passes to subsets: if $`X\subseteq Y` and $`\sigma|_Y=\sigma''|_Y`, then $`\sigma|_X=\sigma''|_X`.
+As in [Session 1, §1.5](chapter-01/index.html#ch01-s3), states $`\sigma` and $`\sigma''` agree on a set $`X` of names, written $`\sigma|_X=\sigma''|_X`, if $`\sigma(y)=\sigma''(y)` for every $`y\in X`. Agreement passes to subsets: if $`X\subseteq Y` and $`\sigma|_Y=\sigma''|_Y`, then $`\sigma|_X=\sigma''|_X`.
 
 Run $`c_0` from a state $`\sigma` with $`\sigma(x)=4`, $`\sigma(w)=9` and $`0` at every other name. Run $`\mathrm{elim}(c_0,\{z\})` from a state $`\sigma''` with $`\sigma''(x)=4`, $`\sigma''(y)=100`, $`\sigma''(z)=-3`, $`\sigma''(w)=20` and $`0` at every other name. The two states agree on $`\{x\}`. After the first assignment both hold $`5` at $`y`, so they agree on $`\{y\}`. After the second both hold $`7` at $`z`. The original then writes $`9` to $`x`, and the transformed command skips. The final states agree on $`\{z\}`. They differ at $`x` and at $`w`. At each program point the states agree on the set computed for that point.
 
@@ -69,7 +69,7 @@ The guard $`x\le y\land\neg(z=0)` has $`\mathrm{FV}=\{x,y,z\}`. Two states that 
 
 $$`Q(b)\coloneqq\forall\sigma,\sigma'',\quad\sigma|_{\mathrm{FV}(b)}=\sigma''|_{\mathrm{FV}(b)}\Rightarrow B(b,\sigma)=B(b,\sigma'').`
 
-The constants $`\mathsf{true}` and $`\mathsf{false}` read no state. For $`e_1=e_2` and $`e_1\le e_2`, each $`\mathrm{FV}(e_i)` is a subset of $`\mathrm{FV}(b)`, so Lemma 1.1 gives $`\mathrm{eval}(e_i,\sigma)=\mathrm{eval}(e_i,\sigma'')` for $`i=1,2`, and the comparison receives equal operands. For $`\neg b_1`, the set $`\mathrm{FV}(\neg b_1)` equals $`\mathrm{FV}(b_1)`, and $`Q(b_1)` gives equal values before the negation. For $`b_1\land b_2`, each $`\mathrm{FV}(b_i)` is a subset of $`\mathrm{FV}(b)`, and $`Q(b_1)`, $`Q(b_2)` give equal values of both operands. $`\square`
+The constants $`\mathsf{true}` and $`\mathsf{false}` read no state. For $`e_1=e_2` and $`e_1\le e_2`, each $`\mathrm{FV}(e_i)` is a subset of $`\mathrm{FV}(b)`, so Lemma 1.3 gives $`\mathrm{eval}(e_i,\sigma)=\mathrm{eval}(e_i,\sigma'')` for $`i=1,2`, and the comparison receives equal operands. For $`\neg b_1`, the set $`\mathrm{FV}(\neg b_1)` equals $`\mathrm{FV}(b_1)`, and $`Q(b_1)` gives equal values before the negation. For $`b_1\land b_2`, each $`\mathrm{FV}(b_i)` is a subset of $`\mathrm{FV}(b)`, and $`Q(b_1)`, $`Q(b_2)` give equal values of both operands. $`\square`
 
 *Theorem 20.2 (Correctness of dead-assignment elimination).* For every command $`c`, finite set of names $`L` and states $`\sigma,\sigma',\sigma''`: if $`\sigma\vdash c\Downarrow\sigma'` and $`\sigma|_{\mathrm{live}(c,L)}=\sigma''|_{\mathrm{live}(c,L)}`, then some state $`\sigma'''` satisfies $`\sigma''\vdash\mathrm{elim}(c,L)\Downarrow\sigma'''` and $`\sigma'|_L=\sigma'''|_L`.
 
@@ -90,7 +90,7 @@ We must show that some $`\sigma'''` satisfies $`\sigma''\vdash\mathrm{elim}(x:=e
 *Kept subcase.* Suppose $`x\in L`. Then $`\mathrm{elim}(x:=e,L)=(x:=e)` and $`\mathrm{live}(x:=e,L)=(L\smallsetminus\{x\})\cup\mathrm{FV}(e)`.
 
 1. Agreement (A) passes to both parts of the union: $`\sigma|_{\mathrm{FV}(e)}=\sigma''|_{\mathrm{FV}(e)}` and $`\sigma|_{L\smallsetminus\{x\}}=\sigma''|_{L\smallsetminus\{x\}}`.
-2. Apply Lemma 1.1 to the first agreement. This gives $`\mathrm{eval}(e,\sigma)=\mathrm{eval}(e,\sigma'')`.
+2. Apply Lemma 1.3 to the first agreement. This gives $`\mathrm{eval}(e,\sigma)=\mathrm{eval}(e,\sigma'')`.
 3. Let $`\sigma'''=\sigma''[x\mapsto\mathrm{eval}(e,\sigma'')]`. The assignment rule gives $`\sigma''\vdash x:=e\Downarrow\sigma'''`.
 4. Fix $`y\in L`. We must show $`\sigma'(y)=\sigma'''(y)`. If $`y=x`, then A.2 and step 2 give $`\sigma'(x)=\mathrm{eval}(e,\sigma)=\mathrm{eval}(e,\sigma'')=\sigma'''(x)`. If $`y\neq x`, then $`y\in L\smallsetminus\{x\}`, and A.2 with the second agreement of step 1 gives $`\sigma'(y)=\sigma(y)=\sigma''(y)=\sigma'''(y)`.
 5. Hence $`\sigma'|_L=\sigma'''|_L`.

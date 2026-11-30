@@ -58,7 +58,7 @@ Each form of term in C.6 is the conclusion of exactly one typing rule. For examp
 * (c) If $`\Gamma\mid\Sigma\vdash{!}t_1:T`, then $`\Gamma\mid\Sigma\vdash t_1:\mathsf{Ref}\ T`.
 * (d) If $`\Gamma\mid\Sigma\vdash t_1\mathrel{:=}t_2:T`, then $`T=\mathsf{Unit}`, and $`\Gamma\mid\Sigma\vdash t_1:\mathsf{Ref}\ T_{11}` and $`\Gamma\mid\Sigma\vdash t_2:T_{11}` for a type $`T_{11}`.
 
-*Proof.* T-Loc, T-Ref, T-Deref and T-Assign are the only typing rules whose conclusions have these forms. By inversion ([Session 1, §1.4](chapter-01/index.html#ch01-s4)), a derivation of the hypothesis ends with that rule. Its conclusion fixes $`T`, and its premises are the remaining claims. $`\square`
+*Proof.* T-Loc, T-Ref, T-Deref and T-Assign are the only typing rules whose conclusions have these forms. By inversion ([Session 1, §1.3](chapter-01/index.html#ch01-s4)), a derivation of the hypothesis ends with that rule. Its conclusion fixes $`T`, and its premises are the remaining claims. $`\square`
 
 A step may add a location to the store typing, and the terms typed before the step must keep their types. Let $`\Sigma_1=(\varnothing,l_1{:}\mathsf{Nat})` and $`\Sigma_2=(\Sigma_1,l_2{:}\mathsf{Bool})`. T-Loc, T-Deref and T-Succ give $`\varnothing\mid\Sigma_1\vdash\mathsf{succ}\ ({!}l_1):\mathsf{Nat}`. The same three rules give $`\varnothing\mid\Sigma_2\vdash\mathsf{succ}\ ({!}l_1):\mathsf{Nat}`, because the T-Loc leaf reads $`\Sigma_2(l_1)=\Sigma_1(l_1)=\mathsf{Nat}`. Under $`(\varnothing,l_1{:}\mathsf{Bool})` the term has no type. That map changes an old binding, so it does not extend $`\Sigma_1`.
 

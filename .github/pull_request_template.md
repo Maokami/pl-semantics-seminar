@@ -10,4 +10,4 @@ to close it only after the approved correction is successfully published on Page
 ## Verification
 
 Describe the change readers will see and the checks you ran. For a tracked correction,
-include the review record from the [maintainer guide](https://github.com/Maokami/pl-semantics-seminar/blob/curriculum-v1.2/docs/feedback-maintenance.ko.md).
+include the review record from the [maintainer guide](https://github.com/Maokami/programming-languages/blob/curriculum-v1.2/docs/feedback-maintenance.ko.md).

@@ -6,9 +6,9 @@
 
 각 장은 예제에서 시작한다. 증명을 직접 구성하는 문제와 힌트는 장 끝 연습문제에, 정리별 출처는 ‘Sources and Formalization’에 있다. 세 언어 카드에는 정의와 규칙을, 영어–한국어 용어집에는 토론에 쓸 대응어와 처음 정의한 절을 모았다. [교재 원고](verso/PLBook.lean) · [용어집](verso/PLBook/Glossary.lean)
 
-[공개 교재](https://maokami.github.io/pl-semantics-seminar/) · [스터디원 이용 안내](docs/reader-guide.ko.md)
+[공개 교재](https://maokami.github.io/programming-languages/) · [스터디원 이용 안내](docs/reader-guide.ko.md)
 
-영어 38장을 기준으로 한국어 번역을 한 장씩 검토해 공개합니다. [한국어판 읽기와 번역 절차](docs/korean-translation.ko.md) [질문하기](https://github.com/Maokami/pl-semantics-seminar/discussions/categories/q-a) · [정정 제안](https://github.com/Maokami/pl-semantics-seminar/issues/new?template=correction.md) · [직접 PR로 고치기](docs/feedback-maintenance.ko.md#사람이-직접-고치는-경우)
+영어 38장을 기준으로 한국어 번역을 한 장씩 검토해 공개합니다. [한국어판 읽기와 번역 절차](docs/korean-translation.ko.md) [질문하기](https://github.com/Maokami/programming-languages/discussions/categories/q-a) · [정정 제안](https://github.com/Maokami/programming-languages/issues/new?template=correction.md) · [직접 PR로 고치기](docs/feedback-maintenance.ko.md#사람이-직접-고치는-경우)
 
 Actions나 Claude 사용량에 도달하면 [수동 검토·결제·재개 안내](docs/review-recovery.ko.md)를 이용하세요.
 
@@ -40,8 +40,8 @@ Selecting a passage attaches the quote and section to a question or correction;
 the correction also records the manuscript revision. Comments may be in Korean
 or English. Saved passages are private to the current browser on each host.
 
-[Textbook on GitHub Pages](https://maokami.github.io/pl-semantics-seminar/) ·
-[Reader discussions](https://github.com/Maokami/pl-semantics-seminar/discussions)
+[Textbook on GitHub Pages](https://maokami.github.io/programming-languages/) ·
+[Reader discussions](https://github.com/Maokami/programming-languages/discussions)
 
 The Pages workflow rebuilds the English edition when book sources change on
 `curriculum-v1.2`. GitHub Pages is the maintained textbook site; the existing
@@ -70,7 +70,7 @@ with `--model auto`. Its availability is independent of the scheduled workflows.
 
 ### Continuous reader feedback
 
-Repository housekeeping is summarized in the [Issue/PR maintenance dashboard](https://github.com/Maokami/pl-semantics-seminar/issues/27).
+Repository housekeeping is summarized in the [Issue/PR maintenance dashboard](https://github.com/Maokami/programming-languages/issues/27).
 The separate continuous triage workflow recommends next actions and closure/duplicate candidates;
 it does not close issues or merge PRs. See the [maintenance guide](docs/maintenance-triage.ko.md).
 
@@ -81,5 +81,5 @@ prepares a bounded manuscript PR for the maintainer; it never merges its own wor
 Approve with **Merge** after the **Textbook verification** check, or leave a reason
 and use **Comment and close pull request**. Source threads link to the decision,
 and publication is reported only after a successful GitHub Pages deployment.
-[Review queue](https://github.com/Maokami/pl-semantics-seminar/pulls?q=is%3Apr+is%3Aopen+label%3A%22reader+proposal%22)
+[Review queue](https://github.com/Maokami/programming-languages/pulls?q=is%3Apr+is%3Aopen+label%3A%22reader+proposal%22)
 · [관리자 운영 안내](docs/feedback-maintenance.ko.md)

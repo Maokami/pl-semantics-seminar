@@ -6,7 +6,7 @@ import re
 import subprocess
 import hashlib
 from translation_intake import trusted_translation
-from reader_feedback import api, pages, trusted_proposal, blocked_proposals, proposal_records, discussion_comments, SOURCE, REPO
+from reader_feedback import api, pages, snapshot, trusted_proposal, blocked_proposals, proposal_records, discussion_comments, SOURCE, REPO
 
 CONTEXT = 'Textbook verification'
 CLOSE_LABEL = 'close after publication'
@@ -24,6 +24,10 @@ def close_published_issue(pr, number, records):
     events = pages(f'repos/{REPO}/issues/{number}/events')
     if any(e.get('event') == 'reopened' and e.get('created_at', '') >= pr['merged_at'] for e in events):
         return
+    comments = pages(f'repos/{REPO}/issues/{number}/comments')
+    current = snapshot('issue', issue, comments)['key']
+    if not any(r.get('key') == current for r in records):
+        return  # A reader changed the request after the reviewed revision.
     subprocess.run(['gh', 'api', f'repos/{REPO}/issues/{number}', '--method', 'PATCH', '--input', '-'],
                    input=json.dumps({'state': 'closed', 'state_reason': 'completed'}),
                    text=True, check=True, capture_output=True)
@@ -81,10 +85,10 @@ def notification(pr, published=False, record=None, revision=None):
         lines.append(f'게시 리비전 [{revision[:7]}](https://github.com/{REPO}/commit/{revision})')
         target = record.get('target') or ''
         if re.fullmatch(r'(?:ko/)?chapter-(?:0[1-9]|[12][0-9]|3[0-8])/#ch[0-9]{2}[-a-z0-9]*', target):
-            lines.append('[교재 문단 보기](https://maokami.github.io/pl-semantics-seminar/' + target + ')')
-        if disposition == 'change':
+            lines.append('[교재 문단 보기](https://maokami.github.io/programming-languages/' + target + ')')
+        if disposition == 'change' and record.get('kind') == 'issue':
             lines.append('Issue에 `close after publication` 라벨이 있으면 게시 확인 후 완료로 닫습니다. '
-                         '추가 문제가 있으면 Reopen하고 댓글을 남겨 주세요. 같은 PR로 다시 닫지 않습니다.')
+                         '열려 있는 요청에는 댓글을 남길 수 있습니다. 닫힌 요청도 추가 검토가 필요하면 다시 열 수 있습니다.')
     return '\n\n'.join(lines)
 
 
@@ -111,6 +115,13 @@ def graphql(query, variables):
     return result['data']
 
 
+def notice_changed(previous, proposed):
+    line = re.compile(r'^게시 리비전 \[.*$', re.M)
+    if line.search(previous) and not line.search(proposed):
+        return False  # A delayed merge event must not undo a publication.
+    return line.sub('', previous) != line.sub('', proposed)
+
+
 def notify(pr, published=False, revision=None):
     marker = f'<!-- reader-proposal: {pr["number"]} -->'
     records = proposal_records(pr)
@@ -130,7 +141,7 @@ def notify(pr, published=False, revision=None):
             comments = pages(f'repos/{REPO}/issues/{number}/comments')
             existing = next((c for c in comments if c.get('user', {}).get('login') == 'github-actions[bot]' and marker in c['body']), None)
             if existing:
-                if existing['body'] != body:
+                if notice_changed(existing['body'], body):
                     # gh api supports explicit PATCH through method override.
                     subprocess.run(['gh', 'api', f'repos/{REPO}/issues/comments/{existing["id"]}', '--method', 'PATCH', '--input', '-'], input=json.dumps({'body': body}), text=True, check=True, capture_output=True)
             else:
@@ -166,7 +177,7 @@ def notify_discussion(number, source_url, marker, body):
         post = matching[-1]
         if '게시 리비전 [' in post['body'] and '게시 리비전 [' not in body:
             return  # Replaying an old merge event cannot undo a published notice.
-        if post['body'] == body or transition in post['body']:
+        if not notice_changed(post['body'], body) or transition in post['body']:
             return
         try:
             graphql('mutation($id:ID!,$body:String!){updateDiscussionComment(input:{commentId:$id,body:$body}){comment{id}}}',
