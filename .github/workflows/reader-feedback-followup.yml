@@ -1,9 +1,8 @@
 name: Reader feedback checks and decisions
 on:
   workflow_run:
-    workflows: [Continuous reader feedback, Continuous Korean translation, Publish textbook]
+    workflows: [Continuous reader feedback, Continuous Korean translation, Continuous PR revision, Publish textbook]
     types: [completed]
-    branches: [curriculum-v1.2]
   pull_request_target:
     types: [opened, labeled, closed, reopened, synchronize]
     branches: [curriculum-v1.2]
@@ -19,7 +18,10 @@ jobs:
       (github.event_name != 'pull_request_target' ||
         contains(github.event.pull_request.labels.*.name, 'reader proposal') ||
         (github.event.pull_request.user.login == 'github-actions[bot]' && startsWith(github.event.pull_request.title, '[Korean translation]'))) &&
-      (github.event_name != 'workflow_run' || github.event.workflow_run.name == 'Continuous reader feedback' || github.event.workflow_run.conclusion == 'success')
+      (github.event_name != 'workflow_run' || github.event.workflow_run.name == 'Continuous reader feedback' || github.event.workflow_run.name == 'Continuous PR revision' || github.event.workflow_run.conclusion == 'success') &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.head_repository.full_name == github.repository &&
+          (github.event.workflow_run.head_branch == 'curriculum-v1.2' || github.event.workflow_run.name == 'Continuous PR revision')))
     runs-on: ubuntu-latest
     permissions:
       actions: read

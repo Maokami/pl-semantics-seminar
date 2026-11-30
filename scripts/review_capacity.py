@@ -16,6 +16,8 @@ def hold_reason(workflow, env, now):
         return f'TEXTBOOK_AI_MODE={mode}. Use the manual review queue.'
     if env.get('HAS_KEY') != 'true':
         return 'No Claude API credential is configured.'
+    if workflow == 'pr-revision':
+        return None  # Each admitted request is an explicit owner retry, not a timer.
     if env.get('GITHUB_EVENT_NAME') == 'workflow_dispatch' and not env.get('GITHUB_ACTOR', '').endswith('[bot]'):
         return None
     # A skipped/noop success must not mask a failed model run. Bound retries on
@@ -53,7 +55,7 @@ def manual_queue(workflow):
 def main():
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('workflow', choices=['reader-feedback', 'reader-correction', 'maintenance-triage', 'seminar-brief', 'korean-translation'])
+    parser.add_argument('workflow', choices=['reader-feedback', 'reader-correction', 'maintenance-triage', 'seminar-brief', 'korean-translation', 'pr-revision'])
     workflow = parser.parse_args().workflow
     reason = hold_reason(workflow, os.environ, datetime.now(timezone.utc))
     with Path(os.environ['GITHUB_OUTPUT']).open('a') as out:

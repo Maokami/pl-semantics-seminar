@@ -1,0 +1,85 @@
+import copy
+import sys
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+import pr_revision as r
+import review_capacity as capacity
+from datetime import datetime, timezone
+
+OWNER = {'type': 'User', 'login': 'Maokami'}
+SHA = 'a' * 40
+PR = {'number': 62, 'state': 'open', 'user': {'login': 'github-actions[bot]'},
+      'title': '[Reader feedback] [Session 01] Fix notation', 'labels': [{'name': 'reader proposal'}],
+      'base': {'ref': r.BASE}, 'head': {'ref': 'feedback/fix', 'sha': SHA, 'repo': {'full_name': r.REPO}}}
+COMMENT = {'id': 9, 'user': OWNER, 'body': '/revise 기호를 구분해 주세요.',
+           'issue_url': f'https://api.github.com/repos/{r.REPO}/issues/62', 'html_url': 'https://github.com/request'}
+EVENT = {'sender': OWNER, 'action': 'created', 'issue': {'number': 62, 'pull_request': {}}, 'comment': COMMENT}
+# GitHub supplies a nonempty pull_request object on issue comments.
+EVENT['issue']['pull_request'] = {'url': f'https://api.github.com/repos/{r.REPO}/pulls/62'}
+
+
+class RevisionTests(unittest.TestCase):
+    def test_command_admitted_and_payload_is_data(self):
+        with patch.object(r, 'api', side_effect=[PR, COMMENT]):
+            item = r.collect('issue_comment', EVENT)
+        self.assertEqual(item['head'], SHA)
+        self.assertEqual(item['body'], '기호를 구분해 주세요.')
+
+    def test_no_paid_work_for_non_requests(self):
+        for edit in [dict(action='edited'), dict(sender={'type': 'User', 'login': 'reader'}),
+                     dict(sender={'type': 'Bot', 'login': 'github-actions[bot]'})]:
+            e = copy.deepcopy(EVENT); e.update(edit)
+            with patch.object(r, 'api') as api:
+                self.assertIsNone(r.collect('issue_comment', e)); api.assert_not_called()
+        for body in ['Thanks', '/revise', 'quoted /revise change', '/revision change']:
+            e=copy.deepcopy(EVENT); e['comment']['body']=body
+            self.assertIsNone(r.request('issue_comment', e))
+
+    def test_wrong_pr_or_author_rejected(self):
+        for mutate in [lambda p:p.update(state='closed'), lambda p:p.update(merged_at='today'),
+                       lambda p:p['head'].update(repo={'full_name':'attacker/fork'}),
+                       lambda p:p['head'].update(ref=r.BASE), lambda p:p['base'].update(ref='other'),
+                       lambda p:p.update(user={'login':'Maokami'}), lambda p:p.update(labels=[])]:
+            p=copy.deepcopy(PR); mutate(p)
+            self.assertFalse(r.supported(p))
+        p=copy.deepcopy(PR); p.update(title='[Korean translation] 한국어 3장', labels=[], draft=True)
+        p['head']['ref']='translate-ch03-ko-123'; self.assertTrue(r.supported(p))
+
+    def test_current_head_review_and_inline_requests(self):
+        review={'id':10, 'user':OWNER, 'state':'CHANGES_REQUESTED', 'commit_id':SHA,
+                'body':'', 'html_url':'https://github.com/review'}
+        event={'sender':OWNER,'action':'submitted','pull_request':PR,'review':review}
+        inline={'path':'verso/PLBook/Ch01.lean','line':65,'body':'Use constructors',
+                'user':OWNER,'html_url':'https://github.com/inline'}
+        with patch.object(r,'api',side_effect=[PR,review]), patch.object(r,'pages',return_value=[inline]):
+            self.assertEqual(r.collect('pull_request_review',event)['inline'][0]['line'],65)
+        for state,commit in [('APPROVED',SHA),('CHANGES_REQUESTED','b'*40)]:
+            live=dict(review,state=state,commit_id=commit)
+            with patch.object(r,'api',side_effect=[PR,live]),patch.object(r,'pages') as pages:
+                self.assertIsNone(r.collect('pull_request_review',event)); pages.assert_not_called()
+        with patch.object(r,'api',side_effect=[PR,review]),patch.object(r,'pages',return_value=[]):
+            self.assertIsNone(r.collect('pull_request_review',event))
+
+    def test_live_comment_cannot_switch_target_or_author(self):
+        for changes in [dict(user={'type':'User','login':'other'}), dict(body='removed'), dict(issue_url='https://api.github.com/repos/other/repo/issues/62')]:
+            live=dict(COMMENT,**changes)
+            with patch.object(r,'api',side_effect=[PR,live]):
+                self.assertIsNone(r.collect('issue_comment',EVENT))
+
+    def test_explicit_request_keeps_mode_and_key_gates(self):
+        now = datetime.now(timezone.utc)
+        with patch.object(capacity, 'api') as api:
+            self.assertIsNone(capacity.hold_reason('pr-revision', {'HAS_KEY':'true'}, now))
+            self.assertIn('manual', capacity.hold_reason('pr-revision', {'HAS_KEY':'true', 'TEXTBOOK_AI_MODE':'manual'}, now))
+            self.assertIn('credential', capacity.hold_reason('pr-revision', {}, now))
+            api.assert_not_called()
+
+    def test_api_failure_is_not_empty_success(self):
+        with patch.object(r,'api',side_effect=RuntimeError('API unavailable')):
+            with self.assertRaises(RuntimeError): r.collect('issue_comment',EVENT)
+
+
+if __name__ == '__main__':
+    unittest.main()
