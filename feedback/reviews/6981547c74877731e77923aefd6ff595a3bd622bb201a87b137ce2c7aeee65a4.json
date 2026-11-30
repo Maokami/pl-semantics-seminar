@@ -1,0 +1,19 @@
+{
+  "key": "6981547c74877731e77923aefd6ff595a3bd622bb201a87b137ce2c7aeee65a4",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/61",
+  "disposition": "change",
+  "reason_ko": "정의 1.3의 네 평가 등식에서 lit, var, add, sub 생성자를 직접 표기하여 식 트리와 정수 연산을 눈으로 구별하도록 했다. 덧셈 생성자 E×E→E와 정수 덧셈 ℤ×ℤ→ℤ의 역할, 평가 등식 전체가 메타언어의 명제라는 점, 이후 쓰는 줄임 표기를 영어·한국어로 함께 설명했다. 등식의 줄 번호에 의존하는 참조를 없앴다. 수학적 정의와 Lean 구현은 유지하면서 원고 표기를 보완했다.",
+  "target": "ko/chapter-01/#ch01-s2-p-4c593034b40f",
+  "sections": [
+    "Session 01 §2 정의 1.3 아래 문단 (verso/PLBook/Ch01.lean, verso/PLBook/Translations/Ch01.lean)"
+  ],
+  "validation": [
+    "Issue #61, PR #62, 영어·한국어 정의 1.3과 생성자 도입 대조",
+    "자동 테스트 61개 및 번역·JavaScript·gh-aw 잠금 파일 검사 통과",
+    "영어·한국어 Lean/Verso 빌드와 전체 38장 학습 링크 검사 통과",
+    "Playwright/Chromium: 양 언어 390px·1280px에서 수식 렌더링, 원래 문단 링크, 페이지 넘침 검사 통과"
+  ],
+  "previous_anchors": [
+    "ch01-s2-p-bce1dd827258"
+  ]
+}
