@@ -52,11 +52,13 @@ tag := "pl-study"
 
 Even before we run a program, we can say a great deal about what it will do. We read the code and anticipate how its result will change with the input. Sometimes we rewrite part of the program and expect the result to stay the same. What grounds do we have for these judgments?
 
-In this book we look for those grounds in the rules of a programming language. Chapter 1 begins with a language of integers, variables, addition, and subtraction. Its expressions can be arbitrarily long. Once the variables have values, how can we show that every expression has exactly one value?
+In this book we look for those grounds in the rules of a programming language. Starting with small languages and simple examples, we learn to describe precisely how programs behave. We distinguish checking a property on a few examples from proving that it holds for every program satisfying given conditions, and learn how to construct such proofs.
 
-Part 1 explores how programs run and when compilation preserves their results. Part 2 asks what types can tell us before a program runs. Part 3 asks when a program can tell two implementations apart. The book assumes some programming experience and introduces proofs from the beginning.
+Part 1 explores how programs run and when compilation preserves their results. Part 2 asks what types can tell us before a program runs. Part 3 asks when a program can tell two implementations apart and how the mathematical meanings of recursive programs relate to their execution. The book assumes some programming experience and introduces proofs from the beginning.
 
 *How to read this book.* Each of the thirty-eight chapters is designed for a one-hour seminar, with a proof or calculation to work through together. Part 1 can be read on its own. Readers interested in functions and types can move to Part 2 after Chapters 1–3. The optional Part 3 draws on the fixed points of Chapters 8–9 and the typed languages of Part 2. Three reference cards collect the rules for [IMP](imp-card/index.html), the [stack machine](machine-card/index.html), and the [lambda calculus](lambda-card/index.html). The [glossary](glossary/index.html) gives Korean equivalents for the technical terms.
+
+We begin in [Chapter 1](chapter-01/index.html) with simple arithmetic expressions, comparing how we compute their values with how we justify those values using rules.
 
 {include 1 PLBook.Ch01}
 
