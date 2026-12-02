@@ -49,7 +49,7 @@ def merged_stamps(pr, number, source):
             blob = api(f'repos/{REPO}/contents/{path}?ref={commit["sha"]}')
             (root / Path(path).relative_to('verso')).write_bytes(base64.b64decode(blob['content']))
         output = subprocess.check_output([sys.executable, '-I', str(root / 'translation.py'),
-                                          '--chapter', str(number)], text=True)
+                                          '--chapter', str(number)], text=True, stderr=subprocess.PIPE)
         header = HEADER.match(output)
         if not header:
             raise ValueError('Canonical translator returned no fingerprints')
@@ -59,6 +59,8 @@ def merged_stamps(pr, number, source):
 def fingerprint(files, pr=None):
     states = set()
     changed_terms = any(f['filename'] in TERM_FILES for f in files)
+    if changed_terms and pr is None:
+        return 'unknown'
     for file in files:
         if not MANUSCRIPT.fullmatch(file['filename']):
             continue

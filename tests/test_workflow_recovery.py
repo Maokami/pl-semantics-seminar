@@ -83,6 +83,11 @@ class WorkflowRecoveryTests(unittest.TestCase):
                                               'pull-requests': 'read', 'statuses': 'read'})
         self.assertEqual(job['steps'][0]['with']['ref'], reconcile.BASE)
         self.assertEqual(job['steps'][0]['with']['fetch-depth'], '0')
+        self.assertEqual(job['steps'][0]['with']['persist-credentials'], 'false')
+        self.assertIn('vars.RECONCILE_DRY_RUN', job['steps'][-1]['env']['RECONCILE_DRY_RUN'])
+        self.assertIn('inputs.dry_run', job['steps'][-1]['env']['RECONCILE_DRY_RUN'])
+        self.assertEqual(job['steps'][-1]['run'], 'python3 scripts/automation_reconcile.py')
+        self.assertEqual(refresh['on']['discussion_comment']['types'], ['created', 'edited', 'deleted'])
         self.assertIn('category_changed', refresh['on']['discussion']['types'])
         self.assertIn('deleted', refresh['on']['discussion']['types'])
         self.assertNotIn('if', refresh['jobs']['refresh'])
@@ -91,9 +96,16 @@ class WorkflowRecoveryTests(unittest.TestCase):
         pages = workflow('pages.yml')
         self.assertEqual(pages['concurrency'], {'group': 'pages-publish-${{ github.ref }}', 'cancel-in-progress': 'false'})
         self.assertEqual(pages['jobs']['chain']['needs'], 'publish')
+        self.assertEqual(pages['jobs']['chain']['if'], "success() && github.actor == 'github-actions[bot]'")
+        self.assertEqual(pages['jobs']['chain']['permissions'], {'actions': 'write'})
         self.assertIn('published_sha=', pages['jobs']['chain']['steps'][0]['run'])
         follow = workflow(reconcile.FOLLOWUP)
-        self.assertEqual(follow['on']['workflow_dispatch']['inputs']['retry_failed']['default'], 'true')
+        inputs = follow['on']['workflow_dispatch']['inputs']
+        self.assertEqual(inputs['retry_failed']['default'], 'true')
+        self.assertEqual(inputs['published_sha']['type'], 'string')
+        self.assertIn('Recover missing textbook verification', follow['run-name'])
+        matrix = workflow('translation-merge.yml')['jobs']['follow_up']['strategy']['matrix']['workflow']
+        self.assertEqual(set(matrix), {'pages.yml', 'korean-translation.lock.yml', 'maintenance-triage.lock.yml'})
         self.assertEqual(follow['jobs']['plan']['permissions']['deployments'], 'read')
 
     def test_r4_checks_latest_run_and_repeats_intake(self):
