@@ -90,3 +90,14 @@ class TranslationTests(unittest.TestCase):
             self.assertEqual(intake.fingerprint(files), 'stale')
             blob.return_value = {'content': ''}
             self.assertEqual(intake.fingerprint(files), 'unknown')
+
+    def test_blocked_outputs_with_unreadable_blob(self):
+        with TemporaryDirectory() as tmp:
+            summary, output = Path(tmp) / 'summary', Path(tmp) / 'output'
+            pr = {'number': 49, 'html_url': 'pr/49'}
+            files = [{'filename': 'verso/PLBook/Translations/Ch03.lean', 'sha': 'unavailable'}]
+            with patch.object(intake, 'pages', side_effect=[[], [pr], files]), patch.object(intake, 'queue', return_value=[3]), patch.object(
+                    intake, 'api', side_effect=ValueError()), patch.dict(intake.os.environ, {'GITHUB_STEP_SUMMARY': str(summary), 'GITHUB_OUTPUT': str(output)}):
+                intake.main()
+                self.assertEqual(output.read_text(), 'blocked_by=#49\nstate=unknown\n')
+                self.assertIn('pr/49', summary.read_text())

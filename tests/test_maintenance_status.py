@@ -13,6 +13,8 @@ class MaintenanceStatusTests(unittest.TestCase):
     def test_dashboard_and_own_run_do_not_trigger_a_loop(self):
         self.assertFalse(status.qualifies('issue_comment', {'issue': {'number': 27}}))
         self.assertTrue(status.qualifies('issues', {'issue': {'number': 13}}))
+        for name in ('discussion', 'discussion_comment'):
+            self.assertTrue(status.qualifies(name, {}))
         run = {'name': 'Refresh repository status', 'head_repository': {'full_name': status.REPO}}
         self.assertFalse(status.qualifies('workflow_run', {'workflow_run': run}))
         run['name'] = 'Publish textbook'
@@ -28,6 +30,9 @@ class MaintenanceStatusTests(unittest.TestCase):
             if path.endswith('/timeline'):
                 return [{'source': {'issue': {'number': 24, 'repository_url': f'https://api.github.com/repos/{status.REPO}',
                                              'pull_request': {'merged_at': 'today'}}}}]
+            if path.endswith('pulls?state=open'):
+                return [{'number': 70, 'title': '번역', 'draft': True, 'created_at': '2026-12-02T17:26:00Z',
+                         'head': {'sha': '15d3bed'}, 'base': {'ref': 'curriculum-v1.2'}}]
             return []
         def api(path):
             if '/runs?' in path:
@@ -35,12 +40,15 @@ class MaintenanceStatusTests(unittest.TestCase):
             if '/jobs?' in path:
                 return {'jobs': [{'name': 'agent', 'status': 'completed', 'conclusion': 'skipped'}]}
             return []
-        with patch.object(status, 'unanswered_questions', return_value=[]), patch.object(status, 'pages', side_effect=pages), patch.object(status, 'api', side_effect=api):
+        with patch.object(status, 'unanswered_questions', return_value=[]), patch.object(status, 'translation_files', return_value=['Ch02']), patch.object(
+                status, 'fingerprint', return_value='current'), patch.object(status, 'head_checks', return_value=([], [])), patch.object(
+                status, 'pages', side_effect=pages), patch.object(status, 'api', side_effect=api):
             data = status.snapshot()
         self.assertEqual(data['issues'][0]['merged_prs'], [24])
         text = status.render(data, 'now')
         self.assertIn('요청 전체 해결·게시 여부 확인 후 닫기', text)
         self.assertIn('AI 작업 생략', text)
+        self.assertIn('current · 2026-12-02T17:26:00Z부터 대기', text)
         self.assertNotIn('<script>', text)
         self.assertNotIn('@user', text)
 
@@ -54,6 +62,11 @@ class MaintenanceStatusTests(unittest.TestCase):
                 status, 'discussion_comments', return_value=[{'author': {'__typename': 'User', 'login': 'reader'}}]) as replies:
             questions = status.unanswered_questions()
             self.assertEqual([q['number'] for q in questions], [67, 68])
+            first = {'nodes': [], 'pageInfo': {'hasNextPage': True, 'endCursor': 'next'}}
+            with patch.object(status, 'api', side_effect=[{'data': {'repository': {'discussions': page}}}
+                                                        for page in (first, connection)]) as api:
+                self.assertEqual(status.unanswered_questions(), questions)
+                self.assertEqual(api.call_args.args[1]['variables']['cursor'], 'next')
             replies.return_value = [{'author': {'__typename': 'User', 'login': 'editor'}}]
             self.assertEqual([q['number'] for q in status.unanswered_questions()], [67])
             text = status.render({'questions': questions, 'translation_queue': 37, 'issues': [], 'prs': [],

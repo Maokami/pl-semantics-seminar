@@ -70,7 +70,7 @@ def select():
     return None, 'Remaining revisions already have closed proposals. A maintainer can reopen one.'
 
 
-if __name__ == '__main__':
+def main():
     result, message = select()
     print(message)
     with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as stream:
@@ -83,3 +83,7 @@ if __name__ == '__main__':
         n, key = result
         with Path(os.environ['GITHUB_OUTPUT']).open('a') as stream:
             print(f'chapter={n:02}\nkey={key}', file=stream)
+
+
+if __name__ == '__main__':
+    main()

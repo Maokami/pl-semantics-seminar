@@ -2,6 +2,7 @@ from pathlib import Path
 import sys
 import unittest
 from unittest.mock import patch
+from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import merge_translation as merge
@@ -53,9 +54,12 @@ class TranslationMergeTests(unittest.TestCase):
         good = {'context': 'Textbook verification', 'state': 'success', 'creator': {'login': 'github-actions[bot]'}}
         files = [{'filename': 'verso/PLBook/Translations/Ch03.lean', 'status': 'added'}]
         for state in ('stale', 'unknown', 'current'):
-            with patch.object(merge, 'pages', side_effect=[[pr], [], files, [good]]), patch.object(
+            with TemporaryDirectory() as tmp, patch.dict(merge.os.environ, {'GITHUB_STEP_SUMMARY': str(Path(tmp) / 'summary')}), patch.object(merge, 'pages', side_effect=[[pr], [], files, [good]]), patch.object(
                     merge, 'owner_approved', return_value=True), patch.object(merge, 'fingerprint', return_value=state), patch.object(
                     merge.subprocess, 'check_output', return_value='old base'), patch.object(
                     merge, 'api', return_value={'object': {'sha': 'new base'}}), patch.object(merge.subprocess, 'run') as run:
                 self.assertFalse(merge.merge_one())
                 run.assert_not_called()
+        with patch.object(merge, 'pages', side_effect=[[pr], []]), patch.object(merge.subprocess, 'run') as run:
+            self.assertFalse(merge.merge_one())
+            run.assert_not_called()

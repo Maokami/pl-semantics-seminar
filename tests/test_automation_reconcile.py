@@ -17,6 +17,9 @@ class ReconcileTests(unittest.TestCase):
         run = {'head_sha': head['sha'], 'status': 'queued', 'event': 'push', 'head_branch': reconcile.BASE}
         with patch.object(reconcile, 'published_head', return_value='0f1b2ca'), patch.object(
                 reconcile, 'api', return_value={'files': [{'filename': 'verso/PLBook/Ch01.lean'}]}) as api:
+            for deployment in (None, head['sha']):
+                with patch.object(reconcile, 'published_head', return_value=deployment):
+                    self.assertFalse(reconcile.needs_pages(head, [], now))
             self.assertTrue(reconcile.needs_pages(head, [], now))
             self.assertFalse(reconcile.needs_pages(head, [], now.replace(minute=10)))
             self.assertFalse(reconcile.needs_pages(head, [run], now))
@@ -44,7 +47,7 @@ class ReconcileTests(unittest.TestCase):
         head = {'sha': '8c44c25', 'commit': {'committer': {'date': '2026-12-02T17:00:56Z'}}}
         closed = {'number': 49, 'closed_at': '2026-12-02T17:20:44Z', 'updated_at': '2026-12-02T17:20:44Z'}
         with patch.object(reconcile, 'queue', return_value=[3]), patch.object(
-                reconcile, 'translation_files', return_value=['Ch03']), patch.object(reconcile, 'pages', return_value=[closed]):
+                reconcile, 'translation_files', return_value=['Ch03']), patch.object(reconcile, 'pages', return_value=[closed, {'updated_at': '2026-12-01T00:00:00Z'}]):
             run = {'head_sha': head['sha'], 'created_at': '2026-12-02T17:01:00Z'}
             self.assertTrue(reconcile.needs_translation(head, [], [run]))
             self.assertFalse(reconcile.needs_translation(head, [closed], []))
@@ -118,8 +121,9 @@ class ReconcileTests(unittest.TestCase):
                 return {'files': [{'filename': 'verso/PLBook/Ch03.lean'}]}
             else:
                 self.fail(path)
-        with TemporaryDirectory() as tmp, patch.object(reconcile, 'queue', return_value=[3]), patch.object(reconcile, 'pages', return_value=[]), patch.object(
+        with TemporaryDirectory() as tmp, patch.object(reconcile, 'datetime', wraps=datetime) as clock, patch.object(reconcile, 'queue', return_value=[3]), patch.object(reconcile, 'pages', return_value=[]), patch.object(
                 reconcile, 'published_head', return_value='0f1b2ca'), patch.object(reconcile, 'api', side_effect=api):
+            clock.now.return_value = datetime(2026, 12, 2, 18, tzinfo=timezone.utc)
             event = Path(tmp) / 'event'
             summary = Path(tmp) / 'summary'
             event.write_text(json.dumps({'workflow': 'pr-revision.lock.yml', 'inputs': {'ref': 'outsider'},
@@ -159,3 +163,26 @@ class ReconcileTests(unittest.TestCase):
                 api.return_value = {'status': 'identical'}
                 feedback_actions.main()
                 notify.assert_called_with(pr, published=True, revision=sha)
+
+    def test_history_reads_past_unrelated_runs(self):
+        run = {'head_branch': reconcile.BASE, 'head_repository': {'full_name': reconcile.REPO}, 'created_at': '2026-12-02T17:28:00Z'}
+        unrelated = dict(run, head_repository={'full_name': 'reader/fork'})
+        with patch.object(reconcile, 'api', side_effect=[{'workflow_runs': [unrelated] * 100}, {'workflow_runs': [run]}]) as api:
+            self.assertEqual(reconcile.history('pages.yml', '2026-12-02T17:00:00Z'), [run])
+            self.assertIn('page=2', api.call_args.args[0])
+
+    def test_followup_and_rerun_use_only_fixed_api_operations(self):
+        now = datetime.now(timezone.utc).isoformat()
+        head = {'sha': 'head', 'commit': {'committer': {'date': now}}}
+        pr = {'user': {'login': 'github-actions[bot]'}, 'updated_at': now}
+        failure = {'id': 46928217536, 'status': 'completed', 'conclusion': 'failure', 'run_attempt': 1, 'created_at': now}
+        with patch.dict(os.environ, {'RECONCILE_DRY_RUN': 'false'}), patch.object(reconcile, 'api', return_value=head) as api, patch.object(
+                reconcile, 'pages', return_value=[pr]), patch.object(reconcile, 'needs_pages', return_value=False), patch.object(
+                reconcile, 'needs_translation', return_value=False), patch.object(reconcile, 'needs_followup', return_value=True), patch.object(
+                reconcile, 'history', side_effect=lambda workflow, *args: [failure] if workflow == reconcile.TRANSLATE else []), patch.object(
+                reconcile, 'infra_start_failure', return_value=True):
+            reconcile.main()
+            writes = [c.args for c in api.call_args_list if len(c.args) > 1]
+            self.assertEqual(writes, [(f'{reconcile.ROOT}/actions/workflows/{reconcile.FOLLOWUP}/dispatches',
+                                      {'ref': reconcile.BASE, 'inputs': {'retry_failed': 'false'}}),
+                                      (f'{reconcile.ROOT}/actions/runs/46928217536/rerun-failed-jobs', {})])

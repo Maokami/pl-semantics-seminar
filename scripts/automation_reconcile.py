@@ -30,7 +30,7 @@ def published_head():
 
 def history(workflow, since=None):
     # Keep receipts even when other branches or PR activity fill the first page.
-    recent = []
+    recent: list[dict] = []
     page = 1
     while True:
         runs = api(f'{ROOT}/actions/workflows/{workflow}/runs?per_page=100&page={page}')['workflow_runs']
