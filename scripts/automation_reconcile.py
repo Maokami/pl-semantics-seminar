@@ -126,7 +126,7 @@ def needs_followup(opened, runs, now, base_sha, errors=None):
     if sum(r['conclusion'] != 'success' and r['head_sha'] == base_sha for r in receipts) >= MAX_REQUESTS:
         return False
     for pr in opened:
-        with isolate(f'Followup PR #{pr["number"]}', errors):
+        with isolate(f'Followup PR #{pr.get("number", "?")}', errors):
             if ((pr.get('user') or {}).get('login') != 'github-actions[bot]' or (pr['head'].get('repo') or {}).get('full_name') != REPO
                     or not (trusted_translation(pr) or trusted_proposal(pr))
                     or now - timestamp(pr['updated_at']) < GRACE):
@@ -183,7 +183,7 @@ def plan(errors=None):
     candidates = []
     start = since
     for pr in opened or []:
-        with isolate(f'Open PR #{pr["number"]}', errors):
+        with isolate(f'Open PR #{pr.get("number", "?")}', errors):
             if (pr.get('user') or {}).get('login') != 'github-actions[bot]':
                 continue
             start = min(start, pr['updated_at'])
@@ -198,7 +198,7 @@ def plan(errors=None):
             with isolate('Merge history', errors):
                 runs = history(MERGE, start)
                 for pr in candidates:
-                    with isolate(f'Merge PR #{pr["number"]}', errors):
+                    with isolate(f'Merge PR #{pr.get("number", "?")}', errors):
                         if needs_merge(pr, head['sha'], runs, now):
                             yield MERGE, {}
                             break
