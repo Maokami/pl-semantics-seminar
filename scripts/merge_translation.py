@@ -3,8 +3,8 @@ import os
 import subprocess
 from pathlib import Path
 
-from reader_feedback import REPO, pages
-from translation_intake import MANUSCRIPT, trusted_translation
+from reader_feedback import REPO, api, pages
+from translation_intake import MANUSCRIPT, fingerprint, trusted_translation
 
 TERM_FILES = {'verso/PLBook/Glossary.lean', 'verso/term-evidence.json'}
 
@@ -34,12 +34,29 @@ def merge_one():
             continue
         pull = f'{root}/pulls/{pr["number"]}'
         sha = pr['head']['sha']
-        if not owner_approved(pages(f'{pull}/reviews'), sha) or not chapter_only(pages(f'{pull}/files')):
+        if not owner_approved(pages(f'{pull}/reviews'), sha):
+            continue
+        files = pages(f'{pull}/files')
+        if not chapter_only(files):
             continue
         # The existing trusted book job posts this commit status on AI-authored PRs.
         statuses = pages(f'{root}/commits/{sha}/statuses')
         latest = next((s for s in statuses if s['context'] == 'Textbook verification'), None)
         if not latest or latest['state'] != 'success' or latest['creator']['login'] != 'github-actions[bot]':
+            continue
+        state = fingerprint([f for f in files if MANUSCRIPT.fullmatch(f['filename'])])
+        if state != 'current':
+            message = f'PR #{pr["number"]} fingerprint: {state}. Merge held.'
+            print(message)
+            if os.environ.get('GITHUB_STEP_SUMMARY'):
+                with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as out:
+                    print(message, file=out)
+            continue
+        # The workflow checked out the base by name. Discard this decision if
+        # another merge advanced the base while we were reading reviews/files.
+        local_base = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+        if api(f'{root}/git/ref/heads/curriculum-v1.2')['object']['sha'] != local_base:
+            print('Translation base changed during review. Waiting for a fresh check.')
             continue
         # GitHub also enforces the live code-owner decision, checks and expected head.
         subprocess.run(['gh', 'api', '--method', 'PUT', f'{pull}/merge',

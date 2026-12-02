@@ -4,6 +4,9 @@ on:
     branches: [curriculum-v1.2]
     paths: ['feedback/reviews/**', 'verso/**', '.github/workflows/pages.yml']
   workflow_dispatch:
+concurrency:
+  group: pages-publish
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -35,3 +38,15 @@ jobs:
     steps:
       - id: publish
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+
+  chain:
+    needs: publish
+    if: success() && github.actor == 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISHED_SHA: ${{ github.sha }}
+        run: gh workflow run reader-feedback-followup.yml --repo "$GITHUB_REPOSITORY" --ref curriculum-v1.2 -f published_sha="$PUBLISHED_SHA"

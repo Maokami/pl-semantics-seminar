@@ -1,0 +1,161 @@
+import os
+import sys
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+import automation_reconcile as reconcile
+from review_capacity import infra_start_failure
+
+
+class ReconcileTests(unittest.TestCase):
+    def test_lost_pages_push(self):
+        head = {'sha': '8c44c25', 'commit': {'committer': {'date': '2026-12-02T17:00:56Z'}}}
+        now = datetime(2026, 12, 2, 17, 11, tzinfo=timezone.utc)
+        run = {'head_sha': head['sha'], 'status': 'queued', 'event': 'push', 'head_branch': reconcile.BASE}
+        with patch.object(reconcile, 'published_head', return_value='0f1b2ca'), patch.object(
+                reconcile, 'api', return_value={'files': [{'filename': 'verso/PLBook/Ch01.lean'}]}) as api:
+            self.assertTrue(reconcile.needs_pages(head, [], now))
+            self.assertFalse(reconcile.needs_pages(head, [], now.replace(minute=10)))
+            self.assertFalse(reconcile.needs_pages(head, [run], now))
+            api.return_value = {'files': [{'filename': 'docs/readme.md'}]}
+            self.assertFalse(reconcile.needs_pages(head, [], now))
+
+    def test_run_46928217536(self):
+        jobs = [{'name': 'agent', 'conclusion': 'failure', 'steps': [
+            {'name': 'Download container images', 'conclusion': 'failure'}]},
+            {'name': 'conclusion', 'conclusion': 'failure', 'steps': [
+                {'name': 'Handle agent failure', 'conclusion': 'failure'}]}]
+        with patch('review_capacity.api', return_value={'jobs': jobs}):
+            self.assertTrue(infra_start_failure(46928217536))
+            jobs[0]['steps'][0]['name'] = 'Execute agent'
+            self.assertFalse(infra_start_failure(46928217536))
+
+    def test_public_wakeup_cannot_supply_arguments(self):
+        with patch.dict(os.environ, {'GITHUB_EVENT_PATH': '/unreadable', 'RECONCILE_DRY_RUN': 'false'}), patch.object(
+                reconcile, 'plan', return_value=[('reader-feedback-followup.yml', {'retry_failed': 'false'})]), patch.object(reconcile, 'api') as api:
+            reconcile.main()
+            self.assertEqual(api.call_args.args, (f'repos/{reconcile.REPO}/actions/workflows/reader-feedback-followup.yml/dispatches',
+                             {'ref': 'curriculum-v1.2', 'inputs': {'retry_failed': 'false'}}))
+
+    def test_translation_waits_for_new_state_after_dispatch(self):
+        head = {'sha': '8c44c25', 'commit': {'committer': {'date': '2026-12-02T17:00:56Z'}}}
+        closed = {'number': 49, 'closed_at': '2026-12-02T17:20:44Z', 'updated_at': '2026-12-02T17:20:44Z'}
+        with patch.object(reconcile, 'queue', return_value=[3]), patch.object(
+                reconcile, 'translation_files', return_value=['Ch03']), patch.object(reconcile, 'pages', return_value=[closed]):
+            run = {'head_sha': head['sha'], 'created_at': '2026-12-02T17:01:00Z'}
+            self.assertTrue(reconcile.needs_translation(head, [], [run]))
+            self.assertFalse(reconcile.needs_translation(head, [closed], []))
+            self.assertFalse(reconcile.needs_translation(head, [], [dict(run, created_at=closed['closed_at'])]))
+
+    def test_pr70_status_and_followup_receipt(self):
+        now = datetime(2026, 12, 2, 18, tzinfo=timezone.utc)
+        pr = {'number': 70, 'title': '[Korean translation] chapter 2', 'user': {'login': 'github-actions[bot]'},
+              'base': {'ref': reconcile.BASE}, 'head': {'sha': '15d3bed', 'repo': {'full_name': reconcile.REPO}},
+              'updated_at': '2026-12-02T17:32:44Z'}
+        receipt = {'status': 'completed', 'display_title': 'Recover missing textbook verification', 'created_at': '2026-12-02T17:45:00Z'}
+        with patch.object(reconcile, 'api') as api:
+            for state in (None, 'pending', 'success', 'failure'):
+                api.return_value = {'statuses': [{'context': 'Textbook verification', 'state': state}] if state else []}
+                self.assertEqual(reconcile.needs_followup([pr], [], now), state is None)
+            api.reset_mock()
+            for run in (receipt, dict(receipt, status='queued')):
+                self.assertFalse(reconcile.needs_followup([pr], [run], now))
+            self.assertFalse(reconcile.needs_followup([dict(pr, user={'login': 'reader'})], [], now))
+            api.assert_not_called()
+
+    def test_deployment_receipt_and_forged_publication(self):
+        import feedback_actions
+        from tempfile import NamedTemporaryFile
+        import json
+
+        with patch.object(reconcile, 'pages', return_value=[{'id': 8216858837, 'sha': '0f1b2ca'}]), patch.object(
+                reconcile, 'api', return_value=[{'state': 'success'}]) as api:
+            self.assertEqual(reconcile.published_head(), '0f1b2ca')
+            api.return_value = [{'state': 'failure'}]
+            self.assertIsNone(reconcile.published_head())
+        with NamedTemporaryFile(mode='w') as event, patch.object(feedback_actions, 'published_head', return_value='1'*40), patch.object(
+                feedback_actions, 'pages') as pulls, patch.dict(os.environ, {'GITHUB_EVENT_PATH': event.name, 'GITHUB_EVENT_NAME': 'workflow_dispatch'}):
+            json.dump({'inputs': {'published_sha': '2'*40}}, event)
+            event.flush()
+            with self.assertRaisesRegex(ValueError, 'successful Pages deployment'):
+                feedback_actions.main()
+            pulls.assert_not_called()
+
+    def test_first_attempt_only_and_newer_success_supersedes(self):
+        created = datetime.now(timezone.utc).isoformat()
+        run = {'id': 46928217536, 'status': 'completed', 'conclusion': 'failure', 'run_attempt': 1, 'created_at': created}
+        with patch.object(reconcile, 'needs_pages', return_value=False), patch.object(reconcile, 'needs_translation', return_value=False), patch.object(
+                reconcile, 'needs_followup', return_value=False), patch.object(reconcile, 'pages', return_value=[]), patch.object(
+                reconcile, 'api', return_value={'commit': {'committer': {'date': created}}}), patch.object(reconcile, 'history') as history, patch.object(reconcile, 'infra_start_failure', return_value=True):
+            for records, expected in (([run], [('rerun-failed-jobs', run['id'])]), ([dict(run, run_attempt=2)], []),
+                                      ([dict(run, conclusion='success'), run], [])):
+                history.side_effect = lambda workflow, *args: records if workflow == 'maintenance-triage.lock.yml' else []
+                self.assertEqual(list(reconcile.plan()), expected)
+
+    def test_public_payload_and_dry_run_through_real_planner(self):
+        import json
+        from tempfile import TemporaryDirectory
+
+        head = {'sha': '8c44c25', 'commit': {'committer': {'date': '2026-12-02T17:00:56Z'}}}
+        receipt = {'head_sha': head['sha'], 'head_branch': reconcile.BASE, 'head_repository': {'full_name': reconcile.REPO},
+                   'event': 'workflow_dispatch', 'actor': {'login': 'github-actions[bot]'}, 'status': 'completed',
+                   'conclusion': 'success', 'created_at': '2026-12-02T17:20:56Z'}
+        runs, writes = {}, []
+        def api(path, payload=None):
+            if path.endswith('/dispatches'):
+                writes.append((path, payload))
+                workflow = path.split('/')[-2]
+                runs[workflow] = [receipt]
+            elif 'actions/workflows/' in path:
+                self.assertNotRegex(path, r'(head_sha|status|created)=')
+                return {'workflow_runs': runs.get(path.split('/')[-2], [])}
+            elif '/commits/' in path:
+                return head
+            elif '/compare/0f1b2ca...8c44c25' in path:
+                return {'files': [{'filename': 'verso/PLBook/Ch03.lean'}]}
+            else:
+                self.fail(path)
+        with TemporaryDirectory() as tmp, patch.object(reconcile, 'queue', return_value=[3]), patch.object(reconcile, 'pages', return_value=[]), patch.object(
+                reconcile, 'published_head', return_value='0f1b2ca'), patch.object(reconcile, 'api', side_effect=api):
+            event = Path(tmp) / 'event'
+            summary = Path(tmp) / 'summary'
+            event.write_text(json.dumps({'workflow': 'pr-revision.lock.yml', 'inputs': {'ref': 'outsider'},
+                                         'comment': {'body': 'retry_failed=true'}}))
+            env = {'GITHUB_EVENT_PATH': str(event), 'GITHUB_EVENT_NAME': 'issue_comment', 'GITHUB_STEP_SUMMARY': str(summary)}
+            with patch.dict(os.environ, env | {'RECONCILE_DRY_RUN': 'true'}):
+                reconcile.main()
+                self.assertFalse(writes)
+                self.assertIn('pages.yml', summary.read_text())
+            with patch.dict(os.environ, env | {'RECONCILE_DRY_RUN': 'false'}):
+                reconcile.main()
+                reconcile.main()
+            self.assertEqual(writes, [(f'{reconcile.ROOT}/actions/workflows/{workflow}/dispatches',
+                                      {'ref': reconcile.BASE, 'inputs': {}}) for workflow in ('pages.yml', reconcile.TRANSLATE)])
+
+    def test_retry_false_and_publication_through_planner(self):
+        import feedback_actions
+        import json
+        from tempfile import TemporaryDirectory
+
+        sha = '1' * 40
+        pr = {'number': 70, 'state': 'open', 'user': {'login': 'github-actions[bot]'}, 'labels': [{'name': 'reader proposal'}],
+              'title': 'Feedback', 'base': {'ref': reconcile.BASE, 'sha': 'base'},
+              'head': {'sha': sha, 'repo': {'full_name': reconcile.REPO}}}
+        with TemporaryDirectory() as tmp, patch.object(feedback_actions, 'pages', return_value=[pr]), patch.object(
+                feedback_actions, 'published_head', return_value=sha), patch.object(feedback_actions, 'notify') as notify, patch.object(
+                feedback_actions, 'api', return_value={'statuses': [{'context': 'Textbook verification', 'state': 'failure'}]}) as api:
+            event = Path(tmp) / 'event'
+            output = Path(tmp) / 'output'
+            with patch.dict(os.environ, {'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_EVENT_PATH': str(event), 'GITHUB_OUTPUT': str(output)}):
+                event.write_text(json.dumps({'inputs': {'retry_failed': 'false'}}))
+                feedback_actions.main()
+                self.assertIn('has_prs=false', output.read_text())
+                self.assertEqual(api.call_count, 1)
+                event.write_text(json.dumps({'inputs': {'published_sha': sha}}))
+                pr.update(state='closed', merged_at='today', merge_commit_sha=sha)
+                api.return_value = {'status': 'identical'}
+                feedback_actions.main()
+                notify.assert_called_with(pr, published=True, revision=sha)

@@ -35,7 +35,7 @@ class MaintenanceStatusTests(unittest.TestCase):
             if '/jobs?' in path:
                 return {'jobs': [{'name': 'agent', 'status': 'completed', 'conclusion': 'skipped'}]}
             return []
-        with patch.object(status, 'pages', side_effect=pages), patch.object(status, 'api', side_effect=api):
+        with patch.object(status, 'unanswered_questions', return_value=[]), patch.object(status, 'pages', side_effect=pages), patch.object(status, 'api', side_effect=api):
             data = status.snapshot()
         self.assertEqual(data['issues'][0]['merged_prs'], [24])
         text = status.render(data, 'now')
@@ -44,8 +44,25 @@ class MaintenanceStatusTests(unittest.TestCase):
         self.assertNotIn('<script>', text)
         self.assertNotIn('@user', text)
 
+    def test_unanswered_questions_include_self_replies_and_escape_reader_titles(self):
+        question = {'number': 67, 'title': '<Q|A>', 'answer': None, 'closed': False,
+                    'category': {'slug': 'q-a'}, 'author': {'login': 'reader'}, 'comments': {'totalCount': 0}}
+        nodes = [question, dict(question, number=68, comments={'totalCount': 1}),
+                 dict(question, number=69, answer={'id': 'answer'})]
+        connection = {'nodes': nodes, 'pageInfo': {'hasNextPage': False}}
+        with patch.object(status, 'api', return_value={'data': {'repository': {'discussions': connection}}}), patch.object(
+                status, 'discussion_comments', return_value=[{'author': {'__typename': 'User', 'login': 'reader'}}]) as replies:
+            questions = status.unanswered_questions()
+            self.assertEqual([q['number'] for q in questions], [67, 68])
+            replies.return_value = [{'author': {'__typename': 'User', 'login': 'editor'}}]
+            self.assertEqual([q['number'] for q in status.unanswered_questions()], [67])
+            text = status.render({'questions': questions, 'translation_queue': 37, 'issues': [], 'prs': [],
+                                  'recent_merged': [], 'runs': []}, 'now')
+            self.assertIn('/discussions/68)', text)
+            self.assertIn('&lt;Q&#124;A&gt;', text)
+
     def test_identical_snapshot_is_not_posted_again(self):
-        data = {'issues': [], 'prs': [], 'recent_merged': [], 'runs': []}
+        data = {'questions': [], 'translation_queue': 0, 'issues': [], 'prs': [], 'recent_merged': [], 'runs': []}
         comment = {'id': 5, 'user': {'login': 'github-actions[bot]'}, 'body': status.render(data, 'old')}
         with patch.dict(status.os.environ, {'GITHUB_EVENT_PATH': '', 'GITHUB_EVENT_NAME': 'workflow_dispatch'}), \
                 patch.object(status, 'api', return_value={'title': status.DASHBOARD_TITLE, 'state': 'open'}) as api, \

@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        workflow: [pages.yml, korean-translation.lock.yml]
+        workflow: [pages.yml, korean-translation.lock.yml, maintenance-triage.lock.yml]
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}

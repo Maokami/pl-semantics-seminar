@@ -66,9 +66,9 @@ class RecoveryTests(unittest.TestCase):
     def test_failure_holds_automatic_retries_and_human_dispatch_can_resume(self):
         now = datetime.now(timezone.utc)
         env = {'HAS_KEY': 'true', 'GITHUB_SHA': 'a' * 40, 'GITHUB_EVENT_NAME': 'workflow_dispatch'}
-        with patch.object(capacity, 'api', return_value={'workflow_runs': [{'html_url': 'run-1'}]}) as api:
+        with patch.object(capacity, 'api', return_value={'workflow_runs': [{'html_url': 'run-1', 'conclusion': 'failure', 'id': 1, 'created_at': now.isoformat(), 'head_sha': env['GITHUB_SHA']}]}) as api, patch.object(capacity, 'infra_start_failure', return_value=False, create=True):
             self.assertIn('run-1', capacity.hold_reason('reader-feedback', env | {'GITHUB_ACTOR': 'github-actions[bot]'}, now))
-            self.assertIn('head_sha=' + env['GITHUB_SHA'], api.call_args.args[0])
+            self.assertNotIn('head_sha=', api.call_args.args[0])
             self.assertIsNone(capacity.hold_reason('reader-feedback', env | {'GITHUB_ACTOR': 'maintainer'}, now))
             self.assertEqual(api.call_count, 1)
 

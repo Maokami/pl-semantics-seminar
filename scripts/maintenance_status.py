@@ -7,7 +7,8 @@ from pathlib import Path
 import subprocess
 
 from maintenance_intake import DASHBOARD_TITLE, digest, head_checks, korean_time, textbook_result
-from reader_feedback import api, pages, REPO
+from reader_feedback import api, discussion_comments, pages, REPO
+from translation_intake import fingerprint, queue, translation_files
 
 DASHBOARD = 27
 MARKER = '<!-- maintenance-live-status -->'
@@ -25,12 +26,37 @@ def qualifies(name, event):
                 and (run.get('head_repository') or {}).get('full_name') == REPO)
     if name in ('issues', 'issue_comment'):
         return event.get('issue', {}).get('number') != DASHBOARD
-    return name == 'pull_request_target'
+    return name in ('pull_request_target', 'discussion', 'discussion_comment')
 
 
 def cell(value):
     # Reader titles are display data, never Markdown links, mentions or HTML.
     return html.escape(str(value)).replace('\n', ' ').replace('\r', ' ').replace('|', '&#124;').replace('@', '&#64;').replace('[', '&#91;').replace(']', '&#93;').replace('`', '&#96;')
+
+
+def unanswered_questions():
+    query = """query($owner:String!,$name:String!,$cursor:String){
+      repository(owner:$owner,name:$name){discussions(first:100,after:$cursor){
+        nodes{number title category{slug} author{login} answer{id} closed comments{totalCount}}
+        pageInfo{hasNextPage endCursor}}}}"""
+    owner, name = REPO.split('/')
+    cursor = None
+    questions = []
+    while True:
+        result = api('graphql', {'query': query, 'variables': {'owner': owner, 'name': name, 'cursor': cursor}})
+        connection = result['data']['repository']['discussions']
+        for item in connection['nodes']:
+            if item['category']['slug'] != 'q-a' or item['closed'] or item['answer']:
+                continue
+            author = (item['author'] or {}).get('login')
+            if item['comments']['totalCount'] and any(
+                    user.get('__typename') == 'User' and user.get('login') != author
+                    for post in discussion_comments(item['number']) for user in [post.get('author') or {}]):
+                continue
+            questions.append({'number': item['number'], 'title': item['title']})
+        if not connection['pageInfo']['hasNextPage']:
+            return sorted(questions, key=lambda q: q['number'])
+        cursor = connection['pageInfo']['endCursor']
 
 
 def snapshot():
@@ -52,7 +78,9 @@ def snapshot():
         issues.append({'number': item['number'], 'title': item['title'], 'merged_prs': sorted(linked), 'open_prs': sorted(set(open_prs)),
                        'close_after_publication': any(l['name'] == 'close after publication' for l in item['labels'])})
     for pr in pages(f'repos/{REPO}/pulls?state=open'):
+        files = translation_files(pr) if pr['base']['ref'] == 'curriculum-v1.2' else []
         prs.append({'number': pr['number'], 'title': pr['title'], 'draft': pr['draft'], 'sha': pr['head']['sha'],
+                    'translation': fingerprint(files) if files else None, 'created_at': pr['created_at'],
                     'verification': textbook_result(*head_checks(pr['head']['sha']))})
     recent = api(f'repos/{REPO}/pulls?state=closed&sort=updated&direction=desc&per_page=10')
     merged = [{'number': p['number'], 'title': p['title'], 'merged_at': p['merged_at']}
@@ -67,7 +95,7 @@ def snapshot():
         agent = next((j for j in jobs if j['name'] == 'agent'), None)
         runs.append({'id': run['id'], 'name': run['name'], 'status': run['status'], 'conclusion': run['conclusion'],
                      'agent': (agent.get('conclusion') or agent['status']) if agent else 'not-created'})
-    return {'issues': sorted(issues, key=lambda i: i['number']),
+    return {'questions': unanswered_questions(), 'translation_queue': len(queue()), 'issues': sorted(issues, key=lambda i: i['number']),
             'prs': sorted(prs, key=lambda p: p['number']), 'recent_merged': merged, 'runs': runs}
 
 
@@ -95,6 +123,16 @@ def render(data, now):
         lines.append(f'| [PR #{pr["number"]}]({link}/pull/{pr["number"]}) {cell(pr["title"])} | {state} · `{pr["sha"][:7]}` · [교재 검사 {pr["verification"]}]({link}/pull/{pr["number"]}/checks) |')
     if not data['issues'] and not data['prs']:
         lines.append('| 없음 | 열린 항목 없음 |')
+    lines += ['', f'### 번역 대기열 · {data["translation_queue"]}장']
+    for pr in data['prs']:
+        if pr['translation']:
+            lines.append(f'- [PR #{pr["number"]}]({link}/pull/{pr["number"]}) · {pr["translation"]} · {pr["created_at"]}부터 대기')
+    lines += ['', '### 미답 질문', '| Q&A |', '| --- |']
+    for question in data['questions']:
+        number = question['number']
+        lines.append(f'| [#{number}]({link}/discussions/{number}) {cell(question["title"])} |')
+    if not data['questions']:
+        lines.append('| 없음 |')
     lines += ['', '### 최근 병합', '최근 갱신된 닫힌 PR 10개 중 병합된 항목입니다. 병합만으로 게시 완료를 뜻하지 않습니다.']
     lines += [f'- [PR #{p["number"]}]({link}/pull/{p["number"]}) {cell(p["title"])} · {korean_time(datetime.fromisoformat(p["merged_at"].replace("Z", "+00:00")))}' for p in data['recent_merged']]
     lines += ['', '### 최근 워크플로 실행', '각 행은 가장 최근에 접수한 실행 한 건의 상태입니다.']

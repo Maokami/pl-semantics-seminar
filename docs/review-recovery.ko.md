@@ -20,7 +20,7 @@ python3 scripts/reader_feedback.py --queue
 
 ## 비용을 들이지 않고 대기하거나 다시 시작하기
 
-네 AI 워크플로는 API 키가 없거나 저장소 Actions 변수 `TEXTBOOK_AI_MODE`가 `manual`이면 모델 호출을 건너뛰고 작업 요약에 수동 경로를 남깁니다. 독자 검토에서는 보류된 글의 링크와 리비전 키를 모델 없이 표시합니다. GitHub API 조회가 실패하면 원래 Issue 목록으로 연결합니다. 기본값은 `auto`입니다. 같은 워크플로·커밋에서 최근 24시간 이내 시작한 실패 실행이 있으면 자동 사건도 대기합니다. 이것은 저장소의 재시도 간격입니다. 실제 서비스의 한도 재설정 시각은 각 대시보드에 표시됩니다. GitHub 자체가 작업을 시작할 수 없으면 이 요약도 생성될 수 없으므로 위 CLI나 원래 GitHub 글을 사용합니다.
+네 AI 워크플로는 API 키가 없거나 저장소 Actions 변수 `TEXTBOOK_AI_MODE`가 `manual`이면 모델 호출을 건너뛰고 작업 요약에 수동 경로를 남깁니다. 독자 검토에서는 보류된 글의 링크와 리비전 키를 모델 없이 표시합니다. GitHub API 조회가 실패하면 원래 Issue 목록으로 연결합니다. 기본값은 `auto`입니다. 최근 실행 50건에서 같은 워크플로·커밋의 24시간 이내 실패를 확인하면 자동 사건은 대기합니다. agent의 러너 준비 또는 컨테이너 다운로드 단계만 실패한 경우는 보류에서 제외합니다. 관리자의 명시적인 재시도와 PR 수정 요청은 기존 절차로 처리합니다. 이것은 저장소의 재시도 간격입니다. 실제 서비스의 한도 재설정 시각은 각 대시보드에 표시됩니다. GitHub 자체가 작업을 시작할 수 없으면 이 요약도 생성될 수 없으므로 위 CLI나 원래 GitHub 글을 사용합니다.
 
 복구 후 관리자는 `TEXTBOOK_AI_MODE`를 `auto`로 되돌리고 필요한 워크플로 하나를 **Run workflow**로 실행할 수 있습니다. 사람이 요청한 실행은 실패 대기 시간을 건너뜁니다. 상태가 자동으로 유료 자격 증명으로 전환되지는 않습니다. 원래 피드백에 대한 검토·PR, 정확한 PR head의 검사, 병합 후 배포와 문단 링크를 순서대로 확인합니다. 로컬 빌드는 미리보기를 제공하며 GitHub의 필수 검사나 Pages 게시 완료를 대신 기록하지 않습니다.
 
@@ -48,3 +48,11 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory verso/site/html-multi
 ## 필수 검사 적용
 
 이 변경이 기본 브랜치에 반영된 뒤 사람 PR과 자동 제안 PR에서 `Textbook verification`이 실제 head에 생성되는지 확인합니다. Settings → Rules → Rulesets에서 `curriculum-v1.2` 대상 PR과 이 검사를 요구하도록 설정할 수 있습니다. 생성 전 이름을 필수화하면 이전 PR이 병합 대기 상태에 머물 수 있습니다. [GitHub 보호 브랜치](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+
+## 자동 보정 확인
+
+**Refresh repository status**는 Issue·PR·Discussion 사건, 지정 워크플로의 완료, 시간별 예약에서 기본 브랜치 상태를 확인합니다. 최근 성공 Pages 배포 뒤 게시 대상이 바뀌었고 HEAD가 10분 이상 지났으면 게시를 요청합니다. 열린 번역 PR 없이 대기 장이 있고 HEAD와 최근 번역 PR 종료 뒤 실행이 없으면 번역을 요청합니다. 신뢰하는 봇 PR의 교재 검사 상태가 10분 이상 빠져 있으면 후속 검사를 요청합니다. 이미 실패한 SHA를 이 경로에서 다시 빌드하지 않습니다.
+
+보정기는 gh-aw 워크플로별 최근 기본 브랜치 실행 5건에서 6시간 이내 첫 시도의 인프라 시작 실패를 찾습니다. 더 최근 성공이 있으면 생략하고, 확인된 실패에만 실패 job 재실행을 한 번 요청합니다. 러너를 배정받지 못해 실패 단계 자체가 없는 경우에는 관리자가 원인을 확인합니다.
+
+병합 전 저장소 Actions 변수 `RECONCILE_DRY_RUN=true`를 설정하면 사건과 예약에서도 보정 결정을 요약에만 기록합니다. 병합 후 관리자가 승인하면 **Refresh repository status → Run workflow → dry_run**으로 한 번 확인할 수 있습니다. 사실 댓글 갱신은 별도 job입니다. 정상 동작 전환은 관리자가 변수를 해제한 뒤 다음 사건에서 확인합니다. 예약만으로 복구 시각을 보장할 수 없습니다.

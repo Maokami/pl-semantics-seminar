@@ -3,11 +3,20 @@ from datetime import datetime, timedelta, timezone
 import os
 import subprocess
 from pathlib import Path
-from urllib.parse import urlencode
 
 from reader_feedback import REPO, api, collect
 
 GUIDE = f'https://github.com/{REPO}/blob/curriculum-v1.2/docs/review-recovery.ko.md'
+
+
+def infra_start_failure(run_id):
+    jobs = api(f'repos/{REPO}/actions/runs/{int(run_id)}/jobs?per_page=100')['jobs']
+    failures = [(j['name'], s['name']) for j in jobs if j['conclusion'] == 'failure'
+                for s in j.get('steps', []) if s['conclusion'] == 'failure']
+    startup = {('agent', 'Download container images'), ('agent', 'Set up job')}
+    return (any(failure in startup for failure in failures)
+            and all(f in startup or f == ('conclusion', 'Handle agent failure') for f in failures)
+            and all(j['name'] in ('agent', 'conclusion') for j in jobs if j['conclusion'] == 'failure'))
 
 
 def hold_reason(workflow, env, now):
@@ -22,15 +31,16 @@ def hold_reason(workflow, env, now):
         return None
     # A skipped/noop success must not mask a failed model run. Bound retries on
     # the same workflow and revision. A maintainer can explicitly retry earlier.
-    since = (now - timedelta(hours=24)).isoformat(timespec='seconds')
-    query = urlencode({'head_sha': env['GITHUB_SHA'], 'status': 'failure',
-                       'created': '>=' + since, 'per_page': 1})
+    since = now - timedelta(hours=24)
     try:
-        runs = api(f'repos/{REPO}/actions/workflows/{workflow}.lock.yml/runs?{query}')['workflow_runs']
+        runs = api(f'repos/{REPO}/actions/workflows/{workflow}.lock.yml/runs?per_page=50')['workflow_runs']
+        for run in runs:
+            if (run['conclusion'] == 'failure' and run['head_sha'] == env['GITHUB_SHA']
+                    and datetime.fromisoformat(run['created_at'].replace('Z', '+00:00')) >= since
+                    and not infra_start_failure(run['id'])):
+                return f'This workflow failed on this revision during the past 24 hours ({run["html_url"]}).'
     except subprocess.CalledProcessError:
         return 'Actions run history is unavailable. Check GitHub status, API rate limits and actions:read access.'
-    if runs:
-        return f'This workflow failed on this revision during the past 24 hours ({runs[0]["html_url"]}).'
     return None
 
 

@@ -1,4 +1,5 @@
 name: Reader feedback checks and decisions
+run-name: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.retry_failed == 'false' && 'Recover missing textbook verification' || 'Reader feedback checks and decisions' }}
 on:
   workflow_run:
     workflows: [Continuous reader feedback, Continuous Korean translation, Continuous PR revision, Publish textbook]
@@ -7,6 +8,14 @@ on:
     types: [opened, labeled, closed, reopened, synchronize]
     branches: [curriculum-v1.2]
   workflow_dispatch:
+    inputs:
+      published_sha:
+        description: Successful Pages deployment revision
+        type: string
+      retry_failed:
+        description: Retry failed verification
+        type: boolean
+        default: true
 permissions:
   contents: read
 concurrency:
@@ -24,6 +33,7 @@ jobs:
           (github.event.workflow_run.head_branch == 'curriculum-v1.2' || github.event.workflow_run.name == 'Continuous PR revision')))
     runs-on: ubuntu-latest
     permissions:
+      deployments: read
       actions: read
       contents: read
       pull-requests: read
