@@ -71,6 +71,8 @@ $$`\begin{aligned}
 
 Here $`\mathrm{eval}:E\times\Sigma\to\mathbb Z`. We write the constructors explicitly to distinguish syntax from values: $`\operatorname{lit}(n)` is an expression tree, whereas $`n` on the right is an integer. In the addition equation, $`\operatorname{add}:E\times E\to E` constructs a tree; $`+:\mathbb Z\times\mathbb Z\to\mathbb Z` on the right adds two integer values. The subtraction equation makes the same distinction.
 
+The previous section defined which expressions we can build. Evaluation now gives each expression a meaning. The meaning of one expression can be viewed as a function that takes a state and returns an integer. The meaning of a sum is determined by the meanings of its two operands, and the same holds for a difference. This property is called *compositionality*. Interpreting syntax compositionally by mathematical objects in this way is an example of *denotational semantics*. The evaluation function is one such interpretation; it is not another name for the whole approach. The notation $`\llbracket e\rrbracket` and a fuller discussion appear in the further reading “Syntax and meaning”.
+
 The *object language* is the language whose expressions these trees represent. The *metalanguage* is the language in which we describe it, here the mathematics of trees, functions and integers. The entire evaluation equation is a statement in that metalanguage; its first argument represents an object-language expression.
 
 Below we continue to abbreviate $`\operatorname{lit}(n)`, $`\operatorname{var}(x)`, $`\operatorname{add}(e_1,e_2)` and $`\operatorname{sub}(e_1,e_2)` as $`n`, $`x`, $`e_1+e_2` and $`e_1-e_2`. These abbreviations change only the notation. The Lean formalization likewise separates expression constructors from operations on their values.
@@ -94,11 +96,13 @@ In $`\sigma[x\mapsto8]` only the lookup at $`\operatorname{var}(x)` changes, and
 tag := "ch01-s4"
 %%%
 
-With $`\sigma(x)=3`, we used $`\mathrm{eval}` to compute $`x+4` and obtained $`7`. Now start with the proposed answer: “In this state the expression has value 7.” What would count as a proof of that claim?
+The previous section defined a function that takes an expression and a state and returns an integer. Now we define the meaning of an expression in a different way.
+
+Suppose the value of $`x` in the state is $`3`. If we know that $`x` has value $`3` and that $`4` has value $`4`, we obtain a new fact: $`x+4` has value $`7`. A rule that says which new claims we may obtain from claims already established is an *inference rule*. With such rules we can define which expression evaluates to which value without calling the evaluation function. Some claims are obtained at once, with no other claims needed. Others are obtained by combining claims obtained earlier. In this section we define an evaluation relation in this way. Whether it agrees with the evaluation function of the previous section is proved in the next section. As the set of expressions was defined by applying constructors finitely many times, the evaluation relation is defined by applying rules finitely many times.
 
 The claim that expression $`e` has value $`n` in state $`\sigma` is an *evaluation judgment*, written $`\sigma \vdash e \Downarrow n`. We can write down both $`\sigma\vdash x+4\Downarrow7` and $`\sigma\vdash x+4\Downarrow8`. The rules below specify which of these judgments have proofs.
 
-An *inference rule* puts its premises above the line and its conclusion below. Once every premise is justified, so is the conclusion. A rule with no premises is an *axiom*. Four rules govern evaluation. Like $`n`, the letters $`n_1` and $`n_2` stand for integers.
+We write an inference rule with its premises above the line and its conclusion below. Once every premise is justified, so is the conclusion. A rule with no premises is an *axiom*. Four rules govern evaluation. Like $`n`, the letters $`n_1` and $`n_2` stand for integers.
 
 *Definition 1.4 (Evaluation judgment).* The judgment $`\sigma\vdash e\Downarrow n` holds exactly when it can be obtained by finitely many applications of the rules below, starting with rules that have no premises.
 
@@ -119,7 +123,7 @@ Writing each conclusion under the judgments that justify its premises gives a tr
 
 $$`\dfrac{\dfrac{\vphantom{\sigma}}{\sigma \vdash \operatorname{var}(x) \Downarrow 3}\qquad\dfrac{\vphantom{\sigma}}{\sigma \vdash \operatorname{lit}(4) \Downarrow 4}}{\sigma \vdash \operatorname{add}\left( {\operatorname{var}(x),\operatorname{lit}(4)} \right) \Downarrow 7}`
 
-The rules describe how an expression evaluates. This is *operational semantics*. Each judgment gives the result of a whole expression, as the root does for $`x+4`, so this form is called *big-step*. [Session 5](chapter-05/index.html#ch05-s1) gives rules for a single step of a command.
+A semantics that describes the execution of programs by rules is called *operational semantics*. Here the evaluation relation defined by the four inference rules is the operational semantics of arithmetic expressions. An evaluation judgment is a single claim, an inference rule is a way to derive judgments, and the operational semantics is the relation these rules define. Each judgment gives the result of a whole expression, as the root does for $`x+4`, rather than one step of execution, so this form is called *big-step operational semantics*. [Session 5](chapter-05/index.html#ch05-s1) gives rules for a single step of a command.
 
 Could $`8` be justified? Read the construction backwards. Suppose any tree built in this way ends with $`\sigma\vdash x+4\Downarrow n`.
 
@@ -150,6 +154,8 @@ tag := "ch01-s5"
 %%%
 
 For $`x+4` we established two facts: the rules justify the calculator’s answer, $`7`, and they justify no other answer. Imagine leaving out the variable axiom. The calculator would still return $`7`, but we would have no rule for the value of $`x` and could no longer complete the derivation for the sum. With all four rules in place, do the two accounts agree for every expression?
+
+The previous two sections defined two independent semantics for the same expressions. The next theorem shows that they give the same result for every expression and every state.
 
 *Theorem 1.1 (Correspondence).* For every $`e \in E`, $`\sigma \in \Sigma`, and $`n \in {\mathbb{Z}}`,
 
@@ -188,7 +194,7 @@ For subtraction, use the subtraction rule on the same two child derivations. Its
 
 The induction on syntax builds a derivation of the computed integer, but the theorem speaks of any candidate integer $`n`. The final sentence of the reverse proof uses the assumption $`\mathrm{eval}(e,\sigma)=n` to identify the two. For $`x+4` the construction rebuilds the tree of Example 1.2.
 
-*Corollary 1.2 (Unique result).* For every $`e\in E` and $`\sigma\in\Sigma` there is an integer $`n` with $`\sigma\vdash e\Downarrow n`, and if also $`\sigma\vdash e\Downarrow m` then $`n=m`. In words, the evaluation judgment is *total* (every expression has a result in every state) and *deterministic* (it has at most one result).
+*Corollary 1.2 (Existence and uniqueness of results).* For every $`e\in E` and $`\sigma\in\Sigma` there is an integer $`n` with $`\sigma\vdash e\Downarrow n`, and if also $`\sigma\vdash e\Downarrow m` then $`n=m`. In words, the evaluation judgment is *total* (every expression has a result in every state) and *deterministic* (it has at most one result). These are different properties. For the semantics of commands later, determinacy can hold while totality fails.
 
 *Proof.* Take $`n=\mathrm{eval}(e,\sigma)`. The reverse direction of Theorem 1.1 gives $`\sigma\vdash e\Downarrow n`. If $`\sigma\vdash e\Downarrow m`, the forward direction gives $`\mathrm{eval}(e,\sigma)=m`, so $`n=m`. $`\square`
 
@@ -260,7 +266,7 @@ $$`\operatorname{eval}\left( {e,\sigma\left\lbrack {x\mapsto n} \right\rbrack} \
 
 *Proof.* Let $`y\in\mathrm{FV}(e)`. Since $`x\notin\mathrm{FV}(e)`, $`y\neq x`, so $`\sigma[x\mapsto n](y)=\sigma(y)` by the definition of update. Thus $`\sigma[x\mapsto n]` and $`\sigma` agree on $`\mathrm{FV}(e)`. Apply Lemma 1.3. $`\square`
 
-For instance, take $`\sigma(x)=3`. Since $`y\notin\mathrm{FV}(x+4)`, Corollary 1.4 applied to the name $`y` gives $`\mathrm{eval}(x+4,\sigma[y\mapsto5])=\mathrm{eval}(x+4,\sigma)=7`. The hypothesis that the updated name is not free is needed: $`x\in\mathrm{FV}(x+4)`, and the update $`\sigma[x\mapsto8]` changes the value to $`12`.
+For instance, take $`\sigma(x)=3`. Since $`y\notin\mathrm{FV}(x+4)`, Corollary 1.4 applied to the name $`y` gives $`\mathrm{eval}(x+4,\sigma[y\mapsto5])=\mathrm{eval}(x+4,\sigma)=7`. Without the hypothesis that the updated name is not free, the corollary does not hold in general: $`x\in\mathrm{FV}(x+4)`, and the update $`\sigma[x\mapsto8]` changes the value to $`12`. Even when the updated name is free, the result can stay the same, as for $`x-x` above.
 
 # Exercises
 %%%
