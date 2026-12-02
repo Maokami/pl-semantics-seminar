@@ -22,7 +22,7 @@ A Boolean expression has one of six forms:
 
 $$`b ::= \mathsf{true}\mid\mathsf{false}\mid(e_1=e_2)\mid(e_1\le e_2)\mid\neg b\mid(b_1\land b_2).`
 
-Its value $`B(b,\sigma)` is a Boolean. Constants give their own values. Comparisons test the integer values of both operands in $`\sigma`. Negation exchanges true and false. Conjunction returns true exactly when both operands return true. In programs, $`e_1<e_2` abbreviates $`\neg(e_2\le e_1)`, $`e_1\ne e_2` abbreviates $`\neg(e_1=e_2)`, and $`b_1\lor b_2` abbreviates $`\neg(\neg b_1\land\neg b_2)`.
+Its value $`B(b,\sigma)` is a Boolean. Inside a guard, $`\mathsf{true}, =, \le, \neg, \land` are symbols of the language. Evaluating the constant $`\mathsf{true}` gives the Boolean value true. For example, $`B(x\le2,\sigma)` is true exactly when the integers $`\sigma(x)` and 2 satisfy $`\sigma(x)\le2`. Comparisons test the integer values of both operands in $`\sigma`. Negation exchanges true and false. Conjunction returns true exactly when both operands return true. In programs, $`e_1<e_2` abbreviates $`\neg(e_2\le e_1)`, $`e_1\ne e_2` abbreviates $`\neg(e_1=e_2)`, and $`b_1\lor b_2` abbreviates $`\neg(\neg b_1\land\neg b_2)`.
 
 $$`c ::= \mathsf{skip}\mid x:=e\mid(c_1;c_2)\mid
 \mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2\mid
@@ -41,7 +41,7 @@ The execution rules give an operational semantics for commands. We first describ
 
 Session 1 wrote $`\sigma\vdash e\Downarrow n` for evaluation. For a command $`c`, the *execution judgment* $`\sigma\vdash c\Downarrow\sigma'` asserts that $`c`, started in state $`\sigma`, terminates in state $`\sigma'`.
 
-*Definition 2.1 (Execution judgment).* In a *big-step semantics*, a judgment relates an entire computation to its result. The following six rules define $`\sigma\vdash c\Downarrow\sigma'`. The judgment holds precisely when it has a finite derivation. Skip leaves the state unchanged. Assignment evaluates the right-hand side in the initial state. *Sequencing* runs the second command from the final state of the first: the sequence rule binds its two premises through the intermediate state $`\sigma_1`.
+*Definition 2.1 (Execution judgment).* In a *big-step semantics*, a judgment relates an entire computation to its result. The following six rules define $`\sigma\vdash c\Downarrow\sigma'`. The judgment holds precisely when it has a finite derivation. Skip leaves the state unchanged. Assignment uses the function $`\mathrm{eval}` of Definition 1.3. By Theorem 1.1, requiring an expression derivation for the assigned value would give exactly the same update. The rules likewise compute guards with $`B`. *Sequencing* runs the second command from the final state of the first: the sequence rule binds its two premises through the intermediate state $`\sigma_1`.
 
 $$`\frac{}{\sigma\vdash\mathsf{skip}\Downarrow\sigma}\qquad
 \frac{}{\sigma\vdash x:=e\Downarrow\sigma[x\mapsto\mathrm{eval}(e,\sigma)]}`
@@ -52,8 +52,6 @@ For $`I=\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d`, let $`k` denote $`c
 
 $$`\frac{\sigma\vdash k\Downarrow\sigma'}{\sigma\vdash I\Downarrow\sigma'}`
 
-Fixing the value of $`B(b,\sigma)`, as true or as false, gives a *derived rule*: each of its instances follows by one application of the defining rule. The guard $`b` itself is not replaced.
-
 Write $`W=\mathsf{while}\ b\ \mathsf{do}\ c`. The guard tests above the lines below are *side conditions*. Evaluate the Boolean function to check each equality. Only the execution judgments above a line, the rule's execution premises, require subderivations. A false guard ends the loop. A true guard requires both an execution of the body and a further execution of the loop starting in the body’s final state.
 
 $$`\frac{B(b,\sigma)=\mathsf{false}}{\sigma\vdash W\Downarrow\sigma}\qquad
@@ -63,7 +61,7 @@ We refer to the six rules as the skip, assignment, sequence, conditional, loop e
 
 In the loop iteration rule, executing the body supplies $`\sigma_1`. The recursive premise tests the guard anew in $`\sigma_1`. The command in that premise is syntactically identical to the command at the root. A finite derivation may therefore have several nodes labelled with the same command.
 
-*Conditional, true and false cases.* The single conditional rule specializes to the following two derived rules.
+*Conditional, true and false cases.* Fixing the value of $`B(b,\sigma)` gives a *derived rule*: each instance follows by one application of the single conditional rule. Both derived rules keep the guard $`b` in the command and record its value as a side condition.
 
 $$`\frac{B(b,\sigma)=\mathsf{true}\quad \sigma\vdash c\Downarrow\sigma'}{\sigma\vdash I\Downarrow\sigma'}
 \qquad
@@ -86,11 +84,13 @@ $$`\frac{\dfrac{}{\sigma\vdash x:=1\Downarrow\sigma_1}\qquad
 \dfrac{}{\sigma_1\vdash y:=x+3\Downarrow\sigma'}}
 {\sigma\vdash(x:=1\,;\,y:=x+3)\Downarrow\sigma'}`
 
-Reading upwards from the root recovers this very $`\sigma_1` as the witness.
+Reading upwards from the root recovers this very $`\sigma_1` as the state shared by the two premises.
 
 *Proposition 2.2 (Sequence inversion).* For all commands $`c,d` and states $`\sigma,\sigma'`,
 
 $$`\sigma \vdash c\ \text{;}\ d \Downarrow \sigma'\Longleftrightarrow\exists \sigma_1 \in \Sigma,\; (\sigma \vdash c \Downarrow \sigma_1) \land (\sigma_1 \vdash d \Downarrow \sigma').`
+
+Here $`\exists` reads “there is,” and $`\land` joins the two claims that must hold for the same state. A state $`\sigma_1` for which both hold is a *witness*.
 
 *Proof.* Suppose $`D` is a derivation of $`\sigma\vdash(c;d)\Downarrow\sigma'`. Examine its last rule.
 
@@ -107,11 +107,18 @@ An intermediate state is hidden by the conclusion even when it contains informat
 tag := "ch02-s4"
 %%%
 
-Take `while x < 1 do x := x + 1` with $`\sigma(x) = 0`. By [A.4](imp-card/index.html#imp-a4), $`e_1<e_2` abbreviates $`\neg(e_2\le e_1)`, so this guard tests $`\neg(1\le x)`. Write $`\sigma_1 = \sigma\left\lbrack {x\mapsto 1} \right\rbrack`. In $`\sigma` the guard is true and the body has an assignment derivation ending in $`\sigma_1`. In $`\sigma_1` the guard is false, so the loop exit rule gives $`\sigma_1 \vdash W \Downarrow \sigma_1`. These are exactly the premises of the loop iteration rule for $`\sigma \vdash W \Downarrow \sigma_1`. The proof contains one execution of the body and two tests of the guard.
+Let $`W` denote `while x < 1 do x := x + 1` with $`\sigma(x) = 0`. By [A.4](imp-card/index.html#imp-a4), $`e_1<e_2` abbreviates $`\neg(e_2\le e_1)`, so this guard tests $`\neg(1\le x)`. Write $`\sigma_1 = \sigma\left\lbrack {x\mapsto 1} \right\rbrack`. In $`\sigma` the guard is true and the body has an assignment derivation ending in $`\sigma_1`. In $`\sigma_1` the guard is false, so the loop exit rule gives $`\sigma_1 \vdash W \Downarrow \sigma_1`. Writing $`b` for the guard, we can see both tests in the tree:
 
-The *height of an execution derivation* is zero when its last rule has no execution premises. Otherwise it is one plus the greatest height of an immediate execution subderivation. In the example the derivations ending with the assignment and loop exit rules each have height zero. The derivation joining them by the loop iteration rule has height one. The Boolean tests are side conditions in Definition 2.1.
+$$`\frac{B(b,\sigma)=\mathsf{true}\qquad
+\dfrac{}{\sigma\vdash x:=x+1\Downarrow\sigma_1}\qquad
+\dfrac{B(b,\sigma_1)=\mathsf{false}}{\sigma_1\vdash W\Downarrow\sigma_1}}
+{\sigma\vdash W\Downarrow\sigma_1}`
 
-The relation gives information about terminating executions. Write $`W=\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}`. No finite tree has a conclusion of the form $`\sigma\vdash W\Downarrow\sigma'`. Suppose there were such a tree, and choose one of least height for those endpoints $`\sigma,\sigma'`. Only the loop exit rule and the loop iteration rule conclude a loop judgment. The loop exit rule needs $`B(\mathsf{true},\sigma)=\mathsf{false}`, but the constant has value true, so the last rule is the loop iteration rule. Its body premise is $`\sigma\vdash\mathsf{skip}\Downarrow\sigma_1` for some state $`\sigma_1`. Only the skip rule concludes a skip judgment, so inversion gives $`\sigma_1=\sigma`. Its loop premise is therefore $`\sigma\vdash W\Downarrow\sigma'`, the very same judgment, and by the definition of height its subderivation has smaller height. This contradicts the choice of a tree of least height. Session 5 gives a positive account of the infinite path.
+*Height of an execution derivation.* A derivation has height zero when its last rule has no execution premises. Otherwise it is one plus the greatest height of an immediate execution subderivation.
+
+In the example the derivations ending with the assignment and loop exit rules each have height zero. The derivation joining them by the loop iteration rule has height one. The Boolean tests are side conditions in Definition 2.1.
+
+The relation gives information about terminating executions. Write $`\Omega=\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}`. No finite tree has a conclusion of the form $`\sigma\vdash\Omega\Downarrow\sigma'`. Suppose there were such a tree, and choose one of least height for those endpoints $`\sigma,\sigma'`. Only the loop exit rule and the loop iteration rule conclude a loop judgment. The loop exit rule needs $`B(\mathsf{true},\sigma)=\mathsf{false}`, but the constant has value true, so the last rule is the loop iteration rule. Its body premise is $`\sigma\vdash\mathsf{skip}\Downarrow\sigma_1` for some state $`\sigma_1`. Only the skip rule concludes a skip judgment, so inversion gives $`\sigma_1=\sigma`. Its loop premise is therefore $`\sigma\vdash\Omega\Downarrow\sigma'`, the very same judgment, and by the definition of height its subderivation has smaller height. This contradicts the choice of a tree of least height. As [Session 1, Corollary 1.2](chapter-01/index.html#ch01-s5) anticipated, execution can be deterministic without being total: this loop has no final state, and Session 3 will show that each command has at most one from any given input. Session 5 gives a positive account of the infinite path.
 
 # Exercises
 %%%
@@ -139,19 +146,19 @@ Choose the state between the two commands.
 :::disclosure
 Premises
 
-The first assignment yields $`\mu=\sigma[x\mapsto1]`. The second reads $`\mu(x)`, so it yields $`\tau=\mu[y\mapsto4]`.
+The first assignment yields $`\sigma_1=\sigma[x\mapsto1]`. The second reads $`\sigma_1(x)`, so it yields $`\sigma'=\sigma_1[y\mapsto4]`.
 :::
 
 :::disclosure
 Conclusion
 
-Sequencing joins the two premises at $`\mu` to derive $`\sigma\vdash(x:=1;\ y:=x+3)\Downarrow\tau`.
+Sequencing joins the two premises at $`\sigma_1` to derive $`\sigma\vdash(x:=1;\ y:=x+3)\Downarrow\sigma'`.
 :::
 
 :::disclosure
 Proof outline
 
-Invert the last rule of a sequence derivation to obtain a witness and two premises. Conversely, join the given premise trees with the sequence rule.
+Use the two assignment axioms as leaves and join them with the sequence rule. Reading up from the root, the left leaf ends and the right leaf starts in $`\sigma_1=\sigma[x\mapsto1]`. This is where the second assignment reads 1 and computes 4.
 :::
 ::::
 
