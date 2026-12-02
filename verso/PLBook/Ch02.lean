@@ -22,7 +22,7 @@ A Boolean expression has one of six forms:
 
 $$`b ::= \mathsf{true}\mid\mathsf{false}\mid(e_1=e_2)\mid(e_1\le e_2)\mid\neg b\mid(b_1\land b_2).`
 
-Its value $`B(b,\sigma)` is a Boolean. Inside a guard, $`\mathsf{true}, =, \le, \neg, \land` are symbols of the language. Evaluating the constant $`\mathsf{true}` gives the Boolean value true, and the false constant gives false. For example, $`B(x\le2,\sigma)` is true exactly when the integers $`\sigma(x)` and 2 satisfy $`\sigma(x)\le2`. Comparisons test the integer values of both operands in $`\sigma`. Negation exchanges true and false. Conjunction returns true exactly when both operands return true. In programs, $`e_1<e_2` abbreviates $`\neg(e_2\le e_1)`, $`e_1\ne e_2` abbreviates $`\neg(e_1=e_2)`, and $`b_1\lor b_2` abbreviates $`\neg(\neg b_1\land\neg b_2)`.
+Its value $`B(b,\sigma)` is a Boolean. Inside a guard, $`\mathsf{true}` and $`\mathsf{false}` are constant expressions, and $`=, \le, \neg, \land` are symbols of the language. Evaluating the constants gives $`B(\mathsf{true},\sigma)=\mathsf{true}` and $`B(\mathsf{false},\sigma)=\mathsf{false}`. On the right of each equality, the same symbols denote meta-level Boolean values. For example, $`B(x\le2,\sigma)=\mathsf{true}` exactly when the integers $`\sigma(x)` and 2 satisfy $`\sigma(x)\le2`. Comparisons test the integer values of both operands in $`\sigma`. Negation exchanges true and false. Conjunction returns true exactly when both operands return true. In programs, $`e_1<e_2` abbreviates $`\neg(e_2\le e_1)`, $`e_1\ne e_2` abbreviates $`\neg(e_1=e_2)`, and $`b_1\lor b_2` abbreviates $`\neg(\neg b_1\land\neg b_2)`.
 
 $$`c ::= \mathsf{skip}\mid x:=e\mid(c_1;c_2)\mid
 \mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2\mid
