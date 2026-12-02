@@ -3,7 +3,7 @@ import base64
 import json
 import os
 import shutil
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import subprocess
 import sys
@@ -263,7 +263,7 @@ class WorkflowRecoveryTests(unittest.TestCase):
                 reconcile, 'published_head', return_value='previous'):
             for count in range(5):
                 self.assertEqual(reconcile.needs_pages(head, [run]*count, now), count < 3)
-                self.assertEqual(reconcile.needs_followup([pr], [run]*count, now), count < 3)
+                self.assertEqual(reconcile.needs_followup([pr], [run]*count, now, 'base'), count < 3)
 
     def test_missing_pending_run_and_unrelated_api_outage(self):
         pending = {'state': 'pending', 'target_url': f'https://github.com/{merge.REPO}/actions/runs/123'}
@@ -279,31 +279,89 @@ class WorkflowRecoveryTests(unittest.TestCase):
             execute.assert_called_once_with('pages.yml', {})
 
     def test_approved_verified_translation_recovers_missing_merge(self):
-        pr = {'draft': False, 'number': 70, 'title': '[Korean translation] 2', 'updated_at': '2026-01-01T00:00:00Z',
-              'user': {'login': 'github-actions[bot]'}, 'head': {'sha': 'prhead', 'repo': {'full_name': merge.REPO}},
-              'base': {'sha': 'base', 'ref': reconcile.BASE}}
-        head = {'sha': 'base', 'commit': {'committer': {'date': pr['updated_at']}}}
-        review = {'user': {'type': 'User', 'login': 'Maokami'}, 'state': 'APPROVED', 'commit_id': 'prhead', 'submitted_at': pr['updated_at']}
-        status = {'context': 'Textbook verification', 'state': 'success', 'creator': {'login': 'github-actions[bot]'}, 'created_at': pr['updated_at']}
+        # GET both endpoints at PR #70 head. The combined status omits creator.
+        fixture = json.loads((ROOT / 'tests/fixtures/pr70-425ef237-status.json').read_text())
+        combined, statuses = fixture['combined'], fixture['statuses']
+        self.assertNotIn('creator', combined['statuses'][0])
+        sha = combined['sha']
+        success, pending = statuses
+        updated = success['created_at']
+        pr = {'draft': False, 'number': 70, 'title': '[Korean translation] 2', 'updated_at': updated,
+              'user': {'login': 'github-actions[bot]'}, 'head': {'sha': sha, 'repo': {'full_name': merge.REPO}},
+              'base': {'sha': 'pr-base', 'ref': reconcile.BASE}}
+        head = {'sha': 'base', 'commit': {'committer': {'date': updated}}}
+        review = {'user': {'type': 'User', 'login': 'Maokami'}, 'state': 'APPROVED', 'commit_id': sha, 'submitted_at': updated}
+        receipt = {'event': 'workflow_dispatch', 'actor': pr['user'], 'head_sha': 'base', 'status': 'completed', 'created_at': updated}
+        now = datetime.fromisoformat(updated.replace('Z', '+00:00')) + timedelta(hours=1)
+        cases = [
+            ('real list', pr, statuses, [review], [], True),
+            ('latest pending', pr, [pending, success], [review], [], False),
+            ('missing', pr, [], [review], [], False),
+            ('untrusted', pr, [dict(success, creator={'login': 'reader'})], [review], [], False),
+            ('old approval', pr, statuses, [dict(review, commit_id='old')], [], False),
+            ('draft', dict(pr, draft=True), statuses, [review], [], False),
+            ('other bot PR', dict(pr, title='[Reader feedback]'), statuses, [review], [], False),
+            ('three requests', pr, statuses, [review], [receipt] * 3, False),
+            ('human dispatches', pr, statuses, [review], [dict(receipt, actor={'login': 'Maokami'})] * 3, True),
+            ('previous base', pr, statuses, [review], [dict(receipt, head_sha='old')] * 3, True),
+            ('before approval', pr, statuses, [dict(review, submitted_at='2026-12-02T20:00:00Z')], [receipt] * 3, True),
+            ('before status', pr, statuses, [dict(review, submitted_at=pending['created_at'])],
+             [dict(receipt, created_at=pending['created_at'])] * 3, True),
+            ('in progress', pr, statuses, [review], [dict(receipt, status='in_progress')], False),
+            ('recent request', pr, statuses, [review], [dict(receipt, created_at=now.isoformat())], False),
+        ]
+        def api(path):
+            if path.endswith('/status'):
+                return combined
+            self.assertTrue(path.endswith('/commits/' + reconcile.BASE))
+            return head
         def pages(path):
+            if path.endswith('/statuses'):
+                self.assertTrue(path.endswith(f'/commits/{sha}/statuses'))
+                return listed
             if path.endswith('/reviews'):
-                return [review]
-            if '/pulls?' in path:
-                return [pr]
-            self.fail(path)
-        with patch.object(reconcile, 'api', side_effect=lambda path: {'statuses': [status]} if '/status' in path else head), patch.object(
-                reconcile, 'pages', side_effect=pages), patch.object(reconcile, 'history', return_value=[]), patch.object(
-                reconcile, 'needs_pages', return_value=False), patch.object(reconcile, 'needs_translation', return_value=False):
-            self.assertEqual(list(reconcile.plan()), [('translation-merge.yml', {})])
-            receipts = [{'event': 'workflow_dispatch', 'actor': pr['user'], 'head_sha': 'base',
-                         'status': 'completed', 'created_at': pr['updated_at']}] * 3
-            with patch.object(reconcile, 'history', side_effect=lambda wf, *args: receipts if wf == reconcile.MERGE else []):
-                self.assertEqual(list(reconcile.plan()), [])
-            review['commit_id'] = 'superseded'
-            self.assertEqual(list(reconcile.plan()), [])
+                return reviews
+            self.assertIn('/pulls?', path)
+            return [opened]
+        for label, opened, listed, reviews, runs, expected in cases:
+            with self.subTest(case=label), patch.object(reconcile, 'api', side_effect=api), patch.object(
+                    reconcile, 'pages', side_effect=pages), patch.object(reconcile, 'datetime', wraps=datetime) as clock, patch.object(
+                    reconcile, 'history', side_effect=lambda wf, *args: runs if wf == reconcile.MERGE else []), patch.object(
+                    reconcile, 'needs_pages', return_value=False), patch.object(reconcile, 'needs_translation', return_value=False):
+                clock.now.return_value = now
+                errors = []
+                self.assertEqual(list(reconcile.plan(errors)), [(reconcile.MERGE, {})] if expected else [])
+                self.assertEqual(errors, [])
+
+    def test_followup_cap_uses_current_tip_after_base_advances(self):
+        old = '2020-01-01T00:00:00Z'
+        head = {'sha': 'tip', 'commit': {'committer': {'date': old}}}
+        pr = {'draft': True, 'number': 70, 'title': '[Korean translation] 2', 'updated_at': old,
+              'user': {'login': 'github-actions[bot]'}, 'head': {'sha': 'chapter', 'repo': {'full_name': merge.REPO}},
+              'base': {'ref': reconcile.BASE, 'sha': 'previous'}}
+        receipt = {'event': 'workflow_dispatch', 'actor': pr['user'], 'status': 'completed', 'conclusion': 'failure',
+                   'display_title': reconcile.RECOVERY_TITLE, 'created_at': old}
+        for sha, expected in [('tip', []), ('previous', [(reconcile.FOLLOWUP, {'retry_failed': 'false'})])]:
+            with self.subTest(sha=sha), patch.object(reconcile, 'api', side_effect=lambda path: {
+                    'statuses': []} if path.endswith('/status') else head), patch.object(reconcile, 'pages', return_value=[pr]), patch.object(
+                    reconcile, 'history', side_effect=lambda wf, *args: [dict(receipt, head_sha=sha)]*3 if wf == reconcile.FOLLOWUP else []), patch.object(
+                    reconcile, 'needs_pages', return_value=False), patch.object(reconcile, 'needs_translation', return_value=False):
+                self.assertEqual(list(reconcile.plan()), expected)
+
+    def test_untrusted_or_multi_chapter_term_pr_skips_calculation(self):
+        files = [{'filename': 'verso/PLBook/Translations/Ch01.lean', 'sha': 'chapter', 'status': 'modified'},
+                 {'filename': 'verso/term-evidence.json', 'status': 'modified'}]
+        pr = {'number': 70, 'title': '[Korean translation] 1', 'user': {'login': 'github-actions[bot]'},
+              'head': {'sha': 'head', 'repo': {'full_name': merge.REPO}}, 'base': {'ref': reconcile.BASE}}
+        for candidate, changes in [(dict(pr, user={'login':'reader'}), files), (pr, files + [
+                dict(files[0], filename='verso/PLBook/Translations/Ch02.lean')])]:
+            with patch.object(intake, 'api') as read, patch.object(subprocess, 'run') as run:
+                self.assertEqual(intake.fingerprint(changes, candidate), 'unknown')
+                read.assert_not_called()
+                run.assert_not_called()
 
     def test_term_budget_rejects_oversize_and_bounds_calculator_time(self):
-        chapter = {'filename': 'verso/PLBook/Translations/Ch03.lean', 'sha': 'chapter'}
+        chapter = {'filename': 'verso/PLBook/Translations/Ch03.lean', 'sha': 'chapter', 'status': 'added'}
         files = [chapter, {'filename': 'verso/PLBook/Glossary.lean', 'status': 'modified', 'sha': 'terms'}]
         pr = {'number': 49, 'title': '[Korean translation] Test', 'user': {'login': 'github-actions[bot]'}, 'base': {'ref': reconcile.BASE},
               'head': {'sha': 'prhead', 'repo': {'full_name': merge.REPO}}}
@@ -368,7 +426,6 @@ class WorkflowRecoveryTests(unittest.TestCase):
                 self.assertIn('has_prs=false', output.read_text())
 
     def test_failure_reading_one_head_does_not_hide_second_pr(self):
-        from datetime import timedelta
         now = datetime.now(timezone.utc)
         updated = (now - timedelta(hours=1)).isoformat()
         first = {'number': 71, 'title': '[Korean translation] A', 'updated_at': updated, 'user': {'login': 'github-actions[bot]'},
@@ -377,5 +434,5 @@ class WorkflowRecoveryTests(unittest.TestCase):
         errors = []
         failure = subprocess.CalledProcessError(1, 'gh', stderr='HTTP 403')
         with patch.object(reconcile, 'api', side_effect=[failure, {'statuses': []}]):
-            self.assertTrue(reconcile.needs_followup([first, second], [], now, errors))
+            self.assertTrue(reconcile.needs_followup([first, second], [], now, 'base', errors))
             self.assertEqual(errors, ['Followup PR #71'])

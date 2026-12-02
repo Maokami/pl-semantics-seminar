@@ -49,13 +49,41 @@ def bounded_content(path):
     return content
 
 
-def merged_stamps(pr, changed_terms, number, source):
-    # Pin all three trees. Only these two data files enter the three-way
-    # merge, and only the trusted checkout supplies executable Python.
+def merge_ancestor(head):
     base = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
-    head = pr['head']['sha']
     comparison = api(f'repos/{REPO}/compare/{base}...{head}')
-    ancestor = comparison['merge_base_commit']['sha']
+    return comparison['merge_base_commit']['sha']
+
+
+def merged_file(path, status, ancestor, head):
+    """Read the file that a clean three-way merge would place at this path."""
+    endpoint = f'repos/{REPO}/contents/{path}'
+    proposed = bounded_content(f'{endpoint}?ref={head}')
+    local = ROOT / Path(path).relative_to('verso')
+    if status == 'added' and not local.exists():
+        return proposed
+    if not local.is_file() or local.stat().st_size > MAX_INPUT_BYTES:
+        raise ValueError('Missing or oversize base file')
+    base = local.read_bytes()
+    if base == proposed:
+        return proposed
+    if status != 'modified':
+        raise ValueError('Conflicting or unsupported file change')
+    original = bounded_content(f'{endpoint}?ref={ancestor}')
+    with TemporaryDirectory() as tmp:
+        base_file, original_file, proposed_file = (Path(tmp) / name for name in ('base', 'ancestor', 'head'))
+        base_file.write_bytes(base)
+        original_file.write_bytes(original)
+        proposed_file.write_bytes(proposed)
+        merged = subprocess.run(['git', 'merge-file', '-p', '--', base_file, original_file, proposed_file],
+                                check=True, timeout=STAMP_TIMEOUT, capture_output=True).stdout
+    if len(merged) > MAX_INPUT_BYTES:
+        raise ValueError('Oversize merged file')
+    return merged
+
+
+def merged_stamps(changed_terms, ancestor, head, number, source):
+    # Only the trusted checkout supplies executable Python.
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
         (root / 'PLBook').mkdir()
@@ -64,18 +92,12 @@ def merged_stamps(pr, changed_terms, number, source):
         for path in sorted(TERM_FILES):
             relative = Path(path).relative_to('verso')
             target = root / relative
-            if (ROOT / relative).stat().st_size > MAX_INPUT_BYTES:
-                raise ValueError('Oversize base terminology')
-            shutil.copyfile(ROOT / relative, target)
             if path in changed_terms:
-                endpoint = f'repos/{REPO}/contents/{path}'
-                original, proposed = root / 'ancestor', root / 'proposed'
-                original.write_bytes(bounded_content(f'{endpoint}?ref={ancestor}'))
-                proposed.write_bytes(bounded_content(f'{endpoint}?ref={head}'))
-                subprocess.run(['git', 'merge-file', '--', target, original, proposed],
-                               check=True, timeout=STAMP_TIMEOUT, capture_output=True)
-                if target.stat().st_size > MAX_INPUT_BYTES:
-                    raise ValueError('Oversize merged terminology')
+                target.write_bytes(merged_file(path, changed_terms[path], ancestor, head))
+            else:
+                if (ROOT / relative).stat().st_size > MAX_INPUT_BYTES:
+                    raise ValueError('Oversize base terminology')
+                shutil.copyfile(ROOT / relative, target)
         output = subprocess.check_output([sys.executable, '-I', str(root / 'translation.py'),
                                           '--chapter', str(number)], text=True, timeout=STAMP_TIMEOUT,
                                          stderr=subprocess.PIPE)
@@ -87,7 +109,7 @@ def merged_stamps(pr, changed_terms, number, source):
 
 def fingerprint(files, pr=None):
     states = set()
-    changed_terms = {f['filename'] for f in files if f['filename'] in TERM_FILES}
+    changed_terms = {f['filename']: f['status'] for f in files if f['filename'] in TERM_FILES}
     chapters = [f for f in files if MANUSCRIPT.fullmatch(f['filename'])]
     if changed_terms and (not pr or not trusted_translation(pr) or len(chapters) != 1):
         return 'unknown'
@@ -98,14 +120,14 @@ def fingerprint(files, pr=None):
             states.add('unknown')
             continue
         try:
-            # Contents API omits inline content above its size limit. Verify
-            # the immutable revision and read text with universal newlines.
             if pr:
-                path = f'repos/{REPO}/contents/{file["filename"]}?ref={pr["head"]["sha"]}'
+                head = pr['head']['sha']
+                ancestor = merge_ancestor(head) if changed_terms or file['status'] == 'modified' else None
+                content = merged_file(file['filename'], file['status'], ancestor, head)
             else:
-                path = f'repos/{REPO}/git/blobs/{file["sha"]}'
-            header = HEADER.match(bounded_content(path).decode().replace('\r\n', '\n').replace('\r', '\n'))
-            expected = merged_stamps(pr, changed_terms, number, source) if changed_terms else stamps(source.read_text())
+                content = bounded_content(f'repos/{REPO}/git/blobs/{file["sha"]}')
+            header = HEADER.match(content.decode().replace('\r\n', '\n').replace('\r', '\n'))
+            expected = merged_stamps(changed_terms, ancestor, head, number, source) if changed_terms else stamps(source.read_text())
             states.add('unknown' if not header else 'current' if header.groups() == expected else 'stale')
         except (subprocess.SubprocessError, ValueError, KeyError):
             states.add('unknown')

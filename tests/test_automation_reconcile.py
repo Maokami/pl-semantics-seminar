@@ -68,16 +68,16 @@ class ReconcileTests(unittest.TestCase):
         with patch.object(reconcile, 'api') as api:
             for state in (None, 'pending', 'success', 'failure'):
                 api.return_value = {'statuses': [{'context': 'Textbook verification', 'state': state}] if state else []}
-                self.assertEqual(reconcile.needs_followup([pr], [], now), state in (None, 'pending'))
+                self.assertEqual(reconcile.needs_followup([pr], [], now, '8c44c25'), state in (None, 'pending'))
             api.reset_mock()
             api.return_value = {'statuses': []}
             for run in (receipt, dict(receipt, status='queued')):
-                self.assertFalse(reconcile.needs_followup([pr], [run], now))
+                self.assertFalse(reconcile.needs_followup([pr], [run], now, '8c44c25'))
             api.assert_called_once()
             api.reset_mock()
-            self.assertTrue(reconcile.needs_followup([pr], [dict(receipt, conclusion='failure')], now))
+            self.assertTrue(reconcile.needs_followup([pr], [dict(receipt, conclusion='failure')], now, '8c44c25'))
             api.reset_mock()
-            self.assertFalse(reconcile.needs_followup([dict(pr, user={'login': 'reader'})], [], now))
+            self.assertFalse(reconcile.needs_followup([dict(pr, user={'login': 'reader'})], [], now, '8c44c25'))
             api.assert_not_called()
 
     def test_deployment_receipt_and_forged_publication(self):

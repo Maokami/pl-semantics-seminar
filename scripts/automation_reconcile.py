@@ -117,20 +117,18 @@ def needs_translation(head, opened, runs):
     return False
 
 
-def needs_followup(opened, runs, now, errors=None):
+def needs_followup(opened, runs, now, base_sha, errors=None):
     if any(r['status'] != 'completed' for r in runs):
         return False
     errors = [] if errors is None else errors
     receipts = [r for r in runs if bot_dispatch(r) and r['display_title'] == RECOVERY_TITLE]
+    # Recovery runs target the current base tip and verify a batch of PR heads.
+    if sum(r['conclusion'] != 'success' and r['head_sha'] == base_sha for r in receipts) >= MAX_REQUESTS:
+        return False
     for pr in opened:
         if (pr['user']['login'] != 'github-actions[bot]' or (pr['head'].get('repo') or {}).get('full_name') != REPO
                 or not (trusted_translation(pr) or trusted_proposal(pr))
                 or now - timestamp(pr['updated_at']) < GRACE):
-            continue
-        # Followup checks all eligible heads in one batch. Bound unsuccessful
-        # automated batches per base independently of PR comment activity.
-        failures = sum(r['conclusion'] != 'success' and r['head_sha'] == pr['base']['sha'] for r in receipts)
-        if failures >= MAX_REQUESTS:
             continue
         with isolate(f'Followup PR #{pr["number"]}', errors):
             statuses = api(f'{ROOT}/commits/{pr["head"]["sha"]}/status')['statuses']
@@ -147,7 +145,7 @@ def needs_merge(pr, head, runs, now):
     # Reuse the owner decision. The dispatched merger independently checks
     # chapter scope, live fingerprints, current verification and both revisions.
     sha = pr['head']['sha']
-    statuses = api(f'{ROOT}/commits/{sha}/status')['statuses']
+    statuses = pages(f'{ROOT}/commits/{sha}/statuses')
     status = next((s for s in statuses if s['context'] == 'Textbook verification'), None)
     if not status or status['state'] != 'success' or status['creator']['login'] != 'github-actions[bot]':
         return False
@@ -185,7 +183,7 @@ def plan(errors=None):
     if bots:
         start = min(since, *(pr['updated_at'] for pr in bots))
         with isolate('Verification history', errors):
-            if needs_followup(bots, history(FOLLOWUP, start), now, errors):
+            if needs_followup(bots, history(FOLLOWUP, start), now, head['sha'], errors):
                 yield FOLLOWUP, {'retry_failed': 'false'}
         candidates = [pr for pr in bots if not pr.get('draft', True) and trusted_translation(pr)]
         if candidates:
