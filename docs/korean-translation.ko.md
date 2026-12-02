@@ -7,10 +7,10 @@
 1. 영어 본문은 `verso/PLBook/ChNN.lean`, 출판할 한국어 원고는 `verso/PLBook/Translations/ChNN.lean`이다. `Ko/`의 1–7장과 PDF는 이전 판의 자료다.
 2. **Continuous Korean translation**은 영어 장·용어 데이터 변경, 매일의 예약 실행, 수동 실행 때 작업 목록을 확인한다. 원문이나 관련 용어가 바뀐 장을 먼저, 그 뒤에는 미번역 장을 번호순으로 선택한다. 번역 파일을 고치는 사람 또는 AI의 PR이 열려 있으면 다른 장도 기다린다. #27에서 대기 장 수, PR 생성 시각과 지문 상태(current 일치, stale 원문·용어 변경, unknown 판독 불가)를 확인한다. 에이전트는 번역 한 장과 그 장에 필요한 새 용어·용례를 같은 draft PR로 제안한다.
 3. 검토자는 양쪽의 정의, 정리와 증명, 연습문제와 해답, 출처를 대조한다. 예를 들어 1장 정리 1.1에서 건전성은 **유도가 주어진** 방향이고, 완전성은 **유도를 만드는** 방향이다. 수식이 같아도 이 두 문장이나 ‘모든’, ‘존재한다’, ‘많아야 하나’가 달라지면 수정한다. 판정은 최신 커밋의 **Textbook verification**과 사람의 본문 검토를 거친다.
-4. 자동 번역 PR을 읽을 준비가 되면 **Ready for review**로 전환한다. 관리자가 **Files changed → Review changes → Approve → Submit review**로 현재 커밋을 승인하고 같은 커밋의 **Textbook verification**이 성공하고 병합 직전 현재 원문·용어 지문이 일치하면 자동으로 squash 병합한다. 검사와 승인 순서는 무관하다. 원고를 고쳐 새 커밋을 올리면 다시 승인한다. 수정을 원할 때는 **Request changes**를 제출하거나 PR에 `/revise 수정할 내용` 댓글을 쓴다. [AI가 같은 PR을 보완하는 흐름](pr-revisions.ko.md)을 따른다.
+4. 자동 번역 PR을 읽을 준비가 되면 **Ready for review**로 전환한다. 관리자가 **Files changed → Review changes → Approve → Submit review**로 현재 커밋을 승인하고 같은 커밋의 **Textbook verification**이 성공하고 병합 직전 현재 영어 원문과 병합 결과의 용어 지문이 일치하면 자동으로 squash 병합한다. 검사와 승인 순서는 무관하다. 원고를 고쳐 새 커밋을 올리면 다시 승인한다. 수정을 원할 때는 **Request changes**를 제출하거나 PR에 `/revise 수정할 내용` 댓글을 쓴다. [AI가 같은 PR을 보완하는 흐름](pr-revisions.ko.md)을 따른다.
 5. 검토한 장을 병합하면 Pages가 다시 빌드되고 언어 링크가 열린다. 영문 또는 관련 표제어가 먼저 바뀌면 영어 장에 **번역 갱신 대기**가 표시된다. 거절한 AI 제안과 같은 원문·용어 조합은 반복 제안하지 않는다. 다시 검토하려면 그 PR을 연다.
 
-자동 병합 대상은 저장소의 번역 봇이 연 장별 PR이다. 한 장의 번역 원고와 필요한 용어 파일만 허용한다. 사람이 작성한 PR은 기존 검토·병합 절차를 따른다. 봇이 병합한 뒤에는 Pages 출판, 다음 번역과 현황 정리를 호출한다. 봇이 만든 PR에서 검증 상태가 빠진 경우 보정기가 후속 검사를 요청한다. 중단되면 Actions에서 **Merge reviewed Korean translation**의 실패한 작업을 재실행할 수 있다.
+자동 병합 대상은 저장소의 번역 봇이 연 장별 PR이다. 한 장의 번역 원고와 필요한 용어 파일만 허용한다. 사람이 작성한 PR은 기존 검토·병합 절차를 따른다. 봇이 병합한 뒤에는 Pages 출판, 다음 번역과 현황 정리를 호출한다. 봇이 만든 PR에서 검증 상태가 빠진 경우 보정기가 후속 검사를 요청한다. 봇이 요청한 검사가 상태를 기록하면 병합기를 직접 깨워 현재 head의 승인과 검증을 다시 확인한다. 중단되면 Actions에서 **Merge reviewed Korean translation**의 실패한 작업을 재실행할 수 있다.
 
 영어 서문(`verso/PLBook.lean`)을 고칠 때는 한국어 서문(`verso/PLBook/Translations/home.html`)도 대조한다. 대조를 마치면 `python3 verso/translation.py --home-stamp`가 출력하는 주석으로 한국어 파일의 기존 지문을 교체한다. CI는 서문의 제목·저자·본문이 바뀌면 이를 감지한다. 장 목록은 각 판의 빌드가 생성한다.
 

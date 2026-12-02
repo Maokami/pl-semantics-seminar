@@ -5,7 +5,7 @@ on:
     paths: ['feedback/reviews/**', 'verso/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 concurrency:
-  group: pages-publish
+  group: pages-publish-${{ github.ref }}
   cancel-in-progress: false
 permissions:
   contents: read

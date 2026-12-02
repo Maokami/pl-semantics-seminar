@@ -4,9 +4,8 @@ import subprocess
 from pathlib import Path
 
 from reader_feedback import REPO, api, pages
-from translation_intake import MANUSCRIPT, fingerprint, trusted_translation
+from translation_intake import MANUSCRIPT, TERM_FILES, fingerprint, trusted_translation
 
-TERM_FILES = {'verso/PLBook/Glossary.lean', 'verso/term-evidence.json'}
 
 
 def chapter_only(files):
@@ -44,7 +43,7 @@ def merge_one():
         latest = next((s for s in statuses if s['context'] == 'Textbook verification'), None)
         if not latest or latest['state'] != 'success' or latest['creator']['login'] != 'github-actions[bot]':
             continue
-        state = fingerprint([f for f in files if MANUSCRIPT.fullmatch(f['filename'])])
+        state = fingerprint(files, pr)
         if state != 'current':
             message = f'PR #{pr["number"]} fingerprint: {state}. Merge held.'
             print(message)

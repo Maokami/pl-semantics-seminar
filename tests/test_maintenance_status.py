@@ -48,7 +48,7 @@ class MaintenanceStatusTests(unittest.TestCase):
         text = status.render(data, 'now')
         self.assertIn('요청 전체 해결·게시 여부 확인 후 닫기', text)
         self.assertIn('AI 작업 생략', text)
-        self.assertIn('current · 2026-12-02T17:26:00Z부터 대기', text)
+        self.assertIn('원문·용어 일치 · 2026-12-03 02:26 KST부터 대기', text)
         self.assertNotIn('<script>', text)
         self.assertNotIn('@user', text)
 

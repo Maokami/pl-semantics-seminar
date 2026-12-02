@@ -47,7 +47,7 @@ class ReconcileTests(unittest.TestCase):
         head = {'sha': '8c44c25', 'commit': {'committer': {'date': '2026-12-02T17:00:56Z'}}}
         closed = {'number': 49, 'closed_at': '2026-12-02T17:20:44Z', 'updated_at': '2026-12-02T17:20:44Z'}
         with patch.object(reconcile, 'queue', return_value=[3]), patch.object(
-                reconcile, 'translation_files', return_value=['Ch03']), patch.object(reconcile, 'pages', return_value=[dict(closed, closed_at='2026-12-01T00:00:00Z'), closed, {'updated_at': '2026-12-01T00:00:00Z'}]):
+                reconcile, 'translation_files', return_value=['Ch03']), patch.object(reconcile, 'iter_pages', return_value=[dict(closed, closed_at='2026-12-01T00:00:00Z'), closed, {'updated_at': '2026-12-01T00:00:00Z'}]):
             run = {'head_sha': head['sha'], 'created_at': '2026-12-02T17:01:00Z'}
             self.assertTrue(reconcile.needs_translation(head, [], [run]))
             self.assertFalse(reconcile.needs_translation(head, [closed], []))
@@ -58,14 +58,19 @@ class ReconcileTests(unittest.TestCase):
         pr = {'number': 70, 'title': '[Korean translation] chapter 2', 'user': {'login': 'github-actions[bot]'},
               'base': {'ref': reconcile.BASE}, 'head': {'sha': '15d3bed', 'repo': {'full_name': reconcile.REPO}},
               'updated_at': '2026-12-02T17:32:44Z'}
-        receipt = {'status': 'completed', 'display_title': 'Recover missing textbook verification', 'created_at': '2026-12-02T17:45:00Z'}
+        receipt = {'status': 'completed', 'conclusion': 'success', 'event': 'workflow_dispatch', 'display_title': 'Recover missing textbook verification', 'created_at': '2026-12-02T17:45:00Z'}
         with patch.object(reconcile, 'api') as api:
             for state in (None, 'pending', 'success', 'failure'):
                 api.return_value = {'statuses': [{'context': 'Textbook verification', 'state': state}] if state else []}
-                self.assertEqual(reconcile.needs_followup([pr], [], now), state is None)
+                self.assertEqual(reconcile.needs_followup([pr], [], now), state in (None, 'pending'))
             api.reset_mock()
+            api.return_value = {'statuses': []}
             for run in (receipt, dict(receipt, status='queued')):
                 self.assertFalse(reconcile.needs_followup([pr], [run], now))
+            api.assert_called_once()
+            api.reset_mock()
+            self.assertTrue(reconcile.needs_followup([pr], [dict(receipt, conclusion='failure')], now))
+            api.reset_mock()
             self.assertFalse(reconcile.needs_followup([dict(pr, user={'login': 'reader'})], [], now))
             api.assert_not_called()
 
@@ -74,8 +79,8 @@ class ReconcileTests(unittest.TestCase):
         from tempfile import NamedTemporaryFile
         import json
 
-        with patch.object(reconcile, 'pages', return_value=[{'id': 8216858837, 'sha': '0f1b2ca'}]), patch.object(
-                reconcile, 'api', return_value=[{'state': 'success'}]) as api:
+        with patch.object(feedback_actions, 'iter_pages', return_value=[{'id': 8216858837, 'sha': '0f1b2ca'}]), patch.object(
+                feedback_actions, 'api', return_value=[{'state': 'success'}]) as api:
             self.assertEqual(reconcile.published_head(), '0f1b2ca')
             api.return_value = [{'state': 'failure'}]
             self.assertIsNone(reconcile.published_head())
@@ -89,11 +94,11 @@ class ReconcileTests(unittest.TestCase):
 
     def test_first_attempt_only_and_newer_success_supersedes(self):
         created = datetime.now(timezone.utc).isoformat()
-        run = {'id': 46928217536, 'status': 'completed', 'conclusion': 'failure', 'run_attempt': 1, 'created_at': created}
+        run = {'id': 46928217536, 'event': 'workflow_dispatch', 'actor': {'login': 'github-actions[bot]'}, 'head_sha': 'head', 'status': 'completed', 'conclusion': 'failure', 'run_attempt': 1, 'created_at': created}
         with patch.object(reconcile, 'needs_pages', return_value=False), patch.object(reconcile, 'needs_translation', return_value=False), patch.object(
                 reconcile, 'needs_followup', return_value=False), patch.object(reconcile, 'pages', return_value=[]), patch.object(
-                reconcile, 'api', return_value={'commit': {'committer': {'date': created}}}), patch.object(reconcile, 'history') as history, patch.object(reconcile, 'infra_start_failure', return_value=True):
-            for records, expected in (([run], [('rerun-failed-jobs', run['id'])]), ([dict(run, run_attempt=2)], []),
+                reconcile, 'api', return_value={'sha': 'head', 'commit': {'committer': {'date': created}}}), patch.object(reconcile, 'history') as history, patch.object(reconcile, 'infra_start_failure', return_value=True):
+            for records, expected in (([run], [('rerun', run['id'])]), ([dict(run, run_attempt=2)], []),
                                       ([dict(run, conclusion='success'), run], [])):
                 history.side_effect = lambda workflow, *args: records if workflow == 'maintenance-triage.lock.yml' else []
                 self.assertEqual(list(reconcile.plan()), expected)
@@ -123,6 +128,9 @@ class ReconcileTests(unittest.TestCase):
                 self.fail(path)
         with TemporaryDirectory() as tmp, patch.object(reconcile, 'datetime', wraps=datetime) as clock, patch.object(reconcile, 'queue', return_value=[3]), patch.object(reconcile, 'pages', return_value=[]), patch.object(
                 reconcile, 'published_head', return_value='0f1b2ca'), patch.object(reconcile, 'api', side_effect=api):
+            lazy = patch.object(reconcile, 'iter_pages', return_value=[])
+            lazy.start()
+            self.addCleanup(lazy.stop)
             clock.now.return_value = datetime(2026, 12, 2, 18, tzinfo=timezone.utc)
             event = Path(tmp) / 'event'
             summary = Path(tmp) / 'summary'
@@ -182,7 +190,7 @@ class ReconcileTests(unittest.TestCase):
         now = datetime.now(timezone.utc).isoformat()
         head = {'sha': 'head', 'commit': {'committer': {'date': now}}}
         pr = {'user': {'login': 'github-actions[bot]'}, 'updated_at': now}
-        failure = {'id': 46928217536, 'status': 'completed', 'conclusion': 'failure', 'run_attempt': 1, 'created_at': now}
+        failure = {'id': 46928217536, 'event': 'workflow_dispatch', 'actor': {'login': 'github-actions[bot]'}, 'head_sha': 'head', 'status': 'completed', 'conclusion': 'failure', 'run_attempt': 1, 'created_at': now}
         with patch.dict(os.environ, {'RECONCILE_DRY_RUN': 'false'}), patch.object(reconcile, 'api', return_value=head) as api, patch.object(
                 reconcile, 'pages', return_value=[pr]), patch.object(reconcile, 'needs_pages', return_value=False), patch.object(
                 reconcile, 'needs_translation', return_value=False), patch.object(reconcile, 'needs_followup', return_value=True), patch.object(
@@ -192,4 +200,4 @@ class ReconcileTests(unittest.TestCase):
             writes = [c.args for c in api.call_args_list if len(c.args) > 1]
             self.assertEqual(writes, [(f'{reconcile.ROOT}/actions/workflows/{reconcile.FOLLOWUP}/dispatches',
                                       {'ref': reconcile.BASE, 'inputs': {'retry_failed': 'false'}}),
-                                      (f'{reconcile.ROOT}/actions/runs/46928217536/rerun-failed-jobs', {})])
+                                      (f'{reconcile.ROOT}/actions/runs/46928217536/rerun', {})])

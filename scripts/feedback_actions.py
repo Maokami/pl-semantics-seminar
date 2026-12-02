@@ -5,12 +5,19 @@ import base64
 import re
 import subprocess
 import hashlib
-from automation_reconcile import published_head
 from translation_intake import trusted_translation
-from reader_feedback import api, pages, snapshot, trusted_proposal, blocked_proposals, proposal_records, discussion_comments, SOURCE, REPO
+from reader_feedback import api, iter_pages, pages, snapshot, trusted_proposal, blocked_proposals, proposal_records, discussion_comments, SOURCE, REPO
 
 CONTEXT = 'Textbook verification'
 CLOSE_LABEL = 'close after publication'
+
+
+def published_head():
+    for deployment in iter_pages(f'repos/{REPO}/deployments?environment=github-pages'):
+        statuses = api(f'repos/{REPO}/deployments/{deployment["id"]}/statuses?per_page=1')
+        if statuses and statuses[0]['state'] == 'success':
+            return deployment['sha']
+    return None
 
 
 def close_published_issue(pr, number, records):
@@ -207,8 +214,12 @@ def main():
     run = event.get('workflow_run', {})
     is_publish = run.get('name') == 'Publish textbook'
     revision = run.get('head_sha')
-    if event_name == 'workflow_dispatch' and event.get('inputs', {}).get('published_sha'):
-        revision = event['inputs']['published_sha']
+    inputs = event.get('inputs') or {}
+    if is_publish and revision != published_head():
+        print('A later Pages deployment superseded this notification.')
+        return
+    if event_name == 'workflow_dispatch' and inputs.get('published_sha'):
+        revision = inputs['published_sha']
         if not re.fullmatch('[0-9a-f]{40}', revision) or revision != published_head():
             raise ValueError('Requested revision is not the current successful Pages deployment')
         is_publish = True
@@ -238,7 +249,7 @@ def main():
             continue
         statuses = api(f'repos/{REPO}/commits/{pr["head"]["sha"]}/status')['statuses']
         existing = next((s for s in statuses if s['context'] == CONTEXT), None)
-        retry = (event_name == 'workflow_dispatch' and event.get('inputs', {}).get('retry_failed', 'true') == 'true') or (event_name == 'pull_request_target' and event.get('action') == 'reopened')
+        retry = (event_name == 'workflow_dispatch' and inputs.get('retry_failed', 'true') == 'true') or (event_name == 'pull_request_target' and event.get('action') == 'reopened')
         if not needs_book_check(existing, retry=retry):
             continue
         selected.append({'number': pr['number'], 'sha': pr['head']['sha'], 'base': pr['base']['sha']})

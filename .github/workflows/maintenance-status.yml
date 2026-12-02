@@ -1,7 +1,7 @@
 name: Refresh repository status
 on:
   discussion:
-    types: [created, edited, answered, unanswered]
+    types: [created, edited, answered, unanswered, category_changed, deleted]
   discussion_comment:
     types: [created, edited, deleted]
   issues:
@@ -54,6 +54,7 @@ jobs:
     permissions:
       actions: write
       contents: read
+      issues: read
       deployments: read
       pull-requests: read
       statuses: read
@@ -61,8 +62,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: curriculum-v1.2
+          fetch-depth: 0
           persist-credentials: false
       - env:
           GH_TOKEN: ${{ github.token }}
+          TEXTBOOK_AI_MODE: ${{ vars.TEXTBOOK_AI_MODE }}
           RECONCILE_DRY_RUN: ${{ vars.RECONCILE_DRY_RUN == 'true' || inputs.dry_run == true }}
         run: python3 scripts/automation_reconcile.py

@@ -61,15 +61,18 @@ def api(path, payload=None):
     return json.loads(result.stdout) if result.stdout.strip() else None
 
 
-def pages(path):
+def iter_pages(path):
     sep = '&' if '?' in path else '?'
-    result = []
     for page in range(1, 10001):
         batch = api(f'{path}{sep}per_page=100&page={page}')
-        result.extend(batch)
+        yield from batch
         if len(batch) < 100:
-            return result
+            return
     raise RuntimeError('Pagination limit exceeded; refusing an incomplete intake')
+
+
+def pages(path):
+    return list(iter_pages(path))
 
 
 def human(post):

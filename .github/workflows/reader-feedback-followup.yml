@@ -1,5 +1,5 @@
 name: Reader feedback checks and decisions
-run-name: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.retry_failed == 'false' && 'Recover missing textbook verification' || 'Reader feedback checks and decisions' }}
+run-name: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.retry_failed == 'false' && 'Recover missing textbook verification' || github.event.pull_request.title || 'Reader feedback checks and decisions' }}
 on:
   workflow_run:
     workflows: [Continuous reader feedback, Continuous Korean translation, Continuous PR revision, Publish textbook]
@@ -93,6 +93,7 @@ jobs:
       - run: gh extension install github/gh-aw --pin v1.2.2
         env:
           GH_TOKEN: ${{ github.token }}
+      - run: python3 -c 'import yaml' || python3 -m pip install PyYAML==6.0.3
       - run: bash scripts/verify.sh
         env:
           TRANSLATION_BASE: ${{ matrix.base }}
@@ -139,3 +140,14 @@ jobs:
             -f state="$state" -f context='Textbook verification' \
             -f description='Textbook build and study-link checks' \
             -f target_url="https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+  wake_merge:
+    needs: status
+    if: github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run translation-merge.yml --repo "$GITHUB_REPOSITORY" --ref curriculum-v1.2

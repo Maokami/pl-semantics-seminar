@@ -33,15 +33,20 @@ def hold_reason(workflow, env, now):
     # the same workflow and revision. A maintainer can explicitly retry earlier.
     since = now - timedelta(hours=24)
     try:
-        runs = api(f'repos/{REPO}/actions/workflows/{workflow}.lock.yml/runs?per_page=50')['workflow_runs']
-        for run in runs:
-            if (run['conclusion'] == 'failure' and run['head_sha'] == env['GITHUB_SHA']
-                    and datetime.fromisoformat(run['created_at'].replace('Z', '+00:00')) >= since
-                    and not infra_start_failure(run['id'])):
-                return f'This workflow failed on this revision during the past 24 hours ({run["html_url"]}).'
+        page = 1
+        while True:
+            runs = api(f'repos/{REPO}/actions/workflows/{workflow}.lock.yml/runs?per_page=50&page={page}')['workflow_runs']
+            for run in runs:
+                if datetime.fromisoformat(run['created_at'].replace('Z', '+00:00')) < since:
+                    return None
+                if (run['conclusion'] == 'failure' and run['head_sha'] == env['GITHUB_SHA']
+                        and not infra_start_failure(run['id'])):
+                    return f'This workflow failed on this revision during the past 24 hours ({run["html_url"]}).'
+            if len(runs) < 50:
+                return None
+            page += 1
     except subprocess.CalledProcessError:
         return 'Actions run history is unavailable. Check GitHub status, API rate limits and actions:read access.'
-    return None
 
 
 def manual_queue(workflow):

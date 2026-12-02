@@ -80,7 +80,7 @@ def snapshot():
     for pr in pages(f'repos/{REPO}/pulls?state=open'):
         files = translation_files(pr) if pr['base']['ref'] == 'curriculum-v1.2' else []
         prs.append({'number': pr['number'], 'title': pr['title'], 'draft': pr['draft'], 'sha': pr['head']['sha'],
-                    'translation': fingerprint(files) if files else None, 'created_at': pr['created_at'],
+                    'translation': fingerprint(files, pr) if files else None, 'created_at': pr['created_at'],
                     'verification': textbook_result(*head_checks(pr['head']['sha']))})
     recent = api(f'repos/{REPO}/pulls?state=closed&sort=updated&direction=desc&per_page=10')
     merged = [{'number': p['number'], 'title': p['title'], 'merged_at': p['merged_at']}
@@ -126,7 +126,9 @@ def render(data, now):
     lines += ['', f'### 번역 대기열 · {data["translation_queue"]}장']
     for pr in data['prs']:
         if pr['translation']:
-            lines.append(f'- [PR #{pr["number"]}]({link}/pull/{pr["number"]}) · {pr["translation"]} · {pr["created_at"]}부터 대기')
+            state = {'current': '원문·용어 일치', 'stale': '원문·용어 변경', 'unknown': '지문 확인 필요'}[pr['translation']]
+            created = korean_time(datetime.fromisoformat(pr['created_at'].replace('Z', '+00:00')))
+            lines.append(f'- [PR #{pr["number"]}]({link}/pull/{pr["number"]}) · {state} · {created}부터 대기')
     lines += ['', '### 미답 질문', '| Q&A |', '| --- |']
     for question in data['questions']:
         number = question['number']
