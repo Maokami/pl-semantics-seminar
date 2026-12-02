@@ -28,63 +28,89 @@ def workflow(name):
 
 class WorkflowRecoveryTests(unittest.TestCase):
     def test_merge_uses_proposed_terminology_and_current_base_chapter(self):
-        # Add a term which occurs in Ch03 and regenerate its headers with the
-        # canonical translation CLI. Only the fake API can supply this term.
-        name = 'verso/PLBook/Translations/Ch03.lean'
-        glossary_path = 'verso/PLBook/Glossary.lean'
-        glossary = (ROOT / glossary_path).read_text().replace('*\n  * metavariable\n',
-                '*\n  * premise\n  * 전제\n  * An inference premise.\n  * Session 1\n*\n  * metavariable\n')
+        # Independent base, ancestor and proposal. A real manuscript can add
+        # or remove any glossary row without changing this oracle.
+        table = ':::table +header\n*\n  * English\n  * Korean\n  * Meaning\n  * Source\n'
+        ancestor = table + ':::\n'
+        row = '*\n  * premise\n  * 전제\n  * Premise.\n  * Session 1\n'
+        proposal = table + row + ':::\n'
+        glossary = 'verso/PLBook/Glossary.lean'
+        chapter = 'verso/PLBook/Translations/Ch03.lean'
+        pr = {'draft': False, 'number': 49, 'title': '[Korean translation] Ch03', 'user': {'login': 'github-actions[bot]'},
+              'head': {'repo': {'full_name': merge.REPO}, 'sha': 'prhead'}, 'base': {'ref': reconcile.BASE}}
+        files = [{'filename': chapter, 'status': 'added', 'sha': 'chapter'},
+                 {'filename': glossary, 'status': 'modified', 'sha': 'terms'}]
+        status = {'context': 'Textbook verification', 'state': 'success', 'creator': {'login': 'github-actions[bot]'}}
         with TemporaryDirectory() as tmp:
             data = Path(tmp)
             (data / 'PLBook').mkdir()
-            (data / 'PLBook/Glossary.lean').write_text(glossary)
-            for path in ('translation.py', 'term-evidence.json', 'PLBook/Ch03.lean'):
-                shutil.copy(ROOT / 'verso' / path, data / path)
+            shutil.copy(ROOT / 'verso/translation.py', data / 'translation.py')
+            source = data / 'PLBook/Ch03.lean'
+            source.write_text('A premise.')
+            (data / 'term-evidence.json').write_text('{}')
+            vocab = data / 'PLBook/Glossary.lean'
+            vocab.write_text(proposal)
             header = subprocess.check_output([sys.executable, str(data / 'translation.py'), '--chapter', '3'], text=True)
-        sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
-        pr = {'draft': False, 'number': 49, 'title': '[Korean translation] Ch03', 'user': {'login': 'github-actions[bot]'},
-              'head': {'repo': {'full_name': merge.REPO}, 'sha': 'prhead'}, 'base': {'ref': reconcile.BASE}}
-        files = [{'filename': name, 'status': 'added', 'sha': 'chapter'},
-                 {'filename': glossary_path, 'status': 'modified', 'sha': 'glossary'}]
-        def response(path):
-            if '/git/ref/' in path:
-                return {'object': {'sha': sha}}
-            if '/commits/' in path:
-                return {'sha': 'mergecommit', 'parents': [{'sha': sha}, {'sha': 'prhead'}]}
-            content = (glossary if 'Glossary.lean' in path else (ROOT / 'verso/term-evidence.json').read_text()
-                       if 'term-evidence.json' in path else header)
-            return {'content': base64.b64encode(content.encode()).decode()}
-        status = {'context': 'Textbook verification', 'state': 'success', 'creator': {'login': 'github-actions[bot]'}}
-        original = subprocess.run
-        writes = []
-        def capture(cmd, *args, **kwargs):
-            if cmd[:2] == ['gh', 'api']:
-                writes.append(cmd)
-                return
-            return original(cmd, *args, **kwargs)
-        with TemporaryDirectory() as tmp:
-            base_chapter = Path(tmp, 'Ch03.lean')
-            shutil.copy(ROOT / 'verso/PLBook/Ch03.lean', base_chapter)
-            for expected in (True, False):
-                with self.subTest(current=expected), patch.object(merge, 'pages', side_effect=[[pr], [], files, [status]]), patch.object(
-                        merge, 'owner_approved', return_value=True), patch.object(intake, 'api', side_effect=response), patch.object(
-                        intake, 'chapter_paths', return_value=(base_chapter, None)), patch.object(merge, 'api', side_effect=response), patch.object(
-                        subprocess, 'run', side_effect=capture):
-                    writes.clear()
+            sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+            def response(path):
+                if '/git/ref/' in path:
+                    return {'object': {'sha': sha}}
+                if '/compare/' in path:
+                    self.assertTrue(path.endswith(f'{sha}...prhead'))
+                    return {'merge_base_commit': {'sha': 'ancestor'}}
+                if '/commits/' in path:  # The stale GitHub merge ref must be irrelevant.
+                    return {'sha': 'stale', 'parents': [{'sha': 'previous-base'}, {'sha': 'prhead'}]}
+                if '/contents/' + glossary in path:
+                    content = {'prhead': proposed_data, 'ancestor': ancestor}[path.split('?ref=')[1]]
+                elif '/Translations/Ch03.lean' in path or path.endswith('/git/blobs/chapter'):
+                    content = revision
+                else:
+                    self.fail(path)
+                return {'content': base64.b64encode(content.encode()).decode(), 'size': len(content.encode()),
+                        'encoding': 'base64'}
+            runner = subprocess.run
+            writes = []
+            def capture(cmd, *args, **kwargs):
+                if cmd[:2] == ['gh', 'api']:
+                    writes.append(cmd)
+                    return
+                return runner(cmd, *args, **kwargs)
+            for label, base_terms, english, revision, proposed_data, expected in (
+                    ('old merge ref', ancestor, 'A premise.', header, proposal, True),
+                    ('independent base glossary edit', 'Base note.\n' + ancestor, 'A premise.', header, proposal, True),
+                    ('CRLF', ancestor, 'A premise.', header.replace('\n', '\r\n'), proposal, True),
+                    ('base English changed', ancestor, 'New premise.', header, proposal, False),
+                    ('base terminology changed', ancestor, 'A premise.', header, proposal, False),
+                    ('term header changed', ancestor, 'A premise.', header.replace(header.splitlines()[1],
+                     '-- Terminology SHA-256: ' + '0'*64), proposal, False),
+                    ('oversize', ancestor, 'A premise.', header, proposal + ' '*300000, False),
+                    ('conflicting glossary', proposal.replace('전제', '충돌'), 'A premise.', header, proposal, False)):
+                vocab.write_text(base_terms)
+                source.write_text(english)
+                (data / 'term-evidence.json').write_text('{"premise":{"forbidden":["x"]}}' if label == 'base terminology changed' else '{}')
+                writes.clear()
+                with self.subTest(case=label), patch.object(intake, 'ROOT', data), patch.object(intake, 'chapter_paths', return_value=(source, None)), patch.object(
+                        merge, 'pages', side_effect=[[pr], [], files, [status]]), patch.object(merge, 'owner_approved', return_value=True), patch.object(
+                        intake, 'api', side_effect=response), patch.object(merge, 'api', side_effect=response), patch.object(subprocess, 'run', side_effect=capture):
                     self.assertEqual(merge.merge_one(), expected)
                     self.assertEqual(bool(writes), expected)
-                with base_chapter.open('a') as stream:
-                    stream.write('New English source.\n')
-        self.assertEqual(intake.fingerprint(files), 'unknown')
-        with patch.object(intake, 'api', side_effect=response):
-            self.assertEqual(intake.fingerprint(files, dict(pr, head={'sha': 'newhead'})), 'unknown')
 
     def test_bot_verification_wakes_merge_after_status(self):
         job = workflow('reader-feedback-followup.yml')['jobs'].get('wake_merge', {})
         self.assertEqual(job.get('needs'), 'status')
         self.assertIn("github.actor == 'github-actions[bot]'", job['if'])
         self.assertEqual(job['permissions'], {'actions': 'write'})
-        self.assertIn('gh workflow run translation-merge.yml', job['steps'][0]['run'])
+        self.assertIn('always()', job['if'])
+        self.assertIn("needs.status.result == 'success'", job['if'])
+        self.assertIn('workflow_dispatch', workflow('translation-merge.yml')['on'])
+        with TemporaryDirectory() as tmp:
+            gh = Path(tmp, 'gh')
+            gh.write_text('#!/bin/sh\nprintf "%s\n" "$@" > "$SAVED_ARGS"\n')
+            gh.chmod(0o755)
+            args = Path(tmp, 'args')
+            subprocess.run(['bash', '-ec', job['steps'][0]['run']], check=True, env=dict(
+                os.environ, PATH=tmp + os.pathsep + os.environ['PATH'], SAVED_ARGS=str(args), GITHUB_REPOSITORY=merge.REPO))
+            self.assertEqual(args.read_text().splitlines(), ['workflow', 'run', 'translation-merge.yml', '--repo', merge.REPO, '--ref', reconcile.BASE])
 
     def test_privileged_workflow_configuration(self):
         refresh = workflow('maintenance-status.yml')
@@ -128,7 +154,9 @@ class WorkflowRecoveryTests(unittest.TestCase):
         def jobs(path):
             step = 'Execute agent' if '/1234/' in path else 'Download container images'
             return {'jobs': [{'name': 'agent', 'conclusion': 'failure', 'steps': [{'name': step, 'conclusion': 'failure'}]}]}
-        for mode, recent, expected in [('manual', [run], []), ('auto', [model, run], []),
+        for mode, recent, expected in [('manual', [run], []), ('auto', [model, run], []), ('auto', [dict(run, head_sha='old')], []),
+                                      ('auto', [dict(run, actor={'login': 'editor'})], []), ('auto', [dict(run, event='pull_request')], []),
+                                      ('auto', [dict(run, created_at='2000-01-01T00:00:00Z')], []),
                                       ('auto', [dict(run, status='queued', conclusion=None), run], []),
                                       ('auto', [run, dict(run, id=88)], [('rerun', run['id'])])]:
             with self.subTest(mode=mode, recent=recent), patch.dict(reconcile.os.environ, {'TEXTBOOK_AI_MODE': mode}), patch.object(
@@ -142,7 +170,7 @@ class WorkflowRecoveryTests(unittest.TestCase):
         now = datetime.now(timezone.utc)
         head = {'sha': 'head', 'commit': {'committer': {'date': '2020-01-01T00:00:00Z'}}}
         run = {'status': 'completed', 'head_sha': 'head', 'event': 'workflow_dispatch', 'actor': {'login': 'github-actions[bot]'}}
-        with patch.object(reconcile, 'published_head', return_value='old'), patch.object(reconcile, 'api', return_value={'files': [{'filename':'verso/Main.lean'}]}):
+        with patch.object(reconcile, 'published_head', return_value='old'), patch.object(reconcile, 'api', return_value={'files': [{'filename': 'verso/Main.lean'}]}):
             for conclusion in ('cancelled', 'failure'):
                 self.assertTrue(reconcile.needs_pages(head, [dict(run, conclusion=conclusion)], now))
 
@@ -175,9 +203,13 @@ class WorkflowRecoveryTests(unittest.TestCase):
         now = datetime.now(timezone.utc)
         run = {'head_sha': 'head', 'created_at': now.isoformat(), 'conclusion': 'success'}
         failed = dict(run, conclusion='failure', id=123, html_url='failed-run')
-        with patch.object(capacity, 'api', side_effect=[{'workflow_runs': [run] * 50}, {'workflow_runs': [failed]}]), patch.object(
+        def history(path):
+            page = int(path.split('&page=')[1])
+            self.assertIn(page, (1, 2))
+            return {'workflow_runs': [run] * 50 if page == 1 else [failed]}
+        with patch.object(capacity, 'api', side_effect=history), patch.object(
                 capacity, 'infra_start_failure', return_value=False):
-            self.assertIn('failed-run', capacity.hold_reason('maintenance-triage', {'HAS_KEY':'true', 'GITHUB_SHA':'head'}, now) or '')
+            self.assertIn('failed-run', capacity.hold_reason('maintenance-triage', {'HAS_KEY': 'true', 'GITHUB_SHA': 'head'}, now) or '')
 
     def test_closed_translation_blocker_releases_only_newer_receipt(self):
         head = {'sha': 'same'}
@@ -211,3 +243,139 @@ class WorkflowRecoveryTests(unittest.TestCase):
             self.assertEqual(intake.select(), (None, 'Agent reported a blocker: issue/6'))
         with patch.object(intake, 'pages', return_value=[{'filename': 'verso/PLBook/Glossary.lean'}]):
             self.assertEqual(intake.translation_files({'number': 71}), [])
+
+    def test_translation_bot_is_explicitly_admitted_without_relaxing_roles(self):
+        lock = workflow(reconcile.TRANSLATE)
+        membership = next(s for s in lock['jobs']['pre_activation']['steps'] if s.get('id') == 'check_membership')
+        self.assertEqual(membership['env'].get('GH_AW_ALLOWED_BOTS'), 'github-actions[bot]')
+        self.assertEqual(membership['env']['GH_AW_REQUIRED_ROLES'], 'admin,maintainer,write')
+        self.assertIn('is_team_member', lock['jobs']['pre_activation']['outputs']['activated'])
+
+    def test_recovery_attempts_are_bounded(self):
+        now = datetime.now(timezone.utc)
+        old = '2020-01-01T00:00:00Z'
+        head = {'sha': 'base', 'commit': {'committer': {'date': old}}}
+        run = {'head_sha': 'base', 'conclusion': 'failure', 'status': 'completed', 'event': 'workflow_dispatch',
+               'actor': {'login': 'github-actions[bot]'}, 'display_title': 'Recover missing textbook verification', 'created_at': old}
+        pr = {'number': 70, 'title': '[Korean translation] 2', 'updated_at': old, 'user': run['actor'],
+              'head': {'sha': 'chapter', 'repo': {'full_name': merge.REPO}}, 'base': {'ref': reconcile.BASE, 'sha': 'base'}}
+        with patch.object(reconcile, 'api', return_value={'files': [{'filename': 'verso/test'}], 'statuses': []}), patch.object(
+                reconcile, 'published_head', return_value='previous'):
+            for count in range(5):
+                self.assertEqual(reconcile.needs_pages(head, [run]*count, now), count < 3)
+                self.assertEqual(reconcile.needs_followup([pr], [run]*count, now), count < 3)
+
+    def test_missing_pending_run_and_unrelated_api_outage(self):
+        pending = {'state': 'pending', 'target_url': f'https://github.com/{merge.REPO}/actions/runs/123'}
+        missing = subprocess.CalledProcessError(1, 'gh', stderr='gh: Not Found (HTTP 404)')
+        with patch.object(feedback, 'api', side_effect=missing):
+            self.assertTrue(feedback.needs_book_check(pending))
+        head = {'sha': 'head', 'commit': {'committer': {'date': '2020-01-01T00:00:00Z'}}}
+        with patch.object(reconcile, 'api', return_value=head), patch.object(reconcile, 'pages', return_value=[]), patch.object(
+                reconcile, 'history', return_value=[]), patch.object(reconcile, 'needs_translation', side_effect=missing), patch.object(
+                reconcile, 'needs_pages', return_value=True), patch.object(reconcile, 'execute') as execute:
+            with self.assertRaises((RuntimeError, subprocess.CalledProcessError)):
+                reconcile.main()
+            execute.assert_called_once_with('pages.yml', {})
+
+    def test_approved_verified_translation_recovers_missing_merge(self):
+        pr = {'draft': False, 'number': 70, 'title': '[Korean translation] 2', 'updated_at': '2026-01-01T00:00:00Z',
+              'user': {'login': 'github-actions[bot]'}, 'head': {'sha': 'prhead', 'repo': {'full_name': merge.REPO}},
+              'base': {'sha': 'base', 'ref': reconcile.BASE}}
+        head = {'sha': 'base', 'commit': {'committer': {'date': pr['updated_at']}}}
+        review = {'user': {'type': 'User', 'login': 'Maokami'}, 'state': 'APPROVED', 'commit_id': 'prhead', 'submitted_at': pr['updated_at']}
+        status = {'context': 'Textbook verification', 'state': 'success', 'creator': {'login': 'github-actions[bot]'}, 'created_at': pr['updated_at']}
+        def pages(path):
+            if path.endswith('/reviews'):
+                return [review]
+            if '/pulls?' in path:
+                return [pr]
+            self.fail(path)
+        with patch.object(reconcile, 'api', side_effect=lambda path: {'statuses': [status]} if '/status' in path else head), patch.object(
+                reconcile, 'pages', side_effect=pages), patch.object(reconcile, 'history', return_value=[]), patch.object(
+                reconcile, 'needs_pages', return_value=False), patch.object(reconcile, 'needs_translation', return_value=False):
+            self.assertEqual(list(reconcile.plan()), [('translation-merge.yml', {})])
+            receipts = [{'event': 'workflow_dispatch', 'actor': pr['user'], 'head_sha': 'base',
+                         'status': 'completed', 'created_at': pr['updated_at']}] * 3
+            with patch.object(reconcile, 'history', side_effect=lambda wf, *args: receipts if wf == reconcile.MERGE else []):
+                self.assertEqual(list(reconcile.plan()), [])
+            review['commit_id'] = 'superseded'
+            self.assertEqual(list(reconcile.plan()), [])
+
+    def test_term_budget_rejects_oversize_and_bounds_calculator_time(self):
+        chapter = {'filename': 'verso/PLBook/Translations/Ch03.lean', 'sha': 'chapter'}
+        files = [chapter, {'filename': 'verso/PLBook/Glossary.lean', 'status': 'modified', 'sha': 'terms'}]
+        pr = {'number': 49, 'title': '[Korean translation] Test', 'user': {'login': 'github-actions[bot]'}, 'base': {'ref': reconcile.BASE},
+              'head': {'sha': 'prhead', 'repo': {'full_name': merge.REPO}}}
+        h = '-- English SHA-256: ' + '0'*64 + '\n-- Terminology SHA-256: ' + '1'*64 + '\n'
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        (root / 'PLBook').mkdir()
+        (root / 'translation.py').touch()
+        (root / 'PLBook/Glossary.lean').write_text('terms')
+        (root / 'PLBook/Ch03.lean').write_text('English')
+        (root / 'term-evidence.json').write_text('{}')
+        def response(path):
+            if '/commits/' in path:
+                return {'sha': 'preview', 'parents': [{'sha': 'base'}, {'sha': 'prhead'}]}
+            if '/compare/' in path:
+                return {'merge_base_commit': {'sha': 'ancestor'}}
+            raw = h if 'chapter' in path or 'Translations/' in path else (
+                (root / 'term-evidence.json').read_text() if 'term-evidence.json' in path else (root / 'PLBook/Glossary.lean').read_text())
+            size = reported if 'Glossary.lean' in path else len(raw.encode())
+            return {'content': base64.b64encode(raw.encode()).decode(), 'encoding': 'base64', 'size': size}
+        for reported in (2**20, 56000):
+            calls = []
+            def run(cmd, **kw):
+                if cmd[0] == 'git':
+                    return 'base' if 'rev-parse' in cmd else ''
+                calls.append(kw.get('timeout'))
+                raise subprocess.TimeoutExpired(cmd, 10)
+            with self.subTest(size=reported), patch.object(intake, 'ROOT', root), patch.object(
+                    intake, 'chapter_paths', return_value=(root / 'PLBook/Ch03.lean', None)), patch.object(
+                    intake, 'api', side_effect=response), patch.object(subprocess, 'check_output', side_effect=run):
+                self.assertEqual(intake.fingerprint(files, pr), 'unknown')
+                self.assertEqual(calls, [] if reported == 2**20 else [10])
+
+    def test_rollback_is_visible_and_cancelled_intake_does_not_count_as_work(self):
+        now = datetime.now(timezone.utc)
+        old = '2020-01-01T00:00:00Z'
+        head = {'sha': 'base', 'commit': {'committer': {'date': old}}}
+        receipt = {'head_sha': 'base', 'actor': {'login': 'github-actions[bot]'}, 'event': 'workflow_dispatch',
+                   'status': 'completed', 'conclusion': 'success', 'updated_at': old, 'created_at': old}
+        with patch.object(reconcile, 'api', return_value={'files': [{'filename': 'verso/chapter'}]}), patch.object(
+                reconcile, 'published_head', return_value='rolled-back'):
+            self.assertTrue(reconcile.needs_pages(head, [receipt], now))
+        with patch.object(reconcile, 'queue', return_value=[2]), patch.object(reconcile, 'iter_pages', return_value=[]):
+            cancelled = dict(receipt, conclusion='cancelled')
+            self.assertTrue(reconcile.needs_translation(head, [], [cancelled]))
+            self.assertFalse(reconcile.needs_translation(head, [], [cancelled]*3))
+
+    def test_publish_only_dispatch_cannot_issue_verification_receipt(self):
+        title = workflow(reconcile.FOLLOWUP)['run-name']
+        self.assertIn("github.actor == 'github-actions[bot]'", title)
+        self.assertIn("!github.event.inputs.published_sha", title)
+        self.assertIn("github.event.inputs.retry_failed == 'false'", title)
+
+    def test_reader_dispatch_with_null_inputs_and_no_open_prs(self):
+        with TemporaryDirectory() as tmp:
+            event, output = Path(tmp)/'event', Path(tmp)/'out'
+            event.write_text(json.dumps({'inputs': None}))
+            with patch.dict(os.environ, {'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_EVENT_PATH': str(event), 'GITHUB_OUTPUT': str(output)}), patch.object(
+                    feedback, 'pages', return_value=[]):
+                feedback.main()
+                self.assertIn('has_prs=false', output.read_text())
+
+    def test_failure_reading_one_head_does_not_hide_second_pr(self):
+        from datetime import timedelta
+        now = datetime.now(timezone.utc)
+        updated = (now - timedelta(hours=1)).isoformat()
+        first = {'number': 71, 'title': '[Korean translation] A', 'updated_at': updated, 'user': {'login': 'github-actions[bot]'},
+                 'base': {'ref': reconcile.BASE, 'sha': 'base'}, 'head': {'sha': 'first', 'repo': {'full_name': merge.REPO}}}
+        second = dict(first, number=72, head=dict(first['head'], sha='second'))
+        errors = []
+        failure = subprocess.CalledProcessError(1, 'gh', stderr='HTTP 403')
+        with patch.object(reconcile, 'api', side_effect=[failure, {'statuses': []}]):
+            self.assertTrue(reconcile.needs_followup([first, second], [], now, errors))
+            self.assertEqual(errors, ['Followup PR #71'])

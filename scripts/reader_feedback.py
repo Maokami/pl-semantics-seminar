@@ -121,7 +121,7 @@ def proposal_records(pr):
     """Read bounded JSON blobs as data; never check out or execute PR content."""
     if not trusted_proposal(pr):
         return []
-    records = []
+    records: list[dict] = []
     for changed in pages(f'repos/{REPO}/pulls/{pr["number"]}/files'):
         match = re.fullmatch(r'feedback/reviews/([a-f0-9]{64})\.json', changed['filename'])
         if not match or changed['status'] == 'removed':

@@ -4,7 +4,6 @@ import os
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
-from urllib.parse import quote
 from pathlib import Path
 import re
 import sys
@@ -33,23 +32,53 @@ def translation_files(pr):
     return [f for f in files if f['filename'] in TERM_FILES or MANUSCRIPT.fullmatch(f['filename'])]
 
 
-def merged_stamps(pr, number, source):
-    # GitHub constructs this tree from the live base and PR. Never import PR code.
-    ref = quote(f'refs/pull/{int(pr["number"])}/merge', safe='')
-    commit = api(f'repos/{REPO}/commits/{ref}')
+MAX_INPUT_BYTES = 256 * 1024
+STAMP_TIMEOUT = 10
+
+
+def bounded_content(path):
+    blob = api(path)
+    if blob.get('encoding', 'base64') != 'base64' or blob.get('size', 0) > MAX_INPUT_BYTES:
+        raise ValueError('Fingerprint input unavailable or too large')
+    encoded = blob['content']
+    if len(encoded) > MAX_INPUT_BYTES * 2:
+        raise ValueError('Oversize encoded fingerprint input')
+    content = base64.b64decode(encoded)
+    if len(content) > MAX_INPUT_BYTES:
+        raise ValueError('Oversize fingerprint input')
+    return content
+
+
+def merged_stamps(pr, changed_terms, number, source):
+    # Pin all three trees. Only these two data files enter the three-way
+    # merge, and only the trusted checkout supplies executable Python.
     base = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
-    if [p['sha'] for p in commit['parents']] != [base, pr['head']['sha']]:
-        raise ValueError('Merge preview has changed')
+    head = pr['head']['sha']
+    comparison = api(f'repos/{REPO}/compare/{base}...{head}')
+    ancestor = comparison['merge_base_commit']['sha']
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
         (root / 'PLBook').mkdir()
         shutil.copyfile(ROOT / 'translation.py', root / 'translation.py')
         shutil.copyfile(source, root / 'PLBook' / source.name)
         for path in sorted(TERM_FILES):
-            blob = api(f'repos/{REPO}/contents/{path}?ref={commit["sha"]}')
-            (root / Path(path).relative_to('verso')).write_bytes(base64.b64decode(blob['content']))
+            relative = Path(path).relative_to('verso')
+            target = root / relative
+            if (ROOT / relative).stat().st_size > MAX_INPUT_BYTES:
+                raise ValueError('Oversize base terminology')
+            shutil.copyfile(ROOT / relative, target)
+            if path in changed_terms:
+                endpoint = f'repos/{REPO}/contents/{path}'
+                original, proposed = root / 'ancestor', root / 'proposed'
+                original.write_bytes(bounded_content(f'{endpoint}?ref={ancestor}'))
+                proposed.write_bytes(bounded_content(f'{endpoint}?ref={head}'))
+                subprocess.run(['git', 'merge-file', '--', target, original, proposed],
+                               check=True, timeout=STAMP_TIMEOUT, capture_output=True)
+                if target.stat().st_size > MAX_INPUT_BYTES:
+                    raise ValueError('Oversize merged terminology')
         output = subprocess.check_output([sys.executable, '-I', str(root / 'translation.py'),
-                                          '--chapter', str(number)], text=True, stderr=subprocess.PIPE)
+                                          '--chapter', str(number)], text=True, timeout=STAMP_TIMEOUT,
+                                         stderr=subprocess.PIPE)
         header = HEADER.match(output)
         if not header:
             raise ValueError('Canonical translator returned no fingerprints')
@@ -58,24 +87,27 @@ def merged_stamps(pr, number, source):
 
 def fingerprint(files, pr=None):
     states = set()
-    changed_terms = any(f['filename'] in TERM_FILES for f in files)
-    if changed_terms and pr is None:
+    changed_terms = {f['filename'] for f in files if f['filename'] in TERM_FILES}
+    chapters = [f for f in files if MANUSCRIPT.fullmatch(f['filename'])]
+    if changed_terms and (not pr or not trusted_translation(pr) or len(chapters) != 1):
         return 'unknown'
-    for file in files:
-        if not MANUSCRIPT.fullmatch(file['filename']):
-            continue
+    for file in chapters:
         number = int(Path(file['filename']).stem[2:])
         source = chapter_paths(number)[0]
         if not file.get('sha') or file.get('status') == 'removed' or not source.exists():
             states.add('unknown')
             continue
-        # The files API identifies the immutable PR blob even for forked PRs.
         try:
-            blob = api(f'repos/{REPO}/git/blobs/{file["sha"]}')
-            header = HEADER.match(base64.b64decode(blob['content']).decode())
-            expected = merged_stamps(pr, number, source) if changed_terms else stamps(source.read_text())
+            # Contents API omits inline content above its size limit. Verify
+            # the immutable revision and read text with universal newlines.
+            if pr:
+                path = f'repos/{REPO}/contents/{file["filename"]}?ref={pr["head"]["sha"]}'
+            else:
+                path = f'repos/{REPO}/git/blobs/{file["sha"]}'
+            header = HEADER.match(bounded_content(path).decode().replace('\r\n', '\n').replace('\r', '\n'))
+            expected = merged_stamps(pr, changed_terms, number, source) if changed_terms else stamps(source.read_text())
             states.add('unknown' if not header else 'current' if header.groups() == expected else 'stale')
-        except (subprocess.CalledProcessError, ValueError, KeyError):
+        except (subprocess.SubprocessError, ValueError, KeyError):
             states.add('unknown')
     if 'stale' in states:
         return 'stale'

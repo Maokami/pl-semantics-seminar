@@ -33,6 +33,12 @@ class ReconcileTests(unittest.TestCase):
                 {'name': 'Handle agent failure', 'conclusion': 'failure'}]}]
         with patch('review_capacity.api', return_value={'jobs': jobs}):
             self.assertTrue(infra_start_failure(46928217536))
+            jobs.append({'name': 'safe_outputs', 'conclusion': 'failure', 'steps': []})
+            self.assertFalse(infra_start_failure(46928217536))
+            jobs.pop()
+            jobs[0]['steps'].append({'name': 'Execute agent', 'conclusion': 'failure'})
+            self.assertFalse(infra_start_failure(46928217536))
+            jobs[0]['steps'].pop()
             jobs[0]['steps'][0]['name'] = 'Execute agent'
             self.assertFalse(infra_start_failure(46928217536))
 
@@ -56,9 +62,9 @@ class ReconcileTests(unittest.TestCase):
     def test_pr70_status_and_followup_receipt(self):
         now = datetime(2026, 12, 2, 18, tzinfo=timezone.utc)
         pr = {'number': 70, 'title': '[Korean translation] chapter 2', 'user': {'login': 'github-actions[bot]'},
-              'base': {'ref': reconcile.BASE}, 'head': {'sha': '15d3bed', 'repo': {'full_name': reconcile.REPO}},
+              'base': {'ref': reconcile.BASE, 'sha':'8c44c25'}, 'head': {'sha': '15d3bed', 'repo': {'full_name': reconcile.REPO}},
               'updated_at': '2026-12-02T17:32:44Z'}
-        receipt = {'status': 'completed', 'conclusion': 'success', 'event': 'workflow_dispatch', 'display_title': 'Recover missing textbook verification', 'created_at': '2026-12-02T17:45:00Z'}
+        receipt = {'head_sha':'8c44c25', 'actor':{'login':'github-actions[bot]'}, 'status': 'completed', 'conclusion': 'success', 'event': 'workflow_dispatch', 'display_title': 'Recover missing textbook verification', 'created_at': '2026-12-02T17:45:00Z'}
         with patch.object(reconcile, 'api') as api:
             for state in (None, 'pending', 'success', 'failure'):
                 api.return_value = {'statuses': [{'context': 'Textbook verification', 'state': state}] if state else []}
@@ -110,7 +116,7 @@ class ReconcileTests(unittest.TestCase):
         head = {'sha': '8c44c25', 'commit': {'committer': {'date': '2026-12-02T17:00:56Z'}}}
         receipt = {'head_sha': head['sha'], 'head_branch': reconcile.BASE, 'head_repository': {'full_name': reconcile.REPO},
                    'event': 'workflow_dispatch', 'actor': {'login': 'github-actions[bot]'}, 'status': 'completed',
-                   'conclusion': 'success', 'created_at': '2026-12-02T17:20:56Z'}
+                   'conclusion': 'success', 'created_at': '2026-12-02T17:20:56Z', 'updated_at':'2026-12-02T17:58:00Z'}
         runs, writes = {}, []
         def api(path, payload=None):
             if path.endswith('/dispatches'):

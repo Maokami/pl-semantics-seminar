@@ -1,10 +1,13 @@
 """Recover missing workflow transitions from trusted repository state."""
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from itertools import takewhile
 import os
 import subprocess
 from pathlib import Path
 
 from feedback_actions import needs_book_check, published_head
+from merge_translation import owner_approved
 from reader_feedback import REPO, api, iter_pages, pages, trusted_proposal
 from review_capacity import infra_start_failure
 from translation_intake import queue, translation_blocker, translation_files, trusted_translation
@@ -15,6 +18,23 @@ TRANSLATE = 'korean-translation.lock.yml'
 FOLLOWUP = 'reader-feedback-followup.yml'
 PRODUCERS = (TRANSLATE, 'maintenance-triage.lock.yml', 'reader-feedback.lock.yml', 'seminar-brief.lock.yml')
 GRACE = timedelta(minutes=10)
+MAX_REQUESTS = 3
+MERGE = 'translation-merge.yml'
+RECOVERY_TITLE = 'Recover missing textbook verification'
+
+
+def bot_dispatch(run):
+    return run.get('event') == 'workflow_dispatch' and (run.get('actor') or {}).get('login') == 'github-actions[bot]'
+
+
+@contextmanager
+def isolate(label, errors):
+    try:
+        yield
+    except (subprocess.SubprocessError, ValueError, KeyError) as error:
+        errors.append(label)
+        report(f'{label} · {type(error).__name__}; check API access and retry.')
+
 
 
 def timestamp(value):
@@ -40,8 +60,13 @@ def needs_pages(head, runs, now):
     sha = head['sha']
     if now - timestamp(head['commit']['committer']['date']) < GRACE:
         return False
-    if any(r['head_sha'] == sha and (r['status'] != 'completed' or (r['conclusion'] == 'success'
-           and r['event'] == 'workflow_dispatch' and r['actor']['login'] == 'github-actions[bot]')) for r in runs):
+    current = [r for r in runs if r['head_sha'] == sha]
+    if any(r['status'] != 'completed' for r in current):
+        return False
+    receipts = [r for r in current if bot_dispatch(r)]
+    if sum(r['conclusion'] != 'success' for r in receipts) >= MAX_REQUESTS:
+        return False
+    if any(r['conclusion'] == 'success' and now - timestamp(r['updated_at']) < GRACE for r in receipts):
         return False
     deployed = published_head()
     if not deployed or deployed == sha:
@@ -71,7 +96,13 @@ def needs_translation(head, opened, runs):
         return False
     if not runs:
         return True
-    latest = runs[0]
+    cancelled = takewhile(lambda r: r.get('conclusion') == 'cancelled', runs)
+    if sum(r['head_sha'] == head['sha'] and bot_dispatch(r) for r in cancelled) >= MAX_REQUESTS:
+        return False
+    # A cancellation before admission is not evidence that intake ran.
+    latest = next((r for r in runs if r.get('conclusion') != 'cancelled'), None)
+    if latest is None:
+        return True
     if latest['head_sha'] != head['sha'] and input_fingerprint(latest['head_sha']) != input_fingerprint(head['sha']):
         return True
     since = latest['created_at']
@@ -86,60 +117,101 @@ def needs_translation(head, opened, runs):
     return False
 
 
-def needs_followup(opened, runs, now):
+def needs_followup(opened, runs, now, errors=None):
     if any(r['status'] != 'completed' for r in runs):
         return False
+    errors = [] if errors is None else errors
+    receipts = [r for r in runs if bot_dispatch(r) and r['display_title'] == RECOVERY_TITLE]
     for pr in opened:
         if (pr['user']['login'] != 'github-actions[bot]' or (pr['head'].get('repo') or {}).get('full_name') != REPO
                 or not (trusted_translation(pr) or trusted_proposal(pr))
                 or now - timestamp(pr['updated_at']) < GRACE):
             continue
-        statuses = api(f'{ROOT}/commits/{pr["head"]["sha"]}/status')['statuses']
-        existing = next((s for s in statuses if s['context'] == 'Textbook verification'), None)
-        if existing:
-            if needs_book_check(existing):
-                return True
+        # Followup checks all eligible heads in one batch. Bound unsuccessful
+        # automated batches per base independently of PR comment activity.
+        failures = sum(r['conclusion'] != 'success' and r['head_sha'] == pr['base']['sha'] for r in receipts)
+        if failures >= MAX_REQUESTS:
             continue
-        received = any(r['event'] == 'workflow_dispatch' and r['conclusion'] == 'success'
-                       and r['display_title'] == 'Recover missing textbook verification'
-                       and r['created_at'] >= pr['updated_at'] for r in runs)
-        if not received:
-            return True
+        with isolate(f'Followup PR #{pr["number"]}', errors):
+            statuses = api(f'{ROOT}/commits/{pr["head"]["sha"]}/status')['statuses']
+            existing = next((s for s in statuses if s['context'] == 'Textbook verification'), None)
+            if existing:
+                if needs_book_check(existing):
+                    return True
+            elif not any(r['conclusion'] == 'success' and r['created_at'] >= pr['updated_at'] for r in receipts):
+                return True
     return False
 
 
-def plan():
+def needs_merge(pr, head, runs, now):
+    # Reuse the owner decision. The dispatched merger independently checks
+    # chapter scope, live fingerprints, current verification and both revisions.
+    sha = pr['head']['sha']
+    statuses = api(f'{ROOT}/commits/{sha}/status')['statuses']
+    status = next((s for s in statuses if s['context'] == 'Textbook verification'), None)
+    if not status or status['state'] != 'success' or status['creator']['login'] != 'github-actions[bot]':
+        return False
+    reviews = pages(f'{ROOT}/pulls/{pr["number"]}/reviews')
+    if not owner_approved(reviews, sha):
+        return False
+    approvals = (r['submitted_at'] for r in reviews if r['state'] == 'APPROVED'
+                 and r['commit_id'] == sha and r['user']['login'].lower() == REPO.split('/')[0].lower())
+    since = max(status['created_at'], max(approvals))
+    receipts = [r for r in runs if bot_dispatch(r) and r['head_sha'] == head and r['created_at'] >= since]
+    return (len(receipts) < MAX_REQUESTS and not any(r['status'] != 'completed' for r in runs)
+            and not any(now - timestamp(r['created_at']) < GRACE for r in receipts))
+
+
+def plan(errors=None):
+    errors = [] if errors is None else errors
     head = api(f'{ROOT}/commits/{BASE}')
     now = datetime.now(timezone.utc)
-    opened = pages(f'{ROOT}/pulls?state=open&base={BASE}')
     since = head['commit']['committer']['date']
-    if needs_pages(head, history('pages.yml', since), now):
-        yield 'pages.yml', {}
-    translations = history(TRANSLATE)
-    request_translation = needs_translation(head, opened, translations)
-    if request_translation:
-        yield TRANSLATE, {}
-    bots = [pr for pr in opened if pr['user']['login'] == 'github-actions[bot]']
-    if bots and needs_followup(bots, history(FOLLOWUP, min(pr['updated_at'] for pr in bots)), now):
-        yield FOLLOWUP, {'retry_failed': 'false'}
+    with isolate('Pages', errors):
+        if needs_pages(head, history('pages.yml', since), now):
+            yield 'pages.yml', {}
+    opened = None
+    with isolate('Open PRs', errors):
+        opened = pages(f'{ROOT}/pulls?state=open&base={BASE}')
+    translations = None
+    request_translation = False
+    with isolate('Translation queue', errors):
+        translations = history(TRANSLATE)
+        if opened is not None:
+            request_translation = needs_translation(head, opened, translations)
+            if request_translation:
+                yield TRANSLATE, {}
+    bots = [pr for pr in opened or [] if pr['user']['login'] == 'github-actions[bot]']
+    if bots:
+        start = min(since, *(pr['updated_at'] for pr in bots))
+        with isolate('Verification history', errors):
+            if needs_followup(bots, history(FOLLOWUP, start), now, errors):
+                yield FOLLOWUP, {'retry_failed': 'false'}
+        candidates = [pr for pr in bots if not pr.get('draft', True) and trusted_translation(pr)]
+        if candidates:
+            with isolate('Merge history', errors):
+                runs = history(MERGE, start)
+                for pr in candidates:
+                    with isolate(f'Merge PR #{pr["number"]}', errors):
+                        if needs_merge(pr, head['sha'], runs, now):
+                            yield MERGE, {}
+                            break
     if (os.environ.get('TEXTBOOK_AI_MODE') or 'auto') != 'auto':
         return
     for workflow in PRODUCERS:
         if workflow == TRANSLATE and request_translation:
             continue
-        recent = translations if workflow == TRANSLATE else history(workflow)
-        if not recent:
-            continue
-        run = recent[0]
-        # Re-evaluate intake and capacity on the same revision. In particular,
-        # do not replay an owner's explicit request or an obsolete PR review.
-        automated = (run.get('event') in ('push', 'schedule', 'issues', 'issue_comment', 'workflow_run')
-                     or (run.get('event') == 'workflow_dispatch' and run['actor']['login'] == 'github-actions[bot]'))
-        if (automated and run['head_sha'] == head['sha'] and run['status'] == 'completed'
-                and run['conclusion'] == 'failure' and run['run_attempt'] == 1
-                and now - timestamp(run['created_at']) <= timedelta(hours=6)
-                and infra_start_failure(run['id'])):
-            yield 'rerun', int(run['id'])
+        with isolate(workflow, errors):
+            recent = translations if workflow == TRANSLATE else history(workflow)
+            if not recent:
+                continue
+            run = recent[0]
+            automated = run.get('event') in ('push', 'schedule', 'issues', 'issue_comment', 'workflow_run') or bot_dispatch(run)
+            if (automated and run['head_sha'] == head['sha'] and run['status'] == 'completed'
+                    and run['conclusion'] == 'failure' and run['run_attempt'] == 1
+                    and now - timestamp(run['created_at']) <= timedelta(hours=6)
+                    and infra_start_failure(run['id'])):
+                yield 'rerun', int(run['id'])
 
 
 def execute(action, value):
@@ -151,13 +223,17 @@ def execute(action, value):
 
 def main():
     dry = os.environ.get('RECONCILE_DRY_RUN', '').lower() == 'true'
-    actions = list(plan())
-    if not actions:
+    errors: list[str] = []
+    actions = list(plan(errors))
+    if not actions and not errors:
         report('Dry run · No action.' if dry else 'No action.')
     for action, value in actions:
-        if not dry:
-            execute(action, value)
-        report(f'{"Dry run" if dry else "Requested"} · {action} {value}')
+        with isolate(action, errors):
+            if not dry:
+                execute(action, value)
+            report(f'{"Dry run" if dry else "Requested"} · {action} {value}')
+    if errors:
+        raise RuntimeError('Incomplete reconciliation: ' + ', '.join(errors))
 
 
 def report(message):

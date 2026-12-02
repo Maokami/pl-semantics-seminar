@@ -57,7 +57,12 @@ def needs_book_check(existing, *, retry=False):
         match = re.fullmatch(r'https://github\.com/' + re.escape(REPO)
                              + r'/actions/runs/([0-9]+)', existing.get('target_url') or '')
         if match:
-            run = api(f'repos/{REPO}/actions/runs/{match[1]}')
+            try:
+                run = api(f'repos/{REPO}/actions/runs/{match[1]}')
+            except subprocess.CalledProcessError as error:
+                if '(HTTP 404)' in (error.stderr or ''):
+                    return True
+                raise
             if run['status'] != 'completed':
                 return False
         return True  # Recover a stale pending status after interruption.

@@ -1,5 +1,5 @@
 name: Reader feedback checks and decisions
-run-name: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.retry_failed == 'false' && 'Recover missing textbook verification' || github.event.pull_request.title || 'Reader feedback checks and decisions' }}
+run-name: ${{ github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && !github.event.inputs.published_sha && github.event.inputs.retry_failed == 'false' && 'Recover missing textbook verification' || github.event.pull_request.title || 'Reader feedback checks and decisions' }}
 on:
   workflow_run:
     workflows: [Continuous reader feedback, Continuous Korean translation, Continuous PR revision, Publish textbook]
@@ -143,7 +143,7 @@ jobs:
 
   wake_merge:
     needs: status
-    if: github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]'
+    if: always() && needs.status.result == 'success' && github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]'
     runs-on: ubuntu-latest
     permissions:
       actions: write

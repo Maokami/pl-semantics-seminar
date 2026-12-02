@@ -41,7 +41,7 @@ class MaintenanceStatusTests(unittest.TestCase):
                 return {'jobs': [{'name': 'agent', 'status': 'completed', 'conclusion': 'skipped'}]}
             return []
         with patch.object(status, 'unanswered_questions', return_value=[]), patch.object(status, 'translation_files', return_value=['Ch02']), patch.object(
-                status, 'fingerprint', return_value='current'), patch.object(status, 'head_checks', return_value=([], [])), patch.object(
+                status, 'fingerprint', side_effect=lambda files, pr: 'current' if pr['head']['sha'] == '15d3bed' else 'unknown'), patch.object(status, 'head_checks', return_value=([], [])), patch.object(
                 status, 'pages', side_effect=pages), patch.object(status, 'api', side_effect=api):
             data = status.snapshot()
         self.assertEqual(data['issues'][0]['merged_prs'], [24])

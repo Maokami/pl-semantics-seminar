@@ -1,6 +1,7 @@
 ---
 name: Continuous Korean translation
 on:
+  bots: ["github-actions[bot]"]
   push:
     branches: [curriculum-v1.2]
     paths: ['verso/PLBook/Ch*.lean', 'verso/PLBook/Translations/**', 'verso/PLBook/Glossary.lean', 'verso/term-evidence.json']
