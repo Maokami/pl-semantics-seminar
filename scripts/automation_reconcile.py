@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 from feedback_actions import needs_book_check, published_head
-from merge_translation import owner_approved
+from merge_translation import owner_approved, owner_review, verified_status
 from reader_feedback import REPO, api, iter_pages, pages, trusted_proposal
 from review_capacity import infra_start_failure
 from translation_intake import queue, translation_blocker, translation_files, trusted_translation
@@ -31,7 +31,7 @@ def bot_dispatch(run):
 def isolate(label, errors):
     try:
         yield
-    except (subprocess.SubprocessError, ValueError, KeyError) as error:
+    except (subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
         errors.append(label)
         report(f'{label} · {type(error).__name__}; check API access and retry.')
 
@@ -126,11 +126,11 @@ def needs_followup(opened, runs, now, base_sha, errors=None):
     if sum(r['conclusion'] != 'success' and r['head_sha'] == base_sha for r in receipts) >= MAX_REQUESTS:
         return False
     for pr in opened:
-        if (pr['user']['login'] != 'github-actions[bot]' or (pr['head'].get('repo') or {}).get('full_name') != REPO
-                or not (trusted_translation(pr) or trusted_proposal(pr))
-                or now - timestamp(pr['updated_at']) < GRACE):
-            continue
         with isolate(f'Followup PR #{pr["number"]}', errors):
+            if ((pr.get('user') or {}).get('login') != 'github-actions[bot]' or (pr['head'].get('repo') or {}).get('full_name') != REPO
+                    or not (trusted_translation(pr) or trusted_proposal(pr))
+                    or now - timestamp(pr['updated_at']) < GRACE):
+                continue
             statuses = api(f'{ROOT}/commits/{pr["head"]["sha"]}/status')['statuses']
             existing = next((s for s in statuses if s['context'] == 'Textbook verification'), None)
             if existing:
@@ -146,14 +146,14 @@ def needs_merge(pr, head, runs, now):
     # chapter scope, live fingerprints, current verification and both revisions.
     sha = pr['head']['sha']
     statuses = pages(f'{ROOT}/commits/{sha}/statuses')
-    status = next((s for s in statuses if s['context'] == 'Textbook verification'), None)
-    if not status or status['state'] != 'success' or status['creator']['login'] != 'github-actions[bot]':
+    status = verified_status(statuses)
+    if not status:
         return False
     reviews = pages(f'{ROOT}/pulls/{pr["number"]}/reviews')
     if not owner_approved(reviews, sha):
         return False
     approvals = (r['submitted_at'] for r in reviews if r['state'] == 'APPROVED'
-                 and r['commit_id'] == sha and r['user']['login'].lower() == REPO.split('/')[0].lower())
+                 and r['commit_id'] == sha and owner_review(r))
     since = max(status['created_at'], max(approvals))
     receipts = [r for r in runs if bot_dispatch(r) and r['head_sha'] == head and r['created_at'] >= since]
     return (len(receipts) < MAX_REQUESTS and not any(r['status'] != 'completed' for r in runs)
@@ -179,13 +179,21 @@ def plan(errors=None):
             request_translation = needs_translation(head, opened, translations)
             if request_translation:
                 yield TRANSLATE, {}
-    bots = [pr for pr in opened or [] if pr['user']['login'] == 'github-actions[bot]']
+    bots = []
+    candidates = []
+    start = since
+    for pr in opened or []:
+        with isolate(f'Open PR #{pr["number"]}', errors):
+            if (pr.get('user') or {}).get('login') != 'github-actions[bot]':
+                continue
+            start = min(start, pr['updated_at'])
+            bots.append(pr)
+            if not pr.get('draft', True) and trusted_translation(pr):
+                candidates.append(pr)
     if bots:
-        start = min(since, *(pr['updated_at'] for pr in bots))
         with isolate('Verification history', errors):
             if needs_followup(bots, history(FOLLOWUP, start), now, head['sha'], errors):
                 yield FOLLOWUP, {'retry_failed': 'false'}
-        candidates = [pr for pr in bots if not pr.get('draft', True) and trusted_translation(pr)]
         if candidates:
             with isolate('Merge history', errors):
                 runs = history(MERGE, start)

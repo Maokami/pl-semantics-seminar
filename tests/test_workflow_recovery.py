@@ -298,6 +298,10 @@ class WorkflowRecoveryTests(unittest.TestCase):
             ('latest pending', pr, [pending, success], [review], [], False),
             ('missing', pr, [], [review], [], False),
             ('untrusted', pr, [dict(success, creator={'login': 'reader'})], [review], [], False),
+            ('null PR author', dict(pr, user=None), statuses, [review], [], False),
+            ('null status author', pr, [dict(success, creator=None)], [review], [], False),
+            ('null review author', pr, statuses, [dict(review, user=None)], [], False),
+            ('other null review', pr, statuses, [dict(review, user=None), review], [], True),
             ('old approval', pr, statuses, [dict(review, commit_id='old')], [], False),
             ('draft', dict(pr, draft=True), statuses, [review], [], False),
             ('other bot PR', dict(pr, title='[Reader feedback]'), statuses, [review], [], False),
@@ -316,6 +320,8 @@ class WorkflowRecoveryTests(unittest.TestCase):
             self.assertTrue(path.endswith('/commits/' + reconcile.BASE))
             return head
         def pages(path):
+            if path.endswith('/unreadable/statuses'):
+                return None
             if path.endswith('/statuses'):
                 self.assertTrue(path.endswith(f'/commits/{sha}/statuses'))
                 return listed
@@ -327,11 +333,25 @@ class WorkflowRecoveryTests(unittest.TestCase):
             with self.subTest(case=label), patch.object(reconcile, 'api', side_effect=api), patch.object(
                     reconcile, 'pages', side_effect=pages), patch.object(reconcile, 'datetime', wraps=datetime) as clock, patch.object(
                     reconcile, 'history', side_effect=lambda wf, *args: runs if wf == reconcile.MERGE else []), patch.object(
-                    reconcile, 'needs_pages', return_value=False), patch.object(reconcile, 'needs_translation', return_value=False):
+                    reconcile, 'needs_pages', return_value=True), patch.object(reconcile, 'needs_translation', return_value=False), patch.object(
+                    reconcile, 'execute') as execute, patch.dict(os.environ, {'RECONCILE_DRY_RUN': 'false'}):
                 clock.now.return_value = now
-                errors = []
-                self.assertEqual(list(reconcile.plan(errors)), [(reconcile.MERGE, {})] if expected else [])
-                self.assertEqual(errors, [])
+                reconcile.main()
+                self.assertEqual([call.args for call in execute.call_args_list],
+                                 [('pages.yml', {})] + ([(reconcile.MERGE, {})] if expected else []))
+
+        listed, reviews = statuses, [review]
+        for broken, label in [(dict(pr, number=71, head=dict(pr['head'], sha='unreadable')), 'Merge PR #71'),
+                              (dict(pr, number=71, updated_at=None), 'Open PR #71')]:
+            def mixed_pages(path):
+                return [broken, pr] if '/pulls?' in path else pages(path)
+            with self.subTest(error=label), patch.object(reconcile, 'pages', side_effect=mixed_pages), patch.object(
+                    reconcile, 'api', side_effect=api), patch.object(reconcile, 'needs_pages', return_value=True), patch.object(
+                    reconcile, 'needs_translation', return_value=False), patch.object(reconcile, 'history', return_value=[]), patch.object(
+                    reconcile, 'execute') as execute, patch.dict(os.environ, {'RECONCILE_DRY_RUN': 'false'}):
+                with self.assertRaisesRegex(RuntimeError, label):
+                    reconcile.main()
+                self.assertEqual([call.args for call in execute.call_args_list], [('pages.yml', {}), (reconcile.MERGE, {})])
 
     def test_followup_cap_uses_current_tip_after_base_advances(self):
         old = '2020-01-01T00:00:00Z'

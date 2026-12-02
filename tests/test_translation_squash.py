@@ -114,7 +114,9 @@ class TranslationSquashTests(unittest.TestCase):
         def api(url):
             if '/compare/' in url:
                 return {'merge_base_commit': {'sha': 'ancestor'}}
-            data = (proposal if url.endswith('=head') else original + body).encode()
+            endpoint = f'repos/{intake.REPO}/contents/{path}?ref='
+            self.assertIn(url, (endpoint + 'head', endpoint + 'ancestor'))
+            data = {endpoint + 'head': proposal, endpoint + 'ancestor': original + body}[url].encode()
             return {'content': base64.b64encode(data).decode(), 'size': len(data), 'encoding': 'base64'}
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -153,4 +155,4 @@ class TranslationSquashTests(unittest.TestCase):
                     intake.merged_file(term, 'modified', 'ancestor', 'head')
                 glossary.write_text(proposed)
                 with self.assertRaisesRegex(ValueError, 'Oversize base'):
-                    intake.merged_stamps({term: 'modified'}, 'ancestor', 'head', 1, source)
+                    intake.merged_stamps({term: 'modified'}, 'ancestor', 'head', 1, source.read_text())

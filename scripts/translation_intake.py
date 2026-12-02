@@ -4,6 +4,7 @@ import os
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
+from time import monotonic
 from pathlib import Path
 import re
 import sys
@@ -16,7 +17,7 @@ MANUSCRIPT = re.compile(r'verso/PLBook/Translations/Ch\d{2}\.lean$')
 
 
 def trusted_translation(pr):
-    return (pr.get('user', {}).get('login') == 'github-actions[bot]'
+    return ((pr.get('user') or {}).get('login') == 'github-actions[bot]'
             and (pr.get('head', {}).get('repo') or {}).get('full_name') == REPO
             and pr.get('base', {}).get('ref') == 'curriculum-v1.2'
             and pr['title'].startswith('[Korean translation]'))
@@ -27,9 +28,11 @@ TERM_FILES = {'verso/PLBook/Glossary.lean', 'verso/term-evidence.json'}
 
 def translation_files(pr):
     files = pages(f'repos/{REPO}/pulls/{pr["number"]}/files')
-    if not any(MANUSCRIPT.fullmatch(f['filename']) for f in files):
+    chapters = {f['filename'] for f in files if MANUSCRIPT.fullmatch(f['filename'])}
+    if not chapters:
         return []
-    return [f for f in files if f['filename'] in TERM_FILES or MANUSCRIPT.fullmatch(f['filename'])]
+    relevant = chapters | TERM_FILES | {path.replace('/Translations/', '/') for path in chapters}
+    return [f for f in files if f['filename'] in relevant]
 
 
 MAX_INPUT_BYTES = 256 * 1024
@@ -70,25 +73,43 @@ def merged_file(path, status, ancestor, head):
     if status != 'modified':
         raise ValueError('Conflicting or unsupported file change')
     original = bounded_content(f'{endpoint}?ref={ancestor}')
+    if base == original:
+        return proposed
+    if proposed == original:
+        return base
+    # Use the squash strategy itself. Older supported Git versions cannot
+    # select ort's histogram algorithm with merge-file.
     with TemporaryDirectory() as tmp:
-        base_file, original_file, proposed_file = (Path(tmp) / name for name in ('base', 'ancestor', 'head'))
-        base_file.write_bytes(base)
-        original_file.write_bytes(original)
-        proposed_file.write_bytes(proposed)
-        merged = subprocess.run(['git', 'merge-file', '-p', '--', base_file, original_file, proposed_file],
-                                check=True, timeout=STAMP_TIMEOUT, capture_output=True).stdout
+        deadline = monotonic() + STAMP_TIMEOUT
+        env = {'PATH': os.environ['PATH'], 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull}
+
+        def git(*args):
+            subprocess.run(['git', '-c', 'user.name=Fingerprint', '-c', 'user.email=local@invalid', *args],
+                           cwd=tmp, env=env, check=True, capture_output=True, timeout=max(0, deadline - monotonic()))
+
+        target = Path(tmp) / 'content'
+        git('init', '-q', '--template=', '-b', 'ancestor')
+        target.write_bytes(original)
+        git('add', 'content')
+        git('commit', '-qm', 'ancestor')
+        for branch, content in (('proposal', proposed), ('base', base)):
+            git('switch', '-qc', branch, 'ancestor')
+            target.write_bytes(content)
+            git('commit', '-qam', branch)
+        git('merge', '--squash', '-s', 'ort', 'proposal')
+        merged = target.read_bytes()
     if len(merged) > MAX_INPUT_BYTES:
         raise ValueError('Oversize merged file')
     return merged
 
 
-def merged_stamps(changed_terms, ancestor, head, number, source):
+def merged_stamps(changed_terms, ancestor, head, number, english):
     # Only the trusted checkout supplies executable Python.
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
         (root / 'PLBook').mkdir()
         shutil.copyfile(ROOT / 'translation.py', root / 'translation.py')
-        shutil.copyfile(source, root / 'PLBook' / source.name)
+        (root / 'PLBook' / f'Ch{number:02}.lean').write_text(english)
         for path in sorted(TERM_FILES):
             relative = Path(path).relative_to('verso')
             target = root / relative
@@ -113,21 +134,32 @@ def fingerprint(files, pr=None):
     chapters = [f for f in files if MANUSCRIPT.fullmatch(f['filename'])]
     if changed_terms and (not pr or not trusted_translation(pr) or len(chapters) != 1):
         return 'unknown'
+    changes = {f['filename']: f for f in files}
     for file in chapters:
         number = int(Path(file['filename']).stem[2:])
         source = chapter_paths(number)[0]
-        if not file.get('sha') or file.get('status') == 'removed' or not source.exists():
+        english_path = file['filename'].replace('/Translations/', '/')
+        english_file = changes.get(english_path)
+        if english_file and not pr:
+            states.add('unknown')
+            continue
+        if not file.get('sha') or file.get('status') == 'removed' or (not source.exists() and not english_file):
             states.add('unknown')
             continue
         try:
             if pr:
                 head = pr['head']['sha']
-                ancestor = merge_ancestor(head) if changed_terms or file['status'] == 'modified' else None
+                ancestor = merge_ancestor(head) if changed_terms or english_file or file['status'] == 'modified' else None
                 content = merged_file(file['filename'], file['status'], ancestor, head)
             else:
                 content = bounded_content(f'repos/{REPO}/git/blobs/{file["sha"]}')
             header = HEADER.match(content.decode().replace('\r\n', '\n').replace('\r', '\n'))
-            expected = merged_stamps(changed_terms, ancestor, head, number, source) if changed_terms else stamps(source.read_text())
+            if english_file:
+                raw = merged_file(english_path, english_file['status'], ancestor, head)
+                english = raw.decode().replace('\r\n', '\n').replace('\r', '\n')
+            else:
+                english = source.read_text()
+            expected = merged_stamps(changed_terms, ancestor, head, number, english) if changed_terms else stamps(english)
             states.add('unknown' if not header else 'current' if header.groups() == expected else 'stale')
         except (subprocess.SubprocessError, ValueError, KeyError):
             states.add('unknown')
@@ -137,7 +169,7 @@ def fingerprint(files, pr=None):
 
 
 def translation_blocker(issue):
-    return ('pull_request' not in issue and issue.get('user', {}).get('login') == 'github-actions[bot]'
+    return ('pull_request' not in issue and (issue.get('user') or {}).get('login') == 'github-actions[bot]'
             and '<!-- gh-aw-workflow-id: korean-translation -->' in (issue.get('body') or ''))
 
 

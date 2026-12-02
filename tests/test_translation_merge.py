@@ -14,6 +14,8 @@ class TranslationMergeTests(unittest.TestCase):
                 'user': {'type': 'User', 'login': 'Maokami'}}
         self.assertTrue(merge.owner_approved([good, dict(good, state='COMMENTED')], 'head'))
         self.assertFalse(merge.owner_approved([good], 'new-head'))
+        self.assertFalse(merge.owner_approved([dict(good, user=None)], 'head'))
+        self.assertTrue(merge.owner_approved([good, dict(good, user=None)], 'head'))
         for state in ('CHANGES_REQUESTED', 'DISMISSED'):
             self.assertFalse(merge.owner_approved([good, dict(good, state=state)], 'head'))
         for user in ({'type': 'Bot', 'login': 'Maokami'}, {'type': 'User', 'login': 'reader'}):
@@ -33,7 +35,7 @@ class TranslationMergeTests(unittest.TestCase):
               'head': {'sha': 'head', 'repo': {'full_name': merge.REPO}}}
         good = {'context': 'Textbook verification', 'state': 'success', 'creator': {'login': 'github-actions[bot]'}}
         for latest in (good, dict(good, state='pending'), dict(good, state='failure'),
-                       dict(good, creator={'login': 'other'})):
+                       dict(good, creator={'login': 'other'}), dict(good, creator=None)):
             with patch.object(merge, 'pages', side_effect=[[pr], [], [], [latest, good]]), \
                  patch.object(merge, 'owner_approved', return_value=True), \
                  patch.object(merge, 'api', return_value={'object': {'sha': 'base'}}), \

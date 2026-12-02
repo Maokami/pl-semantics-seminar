@@ -15,11 +15,21 @@ def chapter_only(files):
             and all(f['status'] in ('added', 'modified') for f in files))
 
 
+def owner_review(review):
+    user = review.get('user') or {}
+    return user.get('type') == 'User' and user.get('login', '').lower() == REPO.split('/')[0].lower()
+
+
+def verified_status(statuses):
+    latest = next((s for s in statuses if s['context'] == 'Textbook verification'), None)
+    if latest and latest['state'] == 'success' and (latest.get('creator') or {}).get('login') == 'github-actions[bot]':
+        return latest
+    return None
+
+
 def owner_approved(reviews, sha):
-    owner = REPO.split('/')[0].lower()
     for review in reversed(reviews):
-        user = review['user']
-        if user['type'] != 'User' or user['login'].lower() != owner:
+        if not owner_review(review):
             continue
         if review['state'] in ('APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'):
             return review['state'] == 'APPROVED' and review['commit_id'] == sha
@@ -40,8 +50,7 @@ def merge_one():
             continue
         # The existing trusted book job posts this commit status on AI-authored PRs.
         statuses = pages(f'{root}/commits/{sha}/statuses')
-        latest = next((s for s in statuses if s['context'] == 'Textbook verification'), None)
-        if not latest or latest['state'] != 'success' or latest['creator']['login'] != 'github-actions[bot]':
+        if not verified_status(statuses):
             continue
         state = fingerprint(files, pr)
         if state != 'current':
