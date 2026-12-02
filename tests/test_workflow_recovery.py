@@ -1,10 +1,14 @@
 """Contracts at the Actions and Python boundaries for recovery."""
 import base64
+import json
+import os
+import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 import subprocess
 import sys
 import unittest
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import yaml
@@ -12,6 +16,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import automation_reconcile as reconcile
+import feedback_actions as feedback
 import merge_translation as merge
 import review_capacity as capacity
 import translation_intake as intake
@@ -25,8 +30,6 @@ class WorkflowRecoveryTests(unittest.TestCase):
     def test_merge_uses_proposed_terminology_and_current_base_chapter(self):
         # Add a term which occurs in Ch03 and regenerate its headers with the
         # canonical translation CLI. Only the fake API can supply this term.
-        from tempfile import TemporaryDirectory
-        import shutil
         name = 'verso/PLBook/Translations/Ch03.lean'
         glossary_path = 'verso/PLBook/Glossary.lean'
         glossary = (ROOT / glossary_path).read_text().replace('*\n  * metavariable\n',
@@ -59,14 +62,22 @@ class WorkflowRecoveryTests(unittest.TestCase):
                 writes.append(cmd)
                 return
             return original(cmd, *args, **kwargs)
-        for expected in (True, False):
-            with self.subTest(current=expected), patch.object(merge, 'pages', side_effect=[[pr], [], files, [status]]), patch.object(
-                    merge, 'owner_approved', return_value=True), patch.object(intake, 'api', side_effect=response), patch.object(
-                    merge, 'api', side_effect=response), patch.object(subprocess, 'run', side_effect=capture):
-                writes.clear()
-                self.assertEqual(merge.merge_one(), expected)
-                self.assertEqual(bool(writes), expected)
-            header = header.replace(header.splitlines()[0], '-- English SHA-256: ' + '0' * 64)
+        with TemporaryDirectory() as tmp:
+            base_chapter = Path(tmp, 'Ch03.lean')
+            shutil.copy(ROOT / 'verso/PLBook/Ch03.lean', base_chapter)
+            for expected in (True, False):
+                with self.subTest(current=expected), patch.object(merge, 'pages', side_effect=[[pr], [], files, [status]]), patch.object(
+                        merge, 'owner_approved', return_value=True), patch.object(intake, 'api', side_effect=response), patch.object(
+                        intake, 'chapter_paths', return_value=(base_chapter, None)), patch.object(merge, 'api', side_effect=response), patch.object(
+                        subprocess, 'run', side_effect=capture):
+                    writes.clear()
+                    self.assertEqual(merge.merge_one(), expected)
+                    self.assertEqual(bool(writes), expected)
+                with base_chapter.open('a') as stream:
+                    stream.write('New English source.\n')
+        self.assertEqual(intake.fingerprint(files), 'unknown')
+        with patch.object(intake, 'api', side_effect=response):
+            self.assertEqual(intake.fingerprint(files, dict(pr, head={'sha': 'newhead'})), 'unknown')
 
     def test_bot_verification_wakes_merge_after_status(self):
         job = workflow('reader-feedback-followup.yml')['jobs'].get('wake_merge', {})
@@ -136,8 +147,7 @@ class WorkflowRecoveryTests(unittest.TestCase):
                 self.assertTrue(reconcile.needs_pages(head, [dict(run, conclusion=conclusion)], now))
 
     def test_r2_ignores_document_only_commit(self):
-        import tempfile
-        with tempfile.TemporaryDirectory() as tmp:
+        with TemporaryDirectory() as tmp:
             def git(*args):
                 return subprocess.check_output(['git', '-C', tmp, '-c', 'user.name=CI', '-c', 'user.email=ci@example.org', *args], text=True).strip()
             git('init', '-q')
@@ -148,7 +158,6 @@ class WorkflowRecoveryTests(unittest.TestCase):
             git('commit', '-qm', 'chapter')
             previous = git('rev-parse', 'HEAD')
             run = {'head_sha': previous, 'created_at': '2026-12-02T17:00:00Z', 'status': 'completed'}
-            import os
             cwd = os.getcwd()
             try:
                 os.chdir(tmp)
@@ -186,3 +195,19 @@ class WorkflowRecoveryTests(unittest.TestCase):
         with patch.object(reconcile, 'api', return_value={'workflow_runs': [run]}):
             self.assertEqual(reconcile.history(reconcile.FOLLOWUP), [run])
             self.assertEqual(reconcile.history(reconcile.TRANSLATE), [])
+
+    def test_delayed_publish_event_cannot_replace_current_notification(self):
+        with TemporaryDirectory() as tmp, patch.object(feedback, 'published_head', return_value='deployed'), patch.object(feedback, 'pages') as reads:
+            event = Path(tmp, 'event')
+            event.write_text(json.dumps({'workflow_run': {'name': 'Publish textbook', 'head_sha': 'superseded'}}))
+            with patch.dict(os.environ, {'GITHUB_EVENT_NAME': 'workflow_run', 'GITHUB_EVENT_PATH': str(event)}):
+                feedback.main()
+                reads.assert_not_called()
+
+    def test_intake_skips_unrelated_files_and_holds_open_blocker(self):
+        issue = {'user': {'login': 'github-actions[bot]'}, 'html_url': 'issue/6',
+                 'body': '<!-- gh-aw-workflow-id: korean-translation -->'}
+        with patch.object(intake, 'queue', return_value=[3]), patch.object(intake, 'pages', return_value=[{}, issue]):
+            self.assertEqual(intake.select(), (None, 'Agent reported a blocker: issue/6'))
+        with patch.object(intake, 'pages', return_value=[{'filename': 'verso/PLBook/Glossary.lean'}]):
+            self.assertEqual(intake.translation_files({'number': 71}), [])
