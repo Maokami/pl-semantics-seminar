@@ -1,4 +1,4 @@
--- English SHA-256: 494fa0937aa2b2567385721aef1b3392ac184f5a7497208a346818f31e76f802
+-- English SHA-256: 779b417beeba5ffd206d466e4eda6d4fd18852cef88bf6c2f454c908b692a402
 -- Terminology SHA-256: c44dd512a02e2a93f15463fc315cfe6de1a24fca9d6721bdf69206f476d97686
 import PLBook.Disclosure
 import PLBook.IMP.Determinacy
@@ -20,11 +20,11 @@ tag := "ch02-s1"
 
 $`\mathrm{eval}(e,\sigma)`와 $`\sigma[x\mapsto n]`은 1회차 정의 1.2–1.3에서와 같이 쓴다. 예를 들어 $`\sigma(x)=1`인 상태에서 검사 $`x\le2`는 참이다.
 
-*조건식*은 여섯 가지 형태 중 하나다.
+조건식은 여섯 가지 형태 중 하나다.
 
 $$`b ::= \mathsf{true}\mid\mathsf{false}\mid(e_1=e_2)\mid(e_1\le e_2)\mid\neg b\mid(b_1\land b_2).`
 
-그 값 $`B(b,\sigma)`는 불리언이다. 상수는 자기 자신의 값을 준다. 비교는 두 피연산자의 $`\sigma`에서의 정숫값을 검사한다. 부정은 참과 거짓을 맞바꾼다. 논리곱은 두 피연산자가 모두 참을 돌려줄 때, 그리고 그때에 한해 참을 돌려준다. 프로그램에서 $`e_1<e_2`는 $`\neg(e_2\le e_1)`의, $`e_1\ne e_2`는 $`\neg(e_1=e_2)`의, $`b_1\lor b_2`는 $`\neg(\neg b_1\land\neg b_2)`의 약기다.
+그 값 $`B(b,\sigma)`는 불리언이다. 가드 안에서 $`\mathsf{true}`와 $`\mathsf{false}`는 상수식이고 $`=, \le, \neg, \land`는 언어의 기호다. 상수를 평가하면 $`B(\mathsf{true},\sigma)=\mathsf{true}`, $`B(\mathsf{false},\sigma)=\mathsf{false}`이다. 각 등식의 오른쪽에서는 같은 기호가 메타 수준의 불리언 값을 나타낸다. 예를 들어 $`B(x\le2,\sigma)=\mathsf{true}`는 정수 $`\sigma(x)`와 2가 $`\sigma(x)\le2`를 만족할 때, 그리고 그때에 한해 성립한다. 비교는 두 피연산자의 $`\sigma`에서의 정숫값을 검사한다. 부정은 참과 거짓을 맞바꾼다. 논리곱은 두 피연산자가 모두 참을 돌려줄 때, 그리고 그때에 한해 참을 돌려준다. 프로그램에서 $`e_1<e_2`는 $`\neg(e_2\le e_1)`의, $`e_1\ne e_2`는 $`\neg(e_1=e_2)`의, $`b_1\lor b_2`는 $`\neg(\neg b_1\land\neg b_2)`의 약기다.
 
 $$`c ::= \mathsf{skip}\mid x:=e\mid(c_1;c_2)\mid
 \mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2\mid
@@ -43,7 +43,7 @@ tag := "ch02-s2"
 
 1회차에서는 평가를 $`\sigma\vdash e\Downarrow n`으로 썼다. 명령 $`c`에 대해 *실행 판단* $`\sigma\vdash c\Downarrow\sigma'`은 $`c`를 상태 $`\sigma`에서 시작하면 상태 $`\sigma'`에서 종료한다고 주장한다.
 
-*정의 2.1 (실행 판단).* *큰걸음 의미론*에서 판단은 계산 전체를 그 결과와 연결한다. 다음 여섯 규칙이 $`\sigma\vdash c\Downarrow\sigma'`을 정의한다. 이 판단은 유한한 유도가 있을 때, 그리고 그때에 한해 성립한다. skip은 상태를 그대로 둔다. 대입은 우변을 처음 상태에서 평가한다. *순차 합성*은 두 번째 명령을 첫 번째 명령의 최종 상태에서 실행한다. 순차 규칙은 두 전제를 중간 상태 $`\sigma_1`로 묶는다.
+*정의 2.1 (실행 판단).* *큰걸음 의미론*에서 판단은 계산 전체를 그 결과와 연결한다. 다음 여섯 규칙이 $`\sigma\vdash c\Downarrow\sigma'`을 정의한다. 이 판단은 유한한 유도가 있을 때, 그리고 그때에 한해 성립한다. skip은 상태를 그대로 둔다. 대입은 정의 1.3의 함수 $`\mathrm{eval}`을 써서 우변을 처음 상태에서 평가한다. 정리 1.1에 따라, 대입되는 값에 대한 식의 유도를 요구해도 정확히 같은 갱신이 나온다. 규칙은 마찬가지로 가드를 $`B`로 계산한다. *순차 합성*은 두 번째 명령을 첫 번째 명령의 최종 상태에서 실행한다. 순차 규칙은 두 전제를 중간 상태 $`\sigma_1`로 묶는다.
 
 $$`\frac{}{\sigma\vdash\mathsf{skip}\Downarrow\sigma}\qquad
 \frac{}{\sigma\vdash x:=e\Downarrow\sigma[x\mapsto\mathrm{eval}(e,\sigma)]}`
@@ -54,8 +54,6 @@ $`I=\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d`에 대해, $`k`는 $`B(b
 
 $$`\frac{\sigma\vdash k\Downarrow\sigma'}{\sigma\vdash I\Downarrow\sigma'}`
 
-$`B(b,\sigma)`의 값을 참 또는 거짓으로 고정하면 *파생 규칙*이 된다. 그 인스턴스는 각각 정의 규칙을 한 번 적용해 얻어진다. 가드 $`b` 자체는 바뀌지 않는다.
-
 $`W=\mathsf{while}\ b\ \mathsf{do}\ c`라 쓰자. 아래 규칙의 선 위에 있는 가드 검사는 *측면 조건*이다. 불리언 함수를 계산하여 각 등식을 확인한다. 선 위의 실행 판단, 곧 규칙의 실행 전제만이 하위 유도를 요구한다. 가드가 거짓이면 반복이 끝난다. 가드가 참이면 본문의 실행과, 본문의 최종 상태에서 시작하는 반복문의 추가 실행이 모두 필요하다.
 
 $$`\frac{B(b,\sigma)=\mathsf{false}}{\sigma\vdash W\Downarrow\sigma}\qquad
@@ -65,7 +63,7 @@ $$`\frac{B(b,\sigma)=\mathsf{false}}{\sigma\vdash W\Downarrow\sigma}\qquad
 
 반복 진행 규칙에서 본문을 실행하면 $`\sigma_1`이 나온다. 재귀 전제는 $`\sigma_1`에서 가드를 다시 검사한다. 그 전제의 명령은 뿌리의 명령과 구문적으로 똑같다. 따라서 유한한 유도에 같은 명령이 붙은 노드가 여러 개 있을 수 있다.
 
-*조건문, 참과 거짓의 경우.* 단일 조건 규칙은 다음 두 파생 규칙으로 특수화된다.
+*조건문, 참과 거짓의 경우.* $`B(b,\sigma)`의 값을 고정하면 *파생 규칙*이 된다. 그 인스턴스는 각각 단일 조건 규칙을 한 번 적용해 얻어진다. 두 파생 규칙 모두 명령에 가드 $`b`를 남겨 두고 그 값을 측면 조건으로 기록한다.
 
 $$`\frac{B(b,\sigma)=\mathsf{true}\quad \sigma\vdash c\Downarrow\sigma'}{\sigma\vdash I\Downarrow\sigma'}
 \qquad
@@ -88,11 +86,13 @@ $$`\frac{\dfrac{}{\sigma\vdash x:=1\Downarrow\sigma_1}\qquad
 \dfrac{}{\sigma_1\vdash y:=x+3\Downarrow\sigma'}}
 {\sigma\vdash(x:=1\,;\,y:=x+3)\Downarrow\sigma'}`
 
-뿌리에서 위로 읽으면 바로 이 $`\sigma_1`이 증인으로 복원된다.
+뿌리에서 위로 읽으면 바로 이 $`\sigma_1`이 두 전제가 공유하는 상태로 복원된다.
 
 *명제 2.2 (순차 역전).* 모든 명령 $`c,d`와 상태 $`\sigma,\sigma'`에 대해,
 
 $$`\sigma \vdash c\ \text{;}\ d \Downarrow \sigma'\Longleftrightarrow\exists \sigma_1 \in \Sigma,\; (\sigma \vdash c \Downarrow \sigma_1) \land (\sigma_1 \vdash d \Downarrow \sigma').`
+
+여기서 $`\exists`는 “…가 존재한다”라고 읽고, $`\land`는 같은 상태에 대해 성립해야 하는 두 주장을 잇는다. 두 주장이 모두 성립하는 상태 $`\sigma_1`을 *증인*(witness)이라 한다.
 
 *증명.* $`D`가 $`\sigma\vdash(c;d)\Downarrow\sigma'`의 유도라고 하자. 그 마지막 규칙을 살펴본다.
 
@@ -109,11 +109,18 @@ $$`\sigma \vdash c\ \text{;}\ d \Downarrow \sigma'\Longleftrightarrow\exists \si
 tag := "ch02-s4"
 %%%
 
-$`\sigma(x) = 0`에서 `while x < 1 do x := x + 1`을 보자. [A.4](imp-card/index.html#imp-a4)에 따라 $`e_1<e_2`는 $`\neg(e_2\le e_1)`의 약기이므로, 이 가드는 $`\neg(1\le x)`를 검사한다. $`\sigma_1 = \sigma\left\lbrack {x\mapsto 1} \right\rbrack`이라 쓰자. $`\sigma`에서 가드는 참이고 본문에는 $`\sigma_1`로 끝나는 대입 유도가 있다. $`\sigma_1`에서 가드는 거짓이므로 반복 종료 규칙이 $`\sigma_1 \vdash W \Downarrow \sigma_1`을 준다. 이것들이 바로 $`\sigma \vdash W \Downarrow \sigma_1`에 대한 반복 진행 규칙의 전제다. 이 증명에는 본문의 실행이 한 번, 가드의 검사가 두 번 들어 있다.
+$`W`를 $`\sigma(x) = 0`에서의 `while x < 1 do x := x + 1`이라 하자. [A.4](imp-card/index.html#imp-a4)에 따라 $`e_1<e_2`는 $`\neg(e_2\le e_1)`의 약기이므로, 이 가드는 $`\neg(1\le x)`를 검사한다. $`\sigma_1 = \sigma\left\lbrack {x\mapsto 1} \right\rbrack`이라 쓰자. $`\sigma`에서 가드는 참이고 본문에는 $`\sigma_1`로 끝나는 대입 유도가 있다. $`\sigma_1`에서 가드는 거짓이므로 반복 종료 규칙이 $`\sigma_1 \vdash W \Downarrow \sigma_1`을 준다. 가드를 $`b`라 쓰면 트리에서 두 검사를 모두 볼 수 있다.
 
-*실행 유도의 높이*는 마지막 규칙에 실행 전제가 없으면 0이다. 그렇지 않으면 직접 실행 하위 유도 가운데 가장 큰 높이에 1을 더한 값이다. 이 예에서 대입 규칙과 반복 종료 규칙으로 끝나는 유도는 각각 높이가 0이다. 이 둘을 반복 진행 규칙으로 잇는 유도의 높이는 1이다. 불리언 검사는 정의 2.1의 측면 조건이다.
+$$`\frac{B(b,\sigma)=\mathsf{true}\qquad
+\dfrac{}{\sigma\vdash x:=x+1\Downarrow\sigma_1}\qquad
+\dfrac{B(b,\sigma_1)=\mathsf{false}}{\sigma_1\vdash W\Downarrow\sigma_1}}
+{\sigma\vdash W\Downarrow\sigma_1}`
 
-이 관계는 종료하는 실행에 관한 정보를 준다. $`W=\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}`라 쓰자. 결론이 $`\sigma\vdash W\Downarrow\sigma'` 꼴인 유한 트리는 없다. 그런 트리가 있다고 가정하고, 두 끝점 $`\sigma,\sigma'`에 대해 높이가 가장 작은 것을 택하자. 반복문 판단을 결론으로 하는 규칙은 반복 종료 규칙과 반복 진행 규칙뿐이다. 반복 종료 규칙은 $`B(\mathsf{true},\sigma)=\mathsf{false}`를 요구하지만 상수의 값은 참이므로, 마지막 규칙은 반복 진행 규칙이다. 그 본문 전제는 어떤 상태 $`\sigma_1`에 대한 $`\sigma\vdash\mathsf{skip}\Downarrow\sigma_1`이다. skip 판단을 결론으로 하는 규칙은 skip 규칙뿐이므로 역전에 의해 $`\sigma_1=\sigma`이다. 따라서 그 반복 전제는 $`\sigma\vdash W\Downarrow\sigma'`, 즉 똑같은 판단이고, 높이의 정의에 의해 그 하위 유도의 높이는 더 작다. 이는 높이가 가장 작은 트리를 택했다는 데 모순된다. 무한 경로에 대한 긍정적인 설명은 5회차에서 다룬다.
+*실행 유도의 높이.* 마지막 규칙에 실행 전제가 없으면 유도의 높이는 0이다. 그렇지 않으면 직접 실행 하위 유도 가운데 가장 큰 높이에 1을 더한 값이다.
+
+이 예에서 대입 규칙과 반복 종료 규칙으로 끝나는 유도는 각각 높이가 0이다. 이 둘을 반복 진행 규칙으로 잇는 유도의 높이는 1이다. 불리언 검사는 정의 2.1의 측면 조건이다.
+
+이 관계는 종료하는 실행에 관한 정보를 준다. $`\Omega=\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}`라 쓰자. 결론이 $`\sigma\vdash\Omega\Downarrow\sigma'` 꼴인 유한 트리는 없다. 그런 트리가 있다고 가정하고, 두 끝점 $`\sigma,\sigma'`에 대해 높이가 가장 작은 것을 택하자. 반복문 판단을 결론으로 하는 규칙은 반복 종료 규칙과 반복 진행 규칙뿐이다. 반복 종료 규칙은 $`B(\mathsf{true},\sigma)=\mathsf{false}`를 요구하지만 상수의 값은 참이므로, 마지막 규칙은 반복 진행 규칙이다. 그 본문 전제는 어떤 상태 $`\sigma_1`에 대한 $`\sigma\vdash\mathsf{skip}\Downarrow\sigma_1`이다. skip 판단을 결론으로 하는 규칙은 skip 규칙뿐이므로 역전에 의해 $`\sigma_1=\sigma`이다. 따라서 그 반복 전제는 $`\sigma\vdash\Omega\Downarrow\sigma'`, 즉 똑같은 판단이고, 높이의 정의에 의해 그 하위 유도의 높이는 더 작다. 이는 높이가 가장 작은 트리를 택했다는 데 모순된다. [1회차 따름정리 1.2](chapter-01/index.html#ch01-s5)가 예견했듯이 실행은 전체적이지 않아도 결정적일 수 있다. 이 반복문에는 최종 상태가 없고, 3회차에서는 각 명령이 주어진 입력에서 최종 상태를 많아야 하나만 가짐을 보일 것이다. 무한 경로에 대한 긍정적인 설명은 5회차에서 다룬다.
 
 # 연습문제
 %%%
@@ -141,19 +148,19 @@ number := false
 :::disclosure
 전제
 
-첫 번째 대입은 $`\mu=\sigma[x\mapsto1]`을 준다. 두 번째는 $`\mu(x)`를 읽으므로 $`\tau=\mu[y\mapsto4]`를 준다.
+첫 번째 대입은 $`\sigma_1=\sigma[x\mapsto1]`을 준다. 두 번째는 $`\sigma_1(x)`를 읽으므로 $`\sigma'=\sigma_1[y\mapsto4]`를 준다.
 :::
 
 :::disclosure
 결론
 
-순차 합성이 $`\mu`에서 두 전제를 결합하여 $`\sigma\vdash(x:=1;\ y:=x+3)\Downarrow\tau`를 유도한다.
+순차 합성이 $`\sigma_1`에서 두 전제를 결합하여 $`\sigma\vdash(x:=1;\ y:=x+3)\Downarrow\sigma'`를 유도한다.
 :::
 
 :::disclosure
 증명 개요
 
-순차 합성 유도의 마지막 규칙을 역전하여 증인과 두 전제를 얻는다. 거꾸로, 주어진 전제 트리들을 순차 규칙으로 결합한다.
+두 대입 공리를 잎으로 쓰고 순차 규칙으로 이어 붙인다. 뿌리에서 위로 읽으면 왼쪽 잎은 $`\sigma_1=\sigma[x\mapsto1]`에서 끝나고 오른쪽 잎은 그 상태에서 시작한다. 두 번째 대입이 1을 읽고 4를 계산하는 곳이 바로 여기다.
 :::
 ::::
 
