@@ -47,7 +47,7 @@ class ReconcileTests(unittest.TestCase):
         head = {'sha': '8c44c25', 'commit': {'committer': {'date': '2026-12-02T17:00:56Z'}}}
         closed = {'number': 49, 'closed_at': '2026-12-02T17:20:44Z', 'updated_at': '2026-12-02T17:20:44Z'}
         with patch.object(reconcile, 'queue', return_value=[3]), patch.object(
-                reconcile, 'translation_files', return_value=['Ch03']), patch.object(reconcile, 'pages', return_value=[closed, {'updated_at': '2026-12-01T00:00:00Z'}]):
+                reconcile, 'translation_files', return_value=['Ch03']), patch.object(reconcile, 'pages', return_value=[dict(closed, closed_at='2026-12-01T00:00:00Z'), closed, {'updated_at': '2026-12-01T00:00:00Z'}]):
             run = {'head_sha': head['sha'], 'created_at': '2026-12-02T17:01:00Z'}
             self.assertTrue(reconcile.needs_translation(head, [], [run]))
             self.assertFalse(reconcile.needs_translation(head, [closed], []))
@@ -163,6 +163,13 @@ class ReconcileTests(unittest.TestCase):
                 api.return_value = {'status': 'identical'}
                 feedback_actions.main()
                 notify.assert_called_with(pr, published=True, revision=sha)
+                with patch.dict(os.environ, {'GITHUB_EVENT_NAME': 'workflow_run'}):
+                    for trigger in ('schedule', 'pull_request'):
+                        event.write_text(json.dumps({'workflow_run': {'name': 'Publish textbook', 'event': trigger,
+                                                    'head_branch': reconcile.BASE, 'head_sha': sha}}))
+                        notify.reset_mock()
+                        feedback_actions.main()
+                        self.assertEqual(notify.called, trigger == 'schedule')
 
     def test_history_reads_past_unrelated_runs(self):
         run = {'head_branch': reconcile.BASE, 'head_repository': {'full_name': reconcile.REPO}, 'created_at': '2026-12-02T17:28:00Z'}

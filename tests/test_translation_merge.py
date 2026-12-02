@@ -63,3 +63,7 @@ class TranslationMergeTests(unittest.TestCase):
         with patch.object(merge, 'pages', side_effect=[[pr], []]), patch.object(merge.subprocess, 'run') as run:
             self.assertFalse(merge.merge_one())
             run.assert_not_called()
+        with patch.object(merge, 'pages', side_effect=[[pr], [], []]), patch.object(
+                merge, 'owner_approved', return_value=True), patch.object(merge.subprocess, 'run') as run:
+            self.assertFalse(merge.merge_one())
+            run.assert_not_called()
