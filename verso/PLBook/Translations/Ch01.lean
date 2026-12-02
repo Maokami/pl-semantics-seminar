@@ -1,5 +1,5 @@
--- English SHA-256: 09830ac9d667e1fd9ae11f6e40dac1b0c49102901c8805403bb641299a04be9f
--- Terminology SHA-256: dbabedb83007d4755d0fff6447847c030d361ea63ff1b7dac1702c7d925b82c3
+-- English SHA-256: 33a1f0f7bf23a60665de3858f3ea4a29ecf28e209912ccadef32620cc0e41712
+-- Terminology SHA-256: 93a9744c028b9b3b44a4dd1231e067d6e476cb557d9164ef34b28799ddbe4937
 import PLBook.Disclosure
 import PLBook.IMP.Arithmetic
 
@@ -73,6 +73,8 @@ $$`\begin{aligned}
 
 여기서 $`\mathrm{eval}:E\times\Sigma\to\mathbb Z`이다. 구문과 값을 구별할 수 있도록 생성자를 드러내어 썼다. $`\operatorname{lit}(n)`은 식 트리이고, 오른쪽의 $`n`은 정수다. 덧셈을 정의하는 등식에서 $`\operatorname{add}:E\times E\to E`는 트리를 만들고, 오른쪽의 $`+:\mathbb Z\times\mathbb Z\to\mathbb Z`는 두 정수 값을 더한다. 뺄셈을 정의하는 등식도 같은 방식으로 구별된다.
 
+앞 절에서는 어떤 식을 만들 수 있는지 정의했다. 이제 평가로 각 식의 의미를 정의한다. 식 하나의 의미는 상태를 받아 정수를 돌려주는 함수로 볼 수 있다. 덧셈식의 의미는 두 부분 식의 의미로부터 정해지며, 뺄셈식도 마찬가지다. 이 성질을 *합성성*(compositionality)이라고 한다. 이처럼 구문을 수학적 대상으로 합성적으로 해석하는 것은 *표시적 의미론*(denotational semantics)의 한 예다. 평가 함수는 그런 해석의 하나이며, 표시적 의미론 전체를 가리키는 다른 이름이 아니다. 표시 $`\llbracket e\rrbracket`의 표기와 자세한 설명은 더 읽을거리 「구문과 의미」에 있다.
+
 *대상 언어*(object language)는 이 트리들이 식으로 나타내는 언어다. *메타언어*(metalanguage)는 대상 언어를 설명하는 데 쓰는 언어이며, 여기서는 트리·함수·정수를 다루는 수학이다. 평가 등식 전체는 메타언어로 쓴 명제이고, 평가 함수의 첫 번째 인자가 대상 언어의 식을 나타낸다.
 
 아래에서는 $`\operatorname{lit}(n)`, $`\operatorname{var}(x)`, $`\operatorname{add}(e_1,e_2)`, $`\operatorname{sub}(e_1,e_2)`를 계속 $`n`, $`x`, $`e_1+e_2`, $`e_1-e_2`로 줄여 쓴다. 표기만 줄였을 뿐 같은 식을 가리킨다. Lean 형식화에서도 식의 생성자와 그 값에 대한 연산을 구분한다.
@@ -96,11 +98,13 @@ $`\sigma[x\mapsto8]`에서는 $`\operatorname{var}(x)`에서 조회하는 값만
 tag := "ch01-s4"
 %%%
 
-앞에서 $`\sigma(x)=3`일 때 $`\mathrm{eval}`로 $`x+4`를 계산해 $`7`을 얻었다. 이번에는 답을 먼저 적어 보자. “이 상태에서 이 식의 값은 7이다.” 이 주장이 옳다는 것을 어떻게 보일 수 있을까?
+앞 절에서는 식과 상태를 받아 정수를 돌려주는 함수를 정의했다. 이번에는 다른 방법으로 식의 의미를 정의해 보자.
+
+상태에서 $`x`의 값이 $`3`이라고 하자. $`x`의 값이 $`3`이고 $`4`의 값이 $`4`라는 두 사실을 알고 있다면, $`x+4`의 값이 $`7`이라는 새로운 사실을 얻을 수 있다. 이처럼 이미 성립하는 주장들로부터 어떤 새로운 주장을 얻을 수 있는지를 정하는 규칙을 *추론 규칙*(inference rule)이라고 한다. 이러한 규칙들을 이용하면 평가 함수를 호출하지 않고도 어떤 식이 어떤 값으로 평가되는지를 정의할 수 있다. 어떤 주장은 다른 주장 없이 곧바로 얻을 수 있고, 어떤 주장은 앞서 얻은 주장들을 결합해 얻는다. 이번 절에서는 이 방법으로 식의 평가 관계를 정의한다. 앞 절의 평가 함수와 같은 결과를 주는지는 다음 절에서 증명한다. 식의 집합은 생성자를 유한 번 적용해 정의했고, 평가 관계는 추론 규칙을 유한 번 적용해 정의한다.
 
 “상태 $`\sigma`에서 식 $`e`의 값은 $`n`이다”라는 주장을 *평가 판단*이라 하고 $`\sigma \vdash e \Downarrow n`으로 쓴다. $`\sigma\vdash x+4\Downarrow7`도, $`\sigma\vdash x+4\Downarrow8`도 이렇게 쓸 수 있다. 아래 규칙은 이 가운데 어떤 판단에 증명이 있는지를 정한다.
 
-*추론 규칙*에서는 가로선 위에 전제를, 아래에 결론을 적는다. 모든 전제를 정당화하면 결론도 정당화된다. 전제가 없는 규칙을 *공리*(axiom)라고 한다. 평가에는 규칙 네 개를 쓴다. $`n`과 마찬가지로 $`n_1`과 $`n_2`도 정수를 나타낸다.
+추론 규칙은 가로선 위에 전제를, 아래에 결론을 적어 나타낸다. 모든 전제를 정당화하면 결론도 정당화된다. 전제가 없는 규칙을 *공리*(axiom)라고 한다. 평가에는 규칙 네 개를 쓴다. $`n`과 마찬가지로 $`n_1`과 $`n_2`도 정수를 나타낸다.
 
 *정의 1.4 (평가 판단).* $`\sigma\vdash e\Downarrow n`이 성립한다는 것은 전제가 없는 규칙에서 출발해 아래 규칙들을 유한 번 적용하여 이 판단을 얻을 수 있다는 뜻이다.
 
@@ -121,7 +125,7 @@ $$`\frac{\sigma\vdash e_1\Downarrow n_1\quad \sigma\vdash e_2\Downarrow n_2}{\si
 
 $$`\dfrac{\dfrac{\vphantom{\sigma}}{\sigma \vdash \operatorname{var}(x) \Downarrow 3}\qquad\dfrac{\vphantom{\sigma}}{\sigma \vdash \operatorname{lit}(4) \Downarrow 4}}{\sigma \vdash \operatorname{add}\left( {\operatorname{var}(x),\operatorname{lit}(4)} \right) \Downarrow 7}`
 
-이 규칙들은 식을 어떻게 평가하는지를 기술한다. 이것이 *운영적 의미론*(operational semantics)이다. 각 판단은 $`x+4`에 대한 뿌리 판단처럼 식 전체의 결과를 주기 때문에 이 형식을 *큰걸음*(big-step)이라고 한다. [5장](chapter-05/index.html#ch05-s1)에서는 명령이 한 걸음 실행되는 규칙을 다룬다.
+이처럼 프로그램의 실행을 규칙으로 기술하는 의미론을 *운영적 의미론*(operational semantics)이라고 한다. 여기서는 네 추론 규칙으로 정의한 평가 관계가 산술식의 운영적 의미론이다. 평가 판단은 개별 주장이고, 추론 규칙은 판단을 유도하는 방법이며, 운영적 의미론은 그 규칙들이 정의하는 관계다. 각 판단은 $`x+4`에 대한 뿌리 판단처럼 실행의 한 단계가 아니라 식 전체의 평가 결과를 나타내므로, 이 형식을 *큰걸음 운영적 의미론*(big-step operational semantics)이라고 한다. [5장](chapter-05/index.html#ch05-s1)에서는 명령이 한 걸음 실행되는 규칙을 다룬다.
 
 $`8`도 정당화할 수 있을까? 트리를 만드는 과정을 거꾸로 읽어 보자. 이런 방식으로 만들어진 어떤 트리의 결론이 $`\sigma\vdash x+4\Downarrow n`라고 하자.
 
@@ -152,6 +156,8 @@ tag := "ch01-s5"
 %%%
 
 지금까지 $`x+4`에 대해 두 가지를 보았다. 규칙으로 계산기와 같은 답 $`7`을 얻을 수 있었고, 다른 답을 얻을 수는 없었다. 여기서 변수 공리만 빠뜨렸다고 생각해 보자. 계산기는 여전히 $`7`을 돌려주지만, 이제 $`x`의 값을 뒷받침할 규칙이 없어 덧셈의 유도를 완성할 수 없다. 네 규칙을 모두 갖추었을 때는 어떤 식에서나 두 방식의 결과가 일치할까?
+
+앞의 두 절에서는 같은 산술식에 대해 서로 독립적인 두 의미론을 정의했다. 다음 정리는 두 의미론이 모든 식과 상태에 같은 평가 결과를 준다는 것을 보인다.
 
 *정리 1.1 (대응).* 모든 $`e \in E`, $`\sigma \in \Sigma`, $`n \in {\mathbb{Z}}`에 대해 다음이 성립한다.
 
@@ -190,7 +196,7 @@ $$`Q(e)\coloneqq \sigma\vdash e\Downarrow\mathrm{eval}(e,\sigma).`
 
 구문에 대한 귀납법이 만들어 주는 것은 계산한 정수에 대한 유도지만, 정리는 임의의 후보 정수 $`n`에 관한 명제다. 역방향 증명의 마지막 문장에서 가정 $`\mathrm{eval}(e,\sigma)=n`을 사용해 두 정수가 같음을 확인했다. $`x+4`에 이 구성을 적용하면 예 1.2의 트리가 다시 만들어진다.
 
-*따름정리 1.2 (결과의 유일성).* 모든 $`e\in E`와 $`\sigma\in\Sigma`에 대해 $`\sigma\vdash e\Downarrow n`을 만족하는 정수 $`n`이 있고, $`\sigma\vdash e\Downarrow m`도 성립한다면 $`n=m`이다. 즉 평가 판단은 *전체성*(totality)과 *결정성*(determinacy)을 갖는다. 모든 상태에서 모든 식의 결과가 존재하고, 그 결과는 많아야 하나다.
+*따름정리 1.2 (평가 결과의 존재성과 유일성).* 모든 $`e\in E`와 $`\sigma\in\Sigma`에 대해 $`\sigma\vdash e\Downarrow n`을 만족하는 정수 $`n`이 있고, $`\sigma\vdash e\Downarrow m`도 성립한다면 $`n=m`이다. 즉 평가 판단은 *전체성*(totality)과 *결정성*(determinacy)을 갖는다. 모든 상태에서 모든 식의 결과가 존재하고, 그 결과는 많아야 하나다. 두 성질은 서로 다르다. 이후 명령의 의미론에서는 결정성은 성립해도 전체성은 성립하지 않을 수 있다.
 
 *증명.* $`n=\mathrm{eval}(e,\sigma)`으로 놓는다. 정리 1.1의 역방향에서 $`\sigma\vdash e\Downarrow n`을 얻는다. $`\sigma\vdash e\Downarrow m`이면 정방향에서 $`\mathrm{eval}(e,\sigma)=m`을 얻으므로 $`n=m`이다. $`\square`
 
@@ -262,7 +268,7 @@ $$`\operatorname{eval}\left( {e,\sigma\left\lbrack {x\mapsto n} \right\rbrack} \
 
 *증명.* $`y\in\mathrm{FV}(e)`라 하자. $`x\notin\mathrm{FV}(e)`이므로 $`y\neq x`이고, 갱신의 정의에 따라 $`\sigma[x\mapsto n](y)=\sigma(y)`이다. 따라서 $`\sigma[x\mapsto n]`과 $`\sigma`는 $`\mathrm{FV}(e)` 위에서 일치한다. 보조정리 1.3을 적용하면 된다. $`\square`
 
-예를 들어 $`\sigma(x)=3`이라 하자. $`y\notin\mathrm{FV}(x+4)`이므로 이름 $`y`에 따름정리 1.4를 적용하면 $`\mathrm{eval}(x+4,\sigma[y\mapsto5])=\mathrm{eval}(x+4,\sigma)=7`을 얻는다. 갱신하는 이름이 자유 변수가 아니라는 가정은 꼭 필요하다. $`x\in\mathrm{FV}(x+4)`이고, 갱신 $`\sigma[x\mapsto8]`은 값을 $`12`로 바꾼다.
+예를 들어 $`\sigma(x)=3`이라 하자. $`y\notin\mathrm{FV}(x+4)`이므로 이름 $`y`에 따름정리 1.4를 적용하면 $`\mathrm{eval}(x+4,\sigma[y\mapsto5])=\mathrm{eval}(x+4,\sigma)=7`을 얻는다. 갱신하는 이름이 자유 변수가 아니라는 가정을 빼면 따름정리는 일반적으로 성립하지 않는다. $`x\in\mathrm{FV}(x+4)`이고, 갱신 $`\sigma[x\mapsto8]`은 값을 $`12`로 바꾼다. 다만 갱신하는 이름이 자유 변수이더라도, 앞에서 본 $`x-x`처럼 평가 결과가 변하지 않는 경우는 있다.
 
 # 연습문제
 %%%
