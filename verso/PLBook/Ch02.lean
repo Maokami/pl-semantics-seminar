@@ -22,7 +22,7 @@ A Boolean expression has one of six forms:
 
 $$`b ::= \mathsf{true}\mid\mathsf{false}\mid(e_1=e_2)\mid(e_1\le e_2)\mid\neg b\mid(b_1\land b_2).`
 
-Its value $`B(b,\sigma)` is a Boolean. Inside a guard, $`\mathsf{true}, =, \le, \neg, \land` are symbols of the language. Evaluating the constant $`\mathsf{true}` gives the Boolean value true. For example, $`B(x\le2,\sigma)` is true exactly when the integers $`\sigma(x)` and 2 satisfy $`\sigma(x)\le2`. Comparisons test the integer values of both operands in $`\sigma`. Negation exchanges true and false. Conjunction returns true exactly when both operands return true. In programs, $`e_1<e_2` abbreviates $`\neg(e_2\le e_1)`, $`e_1\ne e_2` abbreviates $`\neg(e_1=e_2)`, and $`b_1\lor b_2` abbreviates $`\neg(\neg b_1\land\neg b_2)`.
+Its value $`B(b,\sigma)` is a Boolean. Inside a guard, $`\mathsf{true}, =, \le, \neg, \land` are symbols of the language. Evaluating the constant $`\mathsf{true}` gives the Boolean value true, and the false constant gives false. For example, $`B(x\le2,\sigma)` is true exactly when the integers $`\sigma(x)` and 2 satisfy $`\sigma(x)\le2`. Comparisons test the integer values of both operands in $`\sigma`. Negation exchanges true and false. Conjunction returns true exactly when both operands return true. In programs, $`e_1<e_2` abbreviates $`\neg(e_2\le e_1)`, $`e_1\ne e_2` abbreviates $`\neg(e_1=e_2)`, and $`b_1\lor b_2` abbreviates $`\neg(\neg b_1\land\neg b_2)`.
 
 $$`c ::= \mathsf{skip}\mid x:=e\mid(c_1;c_2)\mid
 \mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2\mid
@@ -41,7 +41,7 @@ The execution rules give an operational semantics for commands. We first describ
 
 Session 1 wrote $`\sigma\vdash e\Downarrow n` for evaluation. For a command $`c`, the *execution judgment* $`\sigma\vdash c\Downarrow\sigma'` asserts that $`c`, started in state $`\sigma`, terminates in state $`\sigma'`.
 
-*Definition 2.1 (Execution judgment).* In a *big-step semantics*, a judgment relates an entire computation to its result. The following six rules define $`\sigma\vdash c\Downarrow\sigma'`. The judgment holds precisely when it has a finite derivation. Skip leaves the state unchanged. Assignment uses the function $`\mathrm{eval}` of Definition 1.3. By Theorem 1.1, requiring an expression derivation for the assigned value would give exactly the same update. The rules likewise compute guards with $`B`. *Sequencing* runs the second command from the final state of the first: the sequence rule binds its two premises through the intermediate state $`\sigma_1`.
+*Definition 2.1 (Execution judgment).* In a *big-step semantics*, a judgment relates an entire computation to its result. The following six rules define $`\sigma\vdash c\Downarrow\sigma'`. The judgment holds precisely when it has a finite derivation. Skip leaves the state unchanged. Assignment evaluates the right-hand side in the initial state using the function $`\mathrm{eval}` of Definition 1.3. By Theorem 1.1, requiring an expression derivation for the assigned value would give exactly the same update. The rules likewise compute guards with $`B`. *Sequencing* runs the second command from the final state of the first: the sequence rule binds its two premises through the intermediate state $`\sigma_1`.
 
 $$`\frac{}{\sigma\vdash\mathsf{skip}\Downarrow\sigma}\qquad
 \frac{}{\sigma\vdash x:=e\Downarrow\sigma[x\mapsto\mathrm{eval}(e,\sigma)]}`
