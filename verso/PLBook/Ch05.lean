@@ -69,9 +69,16 @@ Write $`p\to^n q` when there are configurations $`p_0,\ldots,p_n` with $`p_0=p`,
 
 The zero-step rule makes $`\to^*` reflexive. Joining paths at a common configuration makes it transitive and adds their lengths. For example, `if true then (x := 2; y := x) else skip` selects its then branch in one step. At that point both the command and the state match the start of Example 5.2. Joining the paths gives four edges and five configurations. Cutting after the second edge instead leaves $`\langle\mathsf{skip};d,\sigma_1\rangle` at the cut.
 
+# Progress and determinacy of a step
+%%%
+tag := "ch05-progress"
+%%%
+
+A configuration is *irreducible* if it has no successor. It is *stuck* if it is irreducible and its command is not skip. Can an unfinished IMP command get stuck?
+
 *Lemma 5.3 (Progress of commands).* For every command and state, either the command is skip or the configuration can step. In particular, a non-skip command always has a successor.
 
-*Proof.* Use structural induction with the property
+*Proof.* Only lifting requires a premise about a step, and that premise concerns the left child. Use structural induction on the command with the property
 
 $$`P(c)\coloneqq\forall \sigma,\quad c=\mathsf{skip}\ \lor\ \exists d,\sigma',\ \langle c,\sigma\rangle\to\langle d,\sigma'\rangle.`
 
@@ -81,24 +88,26 @@ $$`P(c)\coloneqq\forall \sigma,\quad c=\mathsf{skip}\ \lor\ \exists d,\sigma',\ 
 
 For skip the equality in the first alternative holds. An assignment can step by the first rule. For a conditional, the single rule steps to the selected branch. For a loop, evaluation of the guard gives either the exit edge or the edge exposing the body. This completes the cases. $`\square`
 
-An irreducible configuration has no successor. An irreducible configuration with a residual command other than skip would be *stuck*. The lemma excludes stuck configurations for this grammar.
+*Lemma 5.3a (Determinacy of a step).* If $`p\to q` and $`p\to r`, then $`q=r`.
 
-Progress gives a successor. Determinacy of a step says that there is at most one successor. Command determinacy in [Theorem 3.2](chapter-03/index.html#ch03-s2) compares the final states of complete executions. The loop in §5.3 always has exactly one next step. It therefore satisfies progress and step determinacy, and the absence of a final state is consistent with command determinacy. Extending the language with a partial expression such as integer division would require a decision about division by zero and a new progress argument.
+*Proof.* Induct on the command in $`p`, allowing any starting state and any two successors. Skip has no step to compare. For an assignment both steps use the same update. For a conditional the guard selects the same branch, and for a loop the same Boolean value forces either exit or iteration. In a sequence with left operand skip, both steps must discard it. If the left operand is any other command, both steps must lift. Apply the induction hypothesis to their premises: the two steps of the left operand give the same residual command and state. Appending the unchanged right operand gives equal successors of the sequence. $`\square`
+
+Progress supplies a successor for every non-skip command. Lemma 5.3a makes that successor unique. [Theorem 3.2](chapter-03/index.html#ch03-s2) instead compares final states: it applies only when we have two completed executions.
 
 # Infinite paths
 %%%
 tag := "ch05-s3"
 %%%
 
-An *infinite path* from $`p` is witnessed by a function $`f` from natural numbers to configurations with $`f(0)=p` and $`f(i)\to f(i+1)` for every $`i`. There is also a way to describe these paths without numbering their steps. From each configuration in the set we must be able to take a step to another configuration in the set. Taking the largest set allowed by this condition gives the coinductive description: the greatest predicate $`X`, under inclusion, satisfying $`X(p)\iff\exists q,\ p\to q\land X(q)`.
+An *infinite path* from $`p` is witnessed by a function $`f` from natural numbers to configurations with $`f(0)=p` and $`f(i)\to f(i+1)` for every $`i`. A configuration *diverges* when an infinite path starts there.
 
-*Example 5.5 (An infinite path indexed by the natural numbers).* Fix any state $`\sigma` and let $`W` be `while true do skip`. Put $`p=\langle W,\sigma\rangle` and $`p'=\langle\mathsf{skip};W,\sigma\rangle`. The small-step loop iteration rule gives $`p\to p'`. The skip-discarding rule gives $`p'\to p`. Set $`f(2i)=p` and $`f(2i+1)=p'`. At an even index the required edge is $`p\to p'`; at an odd index the next index is $`2(i+1)`, giving $`p'\to p`. Thus the function supplies every required edge, starting at $`p`.
+*Example 5.5 (An infinite path indexed by the natural numbers).* Fix any state $`\sigma` and let $`\Omega` be `while true do skip`. Session 2 proved that this loop has no big-step tree. We can now follow its run. Put $`p=\langle \Omega,\sigma\rangle` and $`p'=\langle\mathsf{skip};\Omega,\sigma\rangle`. The small-step loop iteration rule gives $`p\to p'`. The skip-discarding rule gives $`p'\to p`. Set $`f(2i)=p` and $`f(2i+1)=p'`. At an even index the required edge is $`p\to p'`; at an odd index the next index is $`2(i+1)`, giving $`p'\to p`. Thus the function supplies every required edge, starting at $`p`.
 
-To prove membership in the greatest predicate by *coinduction*, it suffices to find a set containing the starting configuration in which every member can step to some member of the same set. This proof obligation supplies a successor however far execution has already gone.
+Look at the set $`\{p,p'\}` of configurations visited by this function. Each member can step to a member of the set. The same holds for the range of any infinite path $`f`: at $`f(i)` take the step to $`f(i+1)`. The successor may even be the same configuration.
 
-The function gives the configuration at an index of our choice. With the predicate presentation we can instead exhibit a set closed under taking some next step: each member of $`\{p,p'\}` has a successor in that set. To see why this suffices, take the union $`U` of all sets with this property. Every member of $`U` has a successor in $`U`. Conversely, if $`p` has a successor in $`U`, adjoining $`p` to $`U` preserves the property, so $`p` already belongs to $`U`. Thus $`U` satisfies the displayed equation and contains every other solution. In particular both configurations satisfy the coinductive predicate.
+This observation gives a proof method called *coinduction*. To show that a configuration belongs to the greatest predicate $`X` satisfying $`X(r)\iff\exists q,\ r\to q\land X(q)`, exhibit a set containing it in which each member has a successor in the set. To see why this works, take the union $`U` of all such sets. Each member of $`U` belongs to one of the sets and therefore has a successor in $`U`. Conversely, if $`r` has a successor in $`U`, adjoining $`r` preserves the property, so $`r` already belongs to $`U`. This proves the equation for $`U`. Every solution is one of the sets in the union, so $`U` is greatest.
 
-A run can also be infinite without repeating a configuration. In `while true do x := x + 1`, start with $`\sigma(x)=0`. Each return to the loop has a larger value of $`x`. A configuration diverges when an infinite path starts at it: a successor must be available at every index. Revisiting an identical configuration is a sufficient witness here, and is unnecessary in the definition.
+A run can also be infinite without repeating a configuration. In `while true do x := x + 1`, start with $`\sigma(x)=0`. Each return to the loop has a larger value of $`x`.
 
 # Exercises
 %%%
@@ -132,7 +141,7 @@ number := false
 
 *Definitions · 10 minutes.* Mark the command, state, and one-step arrow on the three-step sequence in §5.2.
 
-*Joint proof · 30 minutes.* Prove the sequence case of progress, then construct the infinite path in §5.3. Have participants state the domain of the witness function and justify every even and odd edge.
+*Joint proof · 30 minutes.* Prove the sequence case of progress, then construct the infinite path in §5.4. Have participants state the domain of the witness function and justify every even and odd edge.
 
 *Proof review · 20 minutes.* Try the construction on the incrementing loop. Use progress to explain why a stuck configuration and an infinite path would represent distinct phenomena in an extended language.
 
@@ -156,7 +165,8 @@ See Reynolds, §6.2, for a comparison of transition rules. [Reynolds, chapter 6]
 
 The progress lemma fails already at `⟨abort,σ⟩`, which is neither at skip nor able to step. There is no infinite path from the displayed starting configuration: the first two edges are forced and a third is impossible. Thus failure to reach skip is compatible with a finite stuck execution in the extended transition system. One alternative design makes abort a designated exceptional outcome. That design would require separate definitions of successful and exceptional termination and a corresponding reformulation of progress.
 
-*Further reading · Determinacy of a step.* The rules also give uniqueness of the successor for the given grammar. Induct on the command with property $`\forall \sigma,p,q,\ (\langle c,\sigma\rangle\to p)\land(\langle c,\sigma\rangle\to q)\Rightarrow p=q`. Assignment has exactly the prescribed result. In a conditional the guard selects one branch. In a loop it determines which of the two rules applies. In a sequence with left skip, lifting would require an impossible step from skip. In a sequence with any other left command, discarding is impossible and the induction hypothesis identifies the lifted successor when one exists. Together with progress this gives one successor at every nonterminal configuration, a fact that will help relate negative and positive accounts of divergence.
+
+*Further reading · Termination and divergence.* By [Lemma 5.3a](chapter-05/index.html#ch05-progress), each IMP configuration has at most one successor.
 
 For deterministic IMP we can strengthen the connection between the two observations. Suppose there is no finite path from a given configuration to skip. Its command cannot be skip, since a path of length zero would suffice. Progress supplies its next configuration. A finite path to skip from the successor would extend backwards across the chosen edge to give one from the initial configuration. Hence the same absence property holds at the successor. Iterating this argument defines the configuration at each natural index. Uniqueness of the successor makes the resulting infinite sequence independent of any selection among alternatives.
 
@@ -173,5 +183,6 @@ number := false
 The six transition rules and progress statement are from Leroy’s IMP. In _Concrete Semantics_ a configuration has no successor exactly when its command is skip. [Source and proof references](imp-card/index.html#imp-sources) · [Concrete Semantics, §7.3](https://concrete-semantics.org/concrete-semantics.pdf)
 
 * *Lemma 5.3.* Source: Leroy’s IMP, progress for commands. Corresponds to CS Lemma 7.17. Checked in Lean ([`progress`](lean/Paths.html#progress) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 5.3a.* Proved on paper in §5.3 by structural induction on commands.
 * *Lemma 5.4.* Formulated in this book. Checked in Lean ([`finiteIffLength`](lean/Paths.html#finiteIffLength) · [IMP card references](imp-card/index.html#imp-sources)).
 * *Example 5.5.* Formulated in this book. Checked in Lean ([`skipLoopInfinite`](lean/Paths.html#skipLoopInfinite) · [IMP card references](imp-card/index.html#imp-sources)).
