@@ -22,7 +22,7 @@ A Boolean expression has one of six forms:
 
 $$`b ::= \mathsf{true}\mid\mathsf{false}\mid(e_1=e_2)\mid(e_1\le e_2)\mid\neg b\mid(b_1\land b_2).`
 
-Its value $`B(b,\sigma)` is a Boolean. Inside a guard, $`\mathsf{true}` and $`\mathsf{false}` are constant expressions, and $`=, \le, \neg, \land` are symbols of the language. Evaluating the constants gives $`B(\mathsf{true},\sigma)=\mathsf{true}` and $`B(\mathsf{false},\sigma)=\mathsf{false}`. On the right of each equality, the same symbols denote meta-level Boolean values. For example, $`B(x\le2,\sigma)=\mathsf{true}` exactly when the integers $`\sigma(x)` and 2 satisfy $`\sigma(x)\le2`. Comparisons test the integer values of both operands in $`\sigma`. Negation exchanges true and false. Conjunction returns true exactly when both operands return true. In programs, $`e_1<e_2` abbreviates $`\neg(e_2\le e_1)`, $`e_1\ne e_2` abbreviates $`\neg(e_1=e_2)`, and $`b_1\lor b_2` abbreviates $`\neg(\neg b_1\land\neg b_2)`.
+Its value $`B(b,\sigma)` is a Boolean. Inside a guard, $`\mathsf{true}` and $`\mathsf{false}` are constant expressions, and $`=, \le, \neg, \land` are symbols of the language. Evaluating the constants gives $`B(\mathsf{true},\sigma)=\mathsf{true}` and $`B(\mathsf{false},\sigma)=\mathsf{false}`. On the right of these equalities and of every side condition $`B(b,\sigma)=\ldots` below, the names $`\mathsf{true}` and $`\mathsf{false}` denote the two meta-level Boolean values. For example, $`B(x\le2,\sigma)=\mathsf{true}` exactly when the integers $`\sigma(x)` and 2 satisfy $`\sigma(x)\le2`. Comparisons test the integer values of both operands in $`\sigma`. Negation exchanges true and false. Conjunction returns true exactly when both operands return true. In programs, $`e_1<e_2` abbreviates $`\neg(e_2\le e_1)`, $`e_1\ne e_2` abbreviates $`\neg(e_1=e_2)`, and $`b_1\lor b_2` abbreviates $`\neg(\neg b_1\land\neg b_2)`.
 
 $$`c ::= \mathsf{skip}\mid x:=e\mid(c_1;c_2)\mid
 \mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2\mid
@@ -61,7 +61,7 @@ We refer to the six rules as the skip, assignment, sequence, conditional, loop e
 
 In the loop iteration rule, executing the body supplies $`\sigma_1`. The recursive premise tests the guard anew in $`\sigma_1`. The command in that premise is syntactically identical to the command at the root. A finite derivation may therefore have several nodes labelled with the same command.
 
-*Conditional, true and false cases.* Fixing the value of $`B(b,\sigma)` gives a *derived rule*: each instance follows by one application of the single conditional rule. Both derived rules keep the guard $`b` in the command and record its value as a side condition.
+*Conditional, true and false cases.* Fixing the value of $`B(b,\sigma)` as true or as false gives two *derived rules*. Each instance follows by one application of the single conditional rule. Both derived rules keep the guard $`b` in the command and record its value as a side condition.
 
 $$`\frac{B(b,\sigma)=\mathsf{true}\quad \sigma\vdash c\Downarrow\sigma'}{\sigma\vdash I\Downarrow\sigma'}
 \qquad
@@ -107,7 +107,7 @@ An intermediate state is hidden by the conclusion even when it contains informat
 tag := "ch02-s4"
 %%%
 
-Let $`W` denote `while x < 1 do x := x + 1` with $`\sigma(x) = 0`. By [A.4](imp-card/index.html#imp-a4), $`e_1<e_2` abbreviates $`\neg(e_2\le e_1)`, so this guard tests $`\neg(1\le x)`. Write $`\sigma_1 = \sigma\left\lbrack {x\mapsto 1} \right\rbrack`. In $`\sigma` the guard is true and the body has an assignment derivation ending in $`\sigma_1`. In $`\sigma_1` the guard is false, so the loop exit rule gives $`\sigma_1 \vdash W \Downarrow \sigma_1`. Writing $`b` for the guard, we can see both tests in the tree:
+Let $`W` denote `while x < 1 do x := x + 1`, and take an initial state $`\sigma` with $`\sigma(x) = 0`. By [A.4](imp-card/index.html#imp-a4), $`e_1<e_2` abbreviates $`\neg(e_2\le e_1)`, so this guard tests $`\neg(1\le x)`. Write $`\sigma_1 = \sigma\left\lbrack {x\mapsto 1} \right\rbrack`. In $`\sigma` the guard is true and the body has an assignment derivation ending in $`\sigma_1`. In $`\sigma_1` the guard is false, so the loop exit rule gives $`\sigma_1 \vdash W \Downarrow \sigma_1`. Writing $`b` for the guard, we can see both tests in the tree:
 
 $$`\frac{B(b,\sigma)=\mathsf{true}\qquad
 \dfrac{}{\sigma\vdash x:=x+1\Downarrow\sigma_1}\qquad
