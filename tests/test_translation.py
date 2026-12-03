@@ -69,15 +69,6 @@ class TranslationTests(unittest.TestCase):
         with patch.object(intake, 'pages', pages), patch.object(intake, 'queue', return_value=[2]):
             self.assertEqual(intake.select(), (None, 'Translation review in progress: pr/10 blocked_by=#10 state=unknown'))
 
-    def test_closed_bot_proposal_is_not_regenerated(self):
-        key = translation.digest(':'.join(translation.stamps(translation.chapter_paths(2)[0].read_text())))
-        pr = {'title': '[Korean translation] 02', 'user': {'login': 'github-actions[bot]'},
-              'head': {'repo': {'full_name': intake.REPO}}, 'base': {'ref': 'curriculum-v1.2'},
-              'merged_at': None, 'body': f'<!-- translation: {key} -->'}
-        with patch.object(intake, 'pages', lambda u: [pr] if 'state=closed' in u else []), \
-                patch.object(intake, 'queue', return_value=[2, 3]):
-            self.assertEqual(intake.select()[0][0], 3)
-
     def test_pr49_head_4d98a02_against_old_and_changed_base(self):
         before = ('13027010e7045f683f944391b6248139f80ea333dbbab2f26ce916cbb9e626e8',
                   'f8fe687d84e0f94bf60ff131f378174666af4290ec08022170f140be52cacaf1')

@@ -332,13 +332,64 @@ def decide(pending, blocker, opened, selections):
     return selection, candidates, f'{prefix}Selected chapter {selection[0]:02}.'
 
 
+RECENT_CLOSED_PRS = 30
+DECISION_MARKER = re.compile(r'<!-- translation: ([0-9a-f]{64}) -->')
+
+
+def owner_closed(pr):
+    events = api(f'repos/{REPO}/issues/{pr["number"]}/events?per_page=100')
+    for event in reversed(events):
+        if event['event'] == 'closed' and event['created_at'] == pr['closed_at']:
+            # Supersession comments can survive an aborted close. The actor
+            # on the current close distinguishes the owner's decision.
+            actor = event.get('actor') or {}
+            return actor.get('type') == 'User' and actor.get('login') == REPO.split('/')[0]
+    return False
+
+
+def closed_translation_decisions(keys_by_path: dict[str, str]) -> set[str]:
+    path = (f'repos/{REPO}/pulls?state=closed&base=curriculum-v1.2'
+            f'&sort=updated&direction=desc&per_page={RECENT_CLOSED_PRS}')
+    decisions: set[str] = set()
+    try:
+        closed = api(path)
+    except LOOKUP_ERRORS:
+        return decisions
+    for pr in closed:
+        try:
+            if pr['merged_at'] or not trusted_translation(pr) or not owner_closed(pr):
+                continue
+            decisions.update(DECISION_MARKER.findall(pr['body'] or ''))
+            files = api(f'repos/{REPO}/pulls/{pr["number"]}/files?per_page=100')
+            for file in files:
+                filename = file['filename']
+                key = keys_by_path.get(filename)
+                if not key or key in decisions or file['status'] == 'removed':
+                    continue
+                head = pr['head']['sha']
+                content = bounded_content(f'repos/{REPO}/contents/{filename}?ref={head}')
+                header = HEADER.match(content.decode().replace('\r\n', '\n'))
+                if header and digest(':'.join(header.groups())) == key:
+                    decisions.add(key)
+        except LOOKUP_ERRORS:
+            # Missing history is no evidence of a decision. Keep the
+            # decisions already verified and let the queue proceed.
+            continue
+    return decisions
+
+
 def available_chapters(pending):
-    # Respect a closed, unmerged proposal for exactly this source and terminology.
-    closed = pages(f'repos/{REPO}/pulls?state=closed&base=curriculum-v1.2')
-    decisions = {m for pr in closed if not pr['merged_at'] and trusted_translation(pr)
-                 for m in re.findall(r'<!-- translation: ([0-9a-f]{64}) -->', pr['body'] or '')}
+    chapters = []
+    keys_by_path = {}
     for n in pending:
-        key = digest(':'.join(stamps(chapter_paths(n)[0].read_text())))
+        english, korean = chapter_paths(n)
+        key = digest(':'.join(stamps(english.read_text())))
+        chapters.append((n, key))
+        keys_by_path[korean.relative_to(ROOT.parent).as_posix()] = key
+    if not chapters:
+        return
+    decisions = closed_translation_decisions(keys_by_path)
+    for n, key in chapters:
         if key not in decisions:
             yield n, key
 
