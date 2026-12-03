@@ -34,19 +34,19 @@ Cover the top of the second tree for `x := 1; x := 2` and look only at its concl
 
 Inversion ([Session 1, §1.3](chapter-01/index.html#ch01-s4)) works in the opposite direction to rule application. If $`\sigma\vdash c_1;c_2\Downarrow\sigma'` is derivable, its last rule must be the sequence rule, so there is a state $`\sigma_1` with derivations of $`\sigma\vdash c_1\Downarrow\sigma_1` and $`\sigma_1\vdash c_2\Downarrow\sigma'`. As [Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3) shows, each inversion recovers an intermediate state from one particular derivation. For a conditional, [the guard selects the branch whose execution inversion recovers](chapter-02/index.html#ch02-s2).
 
-To compare the executions of the second assignment from the same state, we first need $`\sigma_1=\sigma_2`. Here both left leaves give $`\sigma[x\mapsto1]`. The right leaves give $`\sigma'=\sigma_1[x\mapsto2]` and $`\sigma''=\sigma_2[x\mapsto2]`. In §3.2 the first command can itself be a loop, so identifying the intermediate states will require an induction hypothesis.
+Both left leaves give $`\sigma_1=\sigma_2=\sigma[x\mapsto1]`. The right leaves update that same state at $`x`, so $`\sigma'=\sigma_1[x\mapsto2]=\sigma_2[x\mapsto2]=\sigma''`.
 
-Use derivations as in [Session 1, §1.3](chapter-01/index.html#ch01-s4) and their heights as in [Session 2, §2.4](chapter-02/index.html#ch02-s4). Each assignment leaf above has height zero, and each sequence root has height one.
+If the first command were a loop that executes its body, its derivation would have premises of its own. What lets us compare its two executions? Look at the heights of the trees, as defined in [Session 2, §2.4](chapter-02/index.html#ch02-s4). Each assignment leaf above has height zero, and each sequence root has height one. In any sequence derivation, the two premise trees are shorter than the whole tree.
 
-Apply [Session 1, §1.4](chapter-01/index.html#ch01-s5) to execution trees. To prove $`\forall D,\ P(D)`, the induction hypotheses now concern the immediate execution premises of Session 2, Definition 2.1. A loop premise may concern exactly the command at the root, yet the premise tree has smaller height. Induction on syntax alone would give a hypothesis for the body and none for the next execution of the loop.
+Induction on derivations from [Session 1, §1.4](chapter-01/index.html#ch01-s5) applies to execution trees. To prove $`\forall D,\ P(D)`, assume $`P` for the immediate execution subderivations of $`D`. In the loop iteration case below, one premise executes the same loop as the conclusion, yet its tree has smaller height. Induction on syntax alone would give a hypothesis for the body and none for that execution of the loop.
 
 There is one induction case for each of the six rules. Skip, assignment, and loop exit have no execution premises and give no induction hypotheses. The conditional rule gives one hypothesis for the selected branch. Sequence and loop iteration each give two.
 
-For the sequence rule, let $`D` be the derivation formed from the two premises shown below. The induction step has the following form.
+For the sequence rule, let $`D` be the derivation formed from the two premises shown below. The first row above the bar identifies the premise trees. The second row gives the induction hypotheses $`P(D_1)` and $`P(D_2)`. Using them, prove $`P(D)`, the goal below the bar.
 
 $$`\frac{\begin{gathered}D_1:\sigma\vdash c_1\Downarrow\sigma_1\qquad D_2:\sigma_1\vdash c_2\Downarrow\sigma'\\P(D_1)\qquad P(D_2)\end{gathered}}{P(D)}\qquad(D:\sigma\vdash(c_1;c_2)\Downarrow\sigma')`
 
-For $`W=\mathsf{while}\ b\ \mathsf{do}\ c_1` with $`B(b,\sigma)=\mathsf{true}`, let $`D` end with the loop iteration rule. Its last premise, $`\sigma_1\vdash W\Downarrow\sigma'`, is another execution of $`W`.
+For $`W=\mathsf{while}\ b\ \mathsf{do}\ c_1` with $`B(b,\sigma)=\mathsf{true}`, let $`D` end with the loop iteration rule. Read the bar as in the sequence case. Here $`P(D_2)` is available for the next execution of $`W`, starting at $`\sigma_1`.
 
 $$`\frac{\begin{gathered}D_1:\sigma\vdash c_1\Downarrow\sigma_1\qquad D_2:\sigma_1\vdash W\Downarrow\sigma'\\P(D_1)\qquad P(D_2)\end{gathered}}{P(D)}\qquad(D:\sigma\vdash W\Downarrow\sigma')`
 
