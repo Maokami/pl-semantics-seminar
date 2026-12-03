@@ -57,6 +57,10 @@ tools:
   edit:
   bash: [":*"]
 safe-outputs:
+  threat-detection:
+    engine:
+      id: claude
+      model: haiku
   create-pull-request:
     github-app:
       client-id: ${{ vars.TEXTBOOK_APP_CLIENT_ID }}

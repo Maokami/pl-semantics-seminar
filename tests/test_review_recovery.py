@@ -82,7 +82,7 @@ class RecoveryTests(unittest.TestCase):
                    'conclusion': 'failure' if failure else 'success'}
             with self.subTest(run=run, startup=startup), patch.object(capacity, 'api', return_value={'workflow_runs': [run]}), patch.object(
                     capacity, 'infra_start_failure', return_value=startup):
-                self.assertEqual(bool(capacity.hold_reason('maintenance-triage', env, now)), same and hours <= 24 and failure and not startup)
+                self.assertEqual(bool(capacity.hold_reason('reader-feedback', env, now)), same and hours <= 24 and failure and not startup)
 
     def test_actions_api_failure_falls_back_without_model_activation(self):
         env = {'HAS_KEY': 'true', 'GITHUB_SHA': 'a'*40}
