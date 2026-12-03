@@ -1,0 +1,18 @@
+{
+  "key": "17606cad273d3f9ff1ebe742a5206cbb280fb722ea8ed4024b12b7da7d24f917",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/82",
+  "disposition": "change",
+  "reason_ko": "한국어판 2장 §2.1의 조건식 문단에서 '약기'라는 한자어 줄임말을 '줄임 표기'와 '줄여 쓴 것이다'로 풀어 썼다. 메타 수준의 true/false를 설명하던 어색한 한 문장을 둘로 나누고, 이 값들이 식이 아니라 책에서 말할 때 쓰는 불리언 값임을 분명히 했다. 줄임 표기가 새 조건식이 아니라 오른쪽 식을 짧게 적은 것이라는 설명도 더했다. 같은 장의 if 예제에 있던 '약기다'도 같은 표현으로 고쳤다. 영어 정본의 수학적 내용, 정의, 정리, Lean 모듈은 바꾸지 않았고 번역 표현만 고쳤다.",
+  "target": "ko/chapter-02/#ch02-s1-p-8beb2e1ae65f",
+  "sections": [
+    "Session 02 §2.1 조건식 문단 (verso/PLBook/Translations/Ch02.lean)",
+    "Session 02 §2.2 if 예제 문단 (verso/PLBook/Translations/Ch02.lean)"
+  ],
+  "validation": [
+    "Issue #82 본문과 댓글(없음)을 GitHub 읽기 도구로 확인",
+    "영어 원문(verso/PLBook/Ch02.lean)의 'abbreviates' 문장과 한국어 문단을 대조하여 세 줄임 표기의 식이 동일함을 확인",
+    "python3 verso/translation.py --chapter 02 로 헤더 해시 확인(영어 원문과 용어 목록이 바뀌지 않아 헤더 변경 없음)",
+    "python3 verso/translation.py --check 02 통과",
+    "Lean/Verso 빌드, 사이트 렌더링, 학습 링크 검사는 실행하지 않음"
+  ]
+}
