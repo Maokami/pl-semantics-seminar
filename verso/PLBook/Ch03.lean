@@ -59,6 +59,12 @@ tag := "ch03-s2"
 
 *Theorem 3.2 (Determinacy).* For every $`c,\sigma,\sigma',\sigma''`, if $`\sigma \vdash c \Downarrow \sigma'` and $`\sigma \vdash c \Downarrow \sigma''` then $`\sigma' = \sigma''`.
 
+What if $`\sigma''` were fixed before the induction? For $`D:\sigma\vdash c\Downarrow\sigma'` the weaker induction property would be
+
+$$`P_{\sigma''}(D)\coloneqq (\sigma\vdash c\Downarrow\sigma'')\Rightarrow \sigma'=\sigma''.`
+
+In the sequence case this gives $`P_{\sigma''}(D_1):(\sigma\vdash c_1\Downarrow\sigma'')\Rightarrow \sigma_1=\sigma''`. But $`E_1` ends in $`\sigma_2`. In the opening example $`c_1` assigns one to $`x`, so $`\sigma_2=\sigma[x\mapsto1]`, whereas $`\sigma''=\sigma_2[x\mapsto2]`. Since $`\sigma_2(x)=1` and $`\sigma''(x)=2`, $`E_1` cannot supply the premise. Quantifying over the final state inside $`P` allows us to use $`\sigma_2` here.
+
 We prove $`P(D)` for every derivation $`D` by induction on $`D`. The induction property is
 
 $$`P(D)\coloneqq\forall \sigma'',\ (\sigma\vdash c\Downarrow\sigma'')\Rightarrow \sigma'=\sigma''.`
@@ -98,12 +104,6 @@ P(D_2)&:\quad\forall \sigma''',\ (\sigma_1\vdash W\Downarrow\sigma''')\Rightarro
 The hypothesis for $`D_2` concerns the very same command $`W`. Induction on command syntax would supply no such hypothesis.
 
 This proves $`P(D)` for every derivation $`D`. Given the two derivations in Theorem 3.2, apply $`P(D)` to the final state $`\sigma''` and the second derivation $`E` to conclude $`\sigma'=\sigma''`. $`\square`
-
-What if $`\sigma''` were fixed before the induction? For $`D:\sigma\vdash c\Downarrow\sigma'` the weaker induction property would be
-
-$$`P_{\sigma''}(D)\coloneqq (\sigma\vdash c\Downarrow\sigma'')\Rightarrow \sigma'=\sigma''.`
-
-In the sequence case this gives $`P_{\sigma''}(D_1):(\sigma\vdash c_1\Downarrow\sigma'')\Rightarrow \sigma_1=\sigma''`. But $`E_1` ends in $`\sigma_2`. In the opening example $`c_1` assigns one to $`x`, so $`\sigma_2=\sigma[x\mapsto1]`, whereas $`\sigma''=\sigma_2[x\mapsto2]`. Since $`\sigma_2(x)=1` and $`\sigma''(x)=2`, $`E_1` cannot supply the premise. Quantifying over the final state inside $`P` allows us to use $`\sigma_2` here.
 
 # Scope of the theorem
 %%%
