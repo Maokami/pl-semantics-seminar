@@ -75,6 +75,10 @@ tools:
     toolsets: [repos, issues, discussions, pull_requests]
 safe-outputs:
   create-pull-request:
+    github-app:
+      client-id: ${{ vars.TEXTBOOK_APP_CLIENT_ID }}
+      private-key: ${{ secrets.TEXTBOOK_APP_PRIVATE_KEY }}
+      ignore-if-missing: true
     max: 1
     title-prefix: "[Reader feedback] "
     labels: [reader proposal]

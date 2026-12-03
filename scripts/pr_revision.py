@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import re
 
-from reader_feedback import REPO, api, pages
+from reader_feedback import automation_author, REPO, api, pages
 
 BASE = 'curriculum-v1.2'
 COMMAND = re.compile(r'^/revise(?:\s+)(\S[\s\S]*)$')
@@ -16,7 +16,7 @@ def owner(user):
 
 def supported(pr):
     if (pr.get('state') != 'open' or pr.get('merged_at')
-            or pr.get('user', {}).get('login') != 'github-actions[bot]'
+            or not automation_author(pr)
             or pr.get('base', {}).get('ref') != BASE
             or pr.get('head', {}).get('ref') in (None, '', BASE)
             or (pr.get('head', {}).get('repo') or {}).get('full_name') != REPO):

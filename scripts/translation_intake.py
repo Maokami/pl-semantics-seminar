@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 import sys
 
-from reader_feedback import REPO, api, pages
+from reader_feedback import automation_author, REPO, api, pages
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'verso'))
 from translation import ROOT, HEADER, chapter_paths, digest, queue, stamps
 
@@ -18,7 +18,7 @@ MANUSCRIPT = re.compile(r'verso/PLBook/Translations/Ch\d{2}\.lean$')
 
 
 def trusted_translation(pr):
-    return ((pr.get('user') or {}).get('login') == 'github-actions[bot]'
+    return (automation_author(pr)
             and (pr.get('head', {}).get('repo') or {}).get('full_name') == REPO
             and pr.get('base', {}).get('ref') == 'curriculum-v1.2'
             and pr['title'].startswith('[Korean translation]'))
@@ -170,7 +170,7 @@ def fingerprint(files, pr=None):
 
 
 def translation_blocker(issue):
-    return ('pull_request' not in issue and (issue.get('user') or {}).get('login') == 'github-actions[bot]'
+    return ('pull_request' not in issue and automation_author(issue)
             and '<!-- gh-aw-workflow-id: korean-translation -->' in (issue.get('body') or ''))
 
 

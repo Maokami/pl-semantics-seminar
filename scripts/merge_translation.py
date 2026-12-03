@@ -67,15 +67,27 @@ def merge_one():
             print('Translation base changed during review. Waiting for a fresh check.')
             continue
         # GitHub also enforces the live code-owner decision, checks and expected head.
+        env = os.environ.copy()
+        if env.get('MERGE_GH_TOKEN'):
+            env['GH_TOKEN'] = env['MERGE_GH_TOKEN']
         subprocess.run(['gh', 'api', '--method', 'PUT', f'{pull}/merge',
-                        '-f', 'merge_method=squash', '-f', f'sha={sha}'], check=True)
+                        '-f', 'merge_method=squash', '-f', f'sha={sha}'], check=True, env=env)
         print(f'Merged chapter PR #{pr["number"]} at {sha}.')
         return True
     print('No ready translation with owner approval and successful verification at its current head.')
     return False
 
 
-if __name__ == '__main__':
+def main():
     merged = merge_one()
+    source = 'app' if os.environ.get('MERGE_GH_TOKEN') else 'github_actions'
     with Path(os.environ['GITHUB_OUTPUT']).open('a') as out:
         print(f'merged={str(merged).lower()}', file=out)
+        print(f'token_source={source}', file=out)
+    if merged and os.environ.get('GITHUB_STEP_SUMMARY'):
+        with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as out:
+            print(f'token_source={source}', file=out)
+
+
+if __name__ == '__main__':
+    main()

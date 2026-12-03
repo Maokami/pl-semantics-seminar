@@ -81,3 +81,19 @@ PR 생성 권한이 없으면 gh-aw 1.2.2는 `fallback-as-issue: false`에도 �
 ## PR 보완 요청
 
 관리자 PR 댓글의 `/revise 수정할 내용` 또는 현재 커밋에 대한 **Request changes**로 AI에게 같은 PR의 보완을 맡길 수 있습니다. 일반 PR 댓글을 독자 의견으로 수집하는 경로와 별개입니다. 지원 PR·실행 조건·실패 시 처리·승인과 게시의 구분은 [PR 보완 안내](pr-revisions.ko.md)를 따릅니다.
+
+## GitHub App 설정
+
+기본 브랜치에 App 지원이 병합된 뒤 적용됩니다. 관리자 계정에 전용 GitHub App을 만들고 Webhook을 끈 뒤 Only select repositories로 이 저장소 하나에 설치합니다. 제안한 로그인은 `maokami-pl-textbook[bot]`입니다. 실제 App 설정 URL 끝의 slug가 다르면 신뢰 목록을 먼저 갱신합니다.
+
+| 저장소 권한 | 수준 | 사용처 |
+|---|---|---|
+| Contents | 읽기·쓰기 | 번역·독자 의견 PR 생성, 번역 병합 |
+| Pull requests | 읽기·쓰기 | PR 생성과 라벨 |
+| Actions | 읽기·쓰기 | 사람 PR 사건의 triage 요청 |
+| Metadata | 읽기(자동) | 저장소 식별 |
+| Workflows 및 기타 권한 | 접근 없음 | 추가 권한 불필요 |
+
+저장소 Settings → Secrets and variables → Actions에서 repository variable `TEXTBOOK_APP_CLIENT_ID`에 Client ID를, repository secret `TEXTBOOK_APP_PRIVATE_KEY`에 생성한 PEM 키 전체를 줄바꿈과 함께 등록합니다. 둘 중 하나라도 비면 발급 단계를 건너뛰고 `github-actions[bot]`이 PR을 만듭니다. 둘 다 등록했는데 발급이 실패하면 해당 job이 실패하고 PR 생성·병합·triage 요청이 중단됩니다.
+
+설정 후 위 smoke 시험에서는 App 작성 PR의 `pull_request` 검사와 후속 교재 검사가 자동 시작되는지 봅니다. 키를 교체할 때는 새 키 생성 → repository secret 교체 → 다음 App 발급 성공 확인 → App 설정에서 이전 키 삭제 순으로 진행합니다.

@@ -21,6 +21,36 @@ class TranslationMergeTests(unittest.TestCase):
         for user in ({'type': 'Bot', 'login': 'Maokami'}, {'type': 'User', 'login': 'reader'}):
             self.assertFalse(merge.owner_approved([dict(good, user=user)], 'head'))
 
+    def test_token_only_for_merge(self):
+        pr = {'draft': False, 'number': 4, 'title': '[Korean translation] Ch03',
+              'user': {'login': 'github-actions[bot]'}, 'base': {'ref': 'curriculum-v1.2'},
+              'head': {'sha': 'head', 'repo': {'full_name': merge.REPO}}}
+        def api(path):
+            self.assertEqual(merge.os.environ['GH_TOKEN'], 'read')
+            return {'object': {'sha': 'base'}}
+        for token, source in [('write', 'app'), ('', 'github_actions')]:
+            with TemporaryDirectory() as tmp:
+                output = Path(tmp) / 'output'
+                with patch.dict(merge.os.environ, GH_TOKEN='read', MERGE_GH_TOKEN=token, GITHUB_OUTPUT=str(output),
+                                GITHUB_STEP_SUMMARY=str(output.with_name('summary'))), patch.object(
+                        merge, 'pages', side_effect=[[pr], [], [], []]), patch.object(merge, 'owner_approved', return_value=True), patch.object(
+                        merge, 'chapter_only', return_value=True), patch.object(merge, 'verified_status', return_value=True), patch.object(
+                        merge, 'fingerprint', return_value='current'), patch.object(merge, 'api', side_effect=api), patch.object(
+                        merge.subprocess, 'check_output', return_value='base'), patch.object(merge.subprocess, 'run') as run:
+                    merge.main()
+                    self.assertIn('PUT', run.call_args.args[0])
+                    self.assertEqual(run.call_args.kwargs['env']['GH_TOKEN'], token or 'read')
+                self.assertEqual(output.with_name('summary').read_text().strip(), f'token_source={source}')
+                self.assertEqual(output.read_text().splitlines(), ['merged=true', f'token_source={source}'])
+
+    def test_no_merge_summary_without_a_merge(self):
+        with TemporaryDirectory() as tmp, patch.object(merge, 'pages', return_value=[]):
+            output, summary = Path(tmp)/'outputs', Path(tmp)/'summary'
+            with patch.dict(merge.os.environ, GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(summary)):
+                merge.main()
+            self.assertIn('merged=false', output.read_text())
+            self.assertFalse(summary.exists())
+
     def test_merge_only_one_chapter(self):
         chapter = {'filename': 'verso/PLBook/Translations/Ch03.lean', 'status': 'added'}
         self.assertTrue(merge.chapter_only([chapter, {'filename': 'verso/term-evidence.json', 'status': 'modified'}]))

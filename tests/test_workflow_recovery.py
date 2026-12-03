@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import automation_reconcile as reconcile
 import feedback_actions as feedback
+import reader_feedback as reader
+import pr_revision
 import merge_translation as merge
 import review_capacity as capacity
 import translation_intake as intake
@@ -24,6 +26,144 @@ import translation_intake as intake
 
 def workflow(name):
     return yaml.load((ROOT / '.github/workflows' / name).read_text(), Loader=yaml.BaseLoader)
+
+
+APP = 'maokami-pl-textbook[bot]'
+ACTIONS = 'github-actions[bot]'
+PIN = 'actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510'
+
+
+class AppTokenTests(unittest.TestCase):
+    def proposal(self, login):
+        return {'number': 9, 'state': 'open', 'user': {'login': login}, 'updated_at': '2025-01-01T00:00:00Z',
+                'title': '[Korean translation] Test', 'labels': [{'name': reader.LABEL}],
+                'head': {'ref': 'chapter', 'sha': 'head', 'repo': {'full_name': reader.REPO}},
+                'base': {'ref': reconcile.BASE, 'sha': 'base'}}
+
+    def test_author_boundaries(self):
+        key = 'e' * 64
+        for login in (APP, ACTIONS, 'x[bot]'):
+            with self.subTest(login=login):
+                trusted = login in (APP, ACTIONS)
+                pr = self.proposal(login)
+                pr['body'] = f'<!-- reader-feedback: {key} --> <!-- reader-source: issue:9 -->'
+                self.assertEqual(reader.trusted_proposal(pr), trusted)
+                self.assertEqual(intake.trusted_translation(pr), trusted)
+                self.assertEqual(pr_revision.supported(pr), trusted)
+                issue = dict(pr, body='<!-- gh-aw-workflow-id: korean-translation -->')
+                self.assertEqual(intake.translation_blocker(issue), trusted)
+                self.assertEqual(feedback.sources(pr, []), [('issue', '9')] if trusted else [])
+                # Human trust can admit this PR independently of the automation-only marker gate.
+                with patch.object(reader, 'proposal_records', return_value=[]):
+                    self.assertEqual(reader.pending([{'key': key}], [dict(pr, merged_at='today')]),
+                                     [] if trusted else [{'key': key}])
+                with patch.object(reconcile, 'api', return_value={'statuses': []}):
+                    self.assertEqual(reconcile.needs_followup([dict(pr, merged_at='today')], [],
+                                     datetime.now(timezone.utc), 'base'), trusted)
+
+    def test_opened_translation_verification(self):
+        for login in (APP, ACTIONS, 'x[bot]'):
+            for running in (False, True):
+                pr = self.proposal(login)
+                pr['author_association'] = 'COLLABORATOR'
+                pending = {'context': 'Textbook verification', 'state': 'pending',
+                           'target_url': f'https://github.com/{reader.REPO}/actions/runs/123'}
+                selected = login != 'x[bot]' and not running
+                def api(path, data=None):
+                    if path.endswith('/pulls/9'):
+                        return pr
+                    if path.endswith('/status'):
+                        return {'statuses': [pending] if running else []}
+                    if path.endswith('/runs/123'):
+                        return {'status': 'in_progress'}
+                    self.assertTrue(path.endswith('/statuses/head'))
+                    self.assertEqual(data['state'], 'pending')
+                with self.subTest(login=login, running=running), TemporaryDirectory() as tmp:
+                    event, out = Path(tmp)/'event', Path(tmp)/'out'
+                    event.write_text(json.dumps({'action': 'opened', 'number': 9}))
+                    with patch.object(feedback, 'notify'), patch.dict(os.environ, GITHUB_EVENT_NAME='pull_request_target', GITHUB_EVENT_PATH=str(event),
+                                    GITHUB_OUTPUT=str(out), GITHUB_RUN_ID='123'), patch.object(feedback, 'api', side_effect=api) as calls:
+                        feedback.main()
+                    matrix = json.loads(out.read_text().splitlines()[0].removeprefix('matrix='))['include']
+                    self.assertEqual(matrix, [{'number': 9, 'sha': 'head', 'base': 'base'}] if selected else [])
+                    self.assertEqual(sum(len(c.args) == 2 for c in calls.call_args_list), int(selected))
+
+    def test_recovery_scans_only_automation_heads(self):
+        head = {'sha': 'base', 'commit': {'committer': {'date': '2025-01-01T00:00:00Z'}}}
+        prs = [self.proposal(login) for login in (APP, ACTIONS, 'x[bot]')]
+        with patch.object(reconcile, 'api', return_value=head), patch.object(reconcile, 'pages', return_value=prs), patch.object(
+                reconcile, 'history', return_value=[]), patch.object(reconcile, 'needs_pages', return_value=False), patch.object(
+                reconcile, 'needs_translation', return_value=False), patch.object(reconcile, 'needs_followup', return_value=False) as follow, patch.dict(
+                os.environ, TEXTBOOK_AI_MODE='off'):
+            list(reconcile.plan())
+        self.assertEqual(follow.call_args.args[0], prs[:2])
+
+    def test_token_scope(self):
+        allowed = {('reader-feedback.lock.yml', 'safe_outputs'), (reconcile.TRANSLATE, 'safe_outputs'),
+                   ('translation-merge.yml', 'merge'), ('maintenance-dispatch.yml', 'dispatch')}
+        found = set()
+        for path in (ROOT / '.github/workflows').glob('*.yml'):
+            document = workflow(path.name)
+            jobs = document.pop('jobs')
+            self.assertNotIn('secrets.TEXTBOOK_APP_PRIVATE_KEY', str(document))
+            for name, job in jobs.items():
+                if 'secrets.TEXTBOOK_APP_PRIVATE_KEY' in str(job):
+                    found.add((path.name, name))
+                    for step in job['steps']:
+                        if 'actions/checkout@' in step.get('uses', ''):
+                            ref = step.get('with', {}).get('ref', '')
+                            self.assertNotRegex(ref, 'matrix|pull_request.*head')
+        self.assertEqual(found, allowed)
+
+    def test_workflow_tokens(self):
+        for file, name, permission in [('translation-merge.yml', 'merge', 'contents'),
+                                      ('maintenance-dispatch.yml', 'dispatch', 'actions')]:
+            job = workflow(file)['jobs'][name]
+            step = next(s for s in job['steps'] if s.get('id') == 'app')
+            config = next(s for s in job['steps'] if s.get('id') == 'app_config')
+            self.assertEqual(config['env']['CONFIGURED'],
+                             "${{ vars.TEXTBOOK_APP_CLIENT_ID != '' && secrets.TEXTBOOK_APP_PRIVATE_KEY != '' }}")
+            self.assertEqual(step['uses'], PIN)
+            self.assertNotIn('continue-on-error', step)
+            self.assertEqual(step['with'], {'client-id': '${{ vars.TEXTBOOK_APP_CLIENT_ID }}',
+                'private-key': '${{ secrets.TEXTBOOK_APP_PRIVATE_KEY }}', 'owner': '${{ github.repository_owner }}',
+                'repositories': '${{ github.event.repository.name }}', f'permission-{permission}': 'write'})
+            self.assertEqual(step['if'], "steps.app_config.outputs.configured == 'true'")
+        jobs = workflow('translation-merge.yml')['jobs']
+        self.assertEqual(jobs['follow_up']['if'], "needs.merge.outputs.merged == 'true' && needs.merge.outputs.token_source != 'app'")
+        self.assertEqual(jobs['merge']['outputs']['token_source'], '${{ steps.merge.outputs.token_source }}')
+        self.assertEqual(jobs['merge']['steps'][-1]['env'], {'GH_TOKEN': '${{ github.token }}',
+                         'MERGE_GH_TOKEN': '${{ steps.app.outputs.token }}'})
+        self.assertEqual(workflow('maintenance-dispatch.yml')['jobs']['dispatch']['steps'][-1]['env']['GH_TOKEN'],
+                         '${{ steps.app.outputs.token || github.token }}')
+
+    def test_app_login_and_handlers(self):
+        self.assertEqual(reader.AUTOMATION_LOGINS, {APP, ACTIONS})
+        directory = ROOT / '.github/workflows'
+        frontmatter = (directory / 'korean-translation.md').read_text().split('---', 2)[1]
+        self.assertEqual(yaml.load(frontmatter, Loader=yaml.BaseLoader)['on']['bots'], [ACTIONS, APP])
+        self.assertIn(f'authored by {ACTIONS} or {APP}', (directory / 'pr-revision.md').read_text())
+        self.assertIn(f'`{APP}`', (ROOT / 'docs/feedback-maintenance.ko.md').read_text())
+        for file, job in [('translation-review.yml', 'notify'), ('translation-merge.yml', 'merge'),
+                          (reconcile.FOLLOWUP, 'plan')]:
+            expr = workflow(file)['jobs'][job]['if']
+            self.assertIn(f"(github.event.pull_request.user.login == '{ACTIONS}' || github.event.pull_request.user.login == '{APP}')", expr)
+        for file in (reconcile.TRANSLATE, 'reader-feedback.lock.yml'):
+            jobs = workflow(file)['jobs']
+            steps = jobs['safe_outputs']['steps']
+            self.assertFalse(any(s.get('id') == 'safe-outputs-app-token' for s in steps))
+            self.assertFalse(any(PIN in str(s) for s in jobs['conclusion']['steps']))
+            handler = next(s for s in steps if s.get('id') == 'process_safe_outputs')
+            config = json.loads(handler['env']['GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG'])
+            self.assertEqual(config['create_pull_request']['github-token'],
+                             '${{ steps.create-pull-request-app-token.outputs.token }}')
+            mint = next(s for s in steps if s.get('id') == 'create-pull-request-app-token')
+            self.assertEqual(mint['uses'], PIN)
+            self.assertEqual({k: v for k, v in mint['with'].items() if k.startswith('permission-')},
+                             {'permission-contents': 'write', 'permission-pull-requests': 'write'})
+            self.assertNotIn('continue-on-error', mint)
+            self.assertEqual(mint['if'], "${{ vars.TEXTBOOK_APP_CLIENT_ID != '' && env.GH_AW_IGNORE_IF_MISSING_PRIVATE_KEY != '' }}")
+
 
 
 class WorkflowRecoveryTests(unittest.TestCase):
@@ -247,7 +387,9 @@ class WorkflowRecoveryTests(unittest.TestCase):
     def test_translation_bot_is_explicitly_admitted_without_relaxing_roles(self):
         lock = workflow(reconcile.TRANSLATE)
         membership = next(s for s in lock['jobs']['pre_activation']['steps'] if s.get('id') == 'check_membership')
-        self.assertEqual(membership['env'].get('GH_AW_ALLOWED_BOTS'), 'github-actions[bot]')
+        bot_lists = [step['env']['GH_AW_ALLOWED_BOTS'] for job in lock['jobs'].values() for step in job['steps']
+                     if 'GH_AW_ALLOWED_BOTS' in step.get('env', {})]
+        self.assertEqual(bot_lists, [f'{ACTIONS},{APP}'] * 2)
         self.assertEqual(membership['env']['GH_AW_REQUIRED_ROLES'], 'admin,maintainer,write')
         self.assertIn('is_team_member', lock['jobs']['pre_activation']['outputs']['activated'])
 
@@ -294,6 +436,8 @@ class WorkflowRecoveryTests(unittest.TestCase):
         receipt = {'event': 'workflow_dispatch', 'actor': pr['user'], 'head_sha': 'base', 'status': 'completed', 'created_at': updated}
         now = datetime.fromisoformat(updated.replace('Z', '+00:00')) + timedelta(hours=1)
         cases = [
+            ('app author', dict(pr, user={'login': APP}), statuses, [review], [], True),
+            ('other bot author', dict(pr, user={'login': 'x[bot]'}), statuses, [review], [], False),
             ('real list', pr, statuses, [review], [], True),
             ('latest pending', pr, [pending, success], [review], [], False),
             ('missing', pr, [], [review], [], False),

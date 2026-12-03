@@ -16,7 +16,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/curriculum-v1.2' &&
       (github.event_name != 'pull_request_target' ||
-        (github.event.pull_request.user.login == 'github-actions[bot]' && startsWith(github.event.pull_request.title, '[Korean translation]'))) &&
+        ((github.event.pull_request.user.login == 'github-actions[bot]' || github.event.pull_request.user.login == 'maokami-pl-textbook[bot]') && startsWith(github.event.pull_request.title, '[Korean translation]'))) &&
       (github.event_name != 'workflow_run' ||
         (github.event.workflow_run.conclusion == 'success' &&
          !(github.event.workflow_run.name == 'Feedback automation tests' && github.event.workflow_run.event == 'push')))
@@ -27,18 +27,33 @@ jobs:
       statuses: read
     outputs:
       merged: ${{ steps.merge.outputs.merged }}
+      token_source: ${{ steps.merge.outputs.token_source }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: curriculum-v1.2
           persist-credentials: false
+      - id: app_config
+        env:
+          CONFIGURED: ${{ vars.TEXTBOOK_APP_CLIENT_ID != '' && secrets.TEXTBOOK_APP_PRIVATE_KEY != '' }}
+        run: echo "configured=$CONFIGURED" >> "$GITHUB_OUTPUT"
+      - id: app
+        if: steps.app_config.outputs.configured == 'true'
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.TEXTBOOK_APP_CLIENT_ID }}
+          private-key: ${{ secrets.TEXTBOOK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
       - id: merge
         env:
+          MERGE_GH_TOKEN: ${{ steps.app.outputs.token }}
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/merge_translation.py
   follow_up:
     needs: merge
-    if: needs.merge.outputs.merged == 'true'
+    if: needs.merge.outputs.merged == 'true' && needs.merge.outputs.token_source != 'app'
     runs-on: ubuntu-latest
     permissions:
       actions: write
