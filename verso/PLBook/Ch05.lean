@@ -35,11 +35,11 @@ $$`\frac{}{\langle I,\sigma\rangle\to\langle k,\sigma\rangle}\qquad
 
 Skip itself has no outgoing step. We refer to the six rules as the small-step assignment rule, the skip-discarding rule, the lifting rule, and the small-step conditional, loop exit and loop iteration rules.
 
-Read the lifting rule from the premise above the line to the conclusion below it. Suppose $`a` is `x := 1`, $`b` is `y := x`, and $`d` is `z := 0`. Write $`\tau=\sigma[x\mapsto1]`. To find the first step of $`(a;b);d`, follow its left children down to $`a`. Now read the tree from the assignment axiom down to the whole command:
+Read the lifting rule from the premise above the line to the conclusion below it. Suppose $`a` is `x := 1`, $`c` is `y := x`, and $`d` is `z := 0`. Write $`\tau=\sigma[x\mapsto1]`. To find the first step of $`(a;c);d`, follow its left children down to $`a`. Now read the tree from the assignment axiom down to the whole command:
 
-$$`\frac{\frac{\frac{}{\langle a,\sigma\rangle\to\langle\mathsf{skip},\tau\rangle}}{\langle a;b,\sigma\rangle\to\langle\mathsf{skip};b,\tau\rangle}}{\langle(a;b);d,\sigma\rangle\to\langle(\mathsf{skip};b);d,\tau\rangle}`
+$$`\frac{\frac{\frac{}{\langle a,\sigma\rangle\to\langle\mathsf{skip},\tau\rangle}}{\langle a;c,\sigma\rangle\to\langle\mathsf{skip};c,\tau\rangle}}{\langle(a;c);d,\sigma\rangle\to\langle(\mathsf{skip};c);d,\tau\rangle}`
 
-The assignment and two applications of lifting justify one step of the whole command. The next step must discard the inner skip and lift that step through the outer sequence: skip cannot step, so lifting inside `skip; b` is impossible. Neither derivation inspects $`d`.
+The assignment and two applications of lifting justify one step of the whole command. The next step must discard the inner skip and lift that step through the outer sequence: skip cannot step, so lifting inside `skip; c` is impossible. Neither derivation inspects $`d`.
 
 # Finite paths and termination
 %%%
@@ -121,7 +121,7 @@ number := false
 
 *5.3.* For the always-incrementing loop starting at $`\sigma(x)=0`, write its configuration at times $`3i`, $`3i + 1`, and $`3i + 2` to construct an infinite path.
 
-*5.4.* Derive the second step of the nested sequence in §5.1. Give the premise and conclusion of lifting, and count the steps taken by the whole command.
+*5.4.* Derive the second step of $`(a;c);d` from §5.1. Give the premise and conclusion of lifting. How many times do you apply a rule in this derivation, and how many steps of the whole command does it justify?
 
 *5.5.* Call the four configurations in Example 5.2 $`p_0,p_1,p_2,p_3`. Construct a derivation of $`p_0\to^*p_3` from the three edges. Follow the forward proof of Lemma 5.4 back up from its zero-step case. Which lengths does it produce?
 
@@ -177,7 +177,7 @@ number := false
 
 *5.3.* Define $`\sigma_i` by $`\sigma_i(x) = i` and let it agree with the initial state elsewhere. With body $`a` and loop $`W`, the three configurations are $`\left\langle {W,\sigma_i} \right\rangle`, $`\left\langle {a\ \text{;}\ W,\sigma_i} \right\rangle`, and $`\left\langle {\mathsf{skip}\text{;}\ W,\sigma_{i + 1}} \right\rangle`. Discarding skip returns to $`\left\langle {W,\sigma_{i + 1}} \right\rangle`. These edges justify the witness at every index.
 
-*5.4.* The skip-discarding axiom gives $`\langle\mathsf{skip};b,\tau\rangle\to\langle b,\tau\rangle`. Put this above the lifting line. Below it write $`\langle(\mathsf{skip};b);d,\tau\rangle\to\langle b;d,\tau\rangle`. The two rules justify one step, and the state stays $`\tau`.
+*5.4.* The skip-discarding axiom gives $`\langle\mathsf{skip};c,\tau\rangle\to\langle c,\tau\rangle`. Put this above the lifting line. Below it write $`\langle(\mathsf{skip};c);d,\tau\rangle\to\langle c;d,\tau\rangle`. These two rule applications justify one step of the whole command. The state stays $`\tau`.
 
 *5.5.* Start with $`p_3\to^*p_3` by the zero-step rule. Prepend the edges starting at $`p_2`, $`p_1` and $`p_0` in that order. Lemma 5.4 starts with length zero for the tail at $`p_3` and adds one at each application of the step rule, yielding lengths 1, 2 and finally 3.
 
