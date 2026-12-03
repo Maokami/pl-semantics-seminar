@@ -86,7 +86,7 @@ $$`P(c)\coloneqq\forall \sigma,\quad c=\mathsf{skip}\ \lor\ \exists d,\sigma',\ 
 2. If $`c_1=\mathsf{skip}`, the skip-discarding rule gives $`\langle\mathsf{skip};c_2,\sigma\rangle\to\langle c_2,\sigma\rangle`. Take $`c_2,\sigma` as the witnesses.
 3. Otherwise $`P(c_1)` at $`\sigma` supplies $`c_1',\sigma'` with $`\langle c_1,\sigma\rangle\to\langle c_1',\sigma'\rangle`. The lifting rule gives $`\langle c_1;c_2,\sigma\rangle\to\langle c_1';c_2,\sigma'\rangle`. Take $`c_1';c_2,\sigma'` as the witnesses. Neither case requires a step of $`c_2`.
 
-For skip the equality in the first alternative holds. An assignment can step by the first rule. For a conditional, the single rule steps to the selected branch. For a loop, evaluation of the guard gives either the exit edge or the edge exposing the body. This completes the cases. $`\square`
+For skip the equality in the first alternative holds. An assignment can step by the first rule. For a conditional, the single rule steps to the selected branch. For a loop, evaluation of the guard gives either the exit step or the step exposing the body. This completes the cases. $`\square`
 
 *Lemma 5.6 (Determinacy of a step).* If $`p\to q` and $`p\to r`, then $`q=r`.
 
