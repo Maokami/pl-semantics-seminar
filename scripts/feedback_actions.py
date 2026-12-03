@@ -5,6 +5,7 @@ import base64
 import re
 import subprocess
 import hashlib
+from collections import defaultdict
 from translation_intake import trusted_translation
 from reader_feedback import automation_author, api, iter_pages, pages, snapshot, trusted_proposal, blocked_proposals, proposal_records, discussion_comments, SOURCE, REPO
 
@@ -34,8 +35,28 @@ def closing_refs(pr, records):
             or pr['state'] != 'open' or pr['base']['ref'] != 'curriculum-v1.2'
             or (pr['head'].get('repo') or {}).get('full_name') != REPO):
         return None
-    return sorted({int(record['number']) for record in records
-                   if record['kind'] == 'issue' and record['disposition'] == 'change'})
+    by_issue = defaultdict(list)
+    for record in records:
+        if record['kind'] == 'issue':
+            by_issue[int(record['number'])].append(record)
+    return sorted(number for number, reviews in by_issue.items()
+                  if all(review['disposition'] == 'change' for review in reviews)
+                  and matches_open_feedback_issue(number, reviews))
+
+
+def matches_open_feedback_issue(number, reviews):
+    path = f'repos/{REPO}/issues/{number}'
+    try:
+        issue = api(path)
+        if (not issue or 'pull_request' in issue or issue.get('state') != 'open'
+                or not any(label.get('name') == 'textbook feedback' for label in issue.get('labels', []))):
+            return False
+        comments = pages(f'{path}/comments')
+    except (subprocess.CalledProcessError, ValueError, RuntimeError):
+        print(f'Skipping closing link for issue #{number}: issue or comments could not be read.')
+        return False
+    current = snapshot('issue', issue, comments)['key']
+    return any(review['key'] == current for review in reviews)
 
 
 def sync_closing_block(pr, numbers):
@@ -48,13 +69,15 @@ def sync_closing_block(pr, numbers):
     existing = {int(number) for number in CLOSING_KEYWORD.findall(NON_PROSE.sub(' ', outside))}
     links = '\n'.join(f'Closes #{number}' for number in numbers if number not in existing)
     updated = outside
-    if links:
+    if numbers:
         separator = '\n\n' if outside else ''
-        updated += f'{separator}{CLOSES_MANAGED}\n\n{CLOSES_START}\n{links}\n{CLOSES_END}'
-    if updated == body:
+        updated += separator + CLOSES_MANAGED
+        if links:
+            updated += f'\n\n{CLOSES_START}\n{links}\n{CLOSES_END}'
+    if updated.replace('\r\n', '\n') == body.replace('\r\n', '\n'):
         return
     path = f'repos/{REPO}/pulls/{pr["number"]}'
-    # Notification and review reads can take time. Leave newer PR edits alone.
+    # Review and issue reads can take time. Leave newer PR edits alone.
     current = api(path)
     if ((current.get('body') or '') != body or current['head']['sha'] != pr['head']['sha']
             or closing_refs(current, ()) is None):
@@ -190,6 +213,11 @@ def notice_changed(previous, proposed):
 def notify(pr, published=False, revision=None):
     marker = f'<!-- reader-proposal: {pr["number"]} -->'
     records = proposal_records(pr)
+    if not published:
+        # Reconcile links before the separate notification lookups can fail.
+        numbers = closing_refs(pr, records)
+        if numbers is not None:
+            sync_closing_block(pr, numbers)
     by_source, deployed_records = {}, []
     for record in records:
         if published:
@@ -217,7 +245,6 @@ def notify(pr, published=False, revision=None):
         else:
             record = by_source.get((kind, number), {})
             notify_discussion(number, record.get('url', ''), marker, body)
-    return records
 
 
 def notify_discussion(number, source_url, marker, body):
@@ -301,10 +328,7 @@ def main():
             notify(pr, published=True, revision=revision)
             continue
         if not translation:
-            records = notify(pr)
-            numbers = closing_refs(pr, records)
-            if numbers is not None:
-                sync_closing_block(pr, numbers)
+            notify(pr)
         wake_queue = wake_queue or decision_releases_queue(event_name, event, pr)
         if not automation_author(pr) or pr['state'] != 'open' or (pr['head'].get('repo') or {}).get('full_name') != REPO:
             continue

@@ -21,7 +21,9 @@ END = '<!-- reader-closes:end -->'
 
 class ClosingIssuesTests(unittest.TestCase):
     def setUp(self):
-        fixture = json.loads((Path(__file__).parent / 'fixtures/reader-feedback-pr-85.json').read_text())
+        fixtures = Path(__file__).parent / 'fixtures'
+        fixture = json.loads((fixtures / 'reader-feedback-pr-85.json').read_text())
+        self.snapshots = json.loads((fixtures / 'reader-feedback-closing-snapshots.json').read_text())
         self.pr = fixture['pull']
         self.files = fixture['files']
         self.record = fixture['record']
@@ -31,6 +33,11 @@ class ClosingIssuesTests(unittest.TestCase):
         self.api_root = f'repos/{feedback.REPO}'
         self.patches = []
         self.current_pull = None
+        sample = self.snapshots['85']
+        # Replay the open state from before #85 was merged.
+        self.issues = {82: sample['issue'] | {'state': 'open'}}
+        self.comments = {82: sample['comments']}
+        self.failed_routes = set()
         stack = ExitStack()
         self.addCleanup(stack.close)
         directory = Path(stack.enter_context(TemporaryDirectory()))
@@ -46,11 +53,13 @@ class ClosingIssuesTests(unittest.TestCase):
     def api(self, path):
         self.assertTrue(path.startswith(self.api_root + '/'), path)
         route = path.removeprefix(self.api_root + '/').split('?')[0]
+        if route in self.failed_routes:
+            raise subprocess.CalledProcessError(1, ['gh', 'api', path], stderr='HTTP 404')
         if route == 'pulls':
             return [dict(self.pr)]
-        if route == 'pulls/85':
+        if route == f'pulls/{self.pr["number"]}':
             return dict(self.current_pull or self.pr)
-        if route == 'pulls/85/files':
+        if route == f'pulls/{self.pr["number"]}/files':
             return self.files
         if route.startswith('git/blobs/'):
             content = json.dumps(self.blobs[route.split('/')[-1]]).encode()
@@ -58,19 +67,22 @@ class ClosingIssuesTests(unittest.TestCase):
         if route == 'issues':
             return []  # No failed creation fallback from gh-aw.
         if route.startswith('issues/') and route.endswith('/comments'):
-            number = route.split('/')[1]
-            record = next(r for r in self.blobs.values() if r['source_url'].endswith('/issues/' + number))
+            number = int(route.split('/')[1])
+            record = next(r for r in self.blobs.values() if r['source_url'].endswith(f'/issues/{number}'))
             body = actions.notification(self.pr, record=record)
-            return [{'id': 1, 'user': {'login': 'github-actions[bot]'}, 'body': body}]
-        if route == 'issues/82':
-            return {'state': 'closed', 'labels': [{'name': actions.CLOSE_LABEL}]}
+            return [*self.comments.get(number, []),
+                    {'id': 1, 'user': {'login': 'github-actions[bot]', 'type': 'Bot'}, 'body': body}]
+        if route.startswith('issues/') and route.endswith('/events'):
+            return []
+        if route.startswith('issues/'):
+            return self.issues[int(route.split('/')[1])]
         if route == f'commits/{self.pr["head"]["sha"]}/status':
             return {'statuses': [{'context': actions.CONTEXT, 'state': 'success'}]}
         self.fail(f'Unexpected API request: {path}')
 
     def patch_pr(self, command, *, input, text, check, capture_output):
         self.assertEqual(command, [
-            'gh', 'api', self.api_root + '/pulls/85', '--method', 'PATCH', '--input', '-',
+            'gh', 'api', self.api_root + f'/pulls/{self.pr["number"]}', '--method', 'PATCH', '--input', '-',
         ])
         body = json.loads(input)['body']
         self.patches.append(body)
@@ -79,19 +91,27 @@ class ClosingIssuesTests(unittest.TestCase):
 
     def run_plan(self, *, synchronize=False):
         name = 'pull_request_target' if synchronize else 'workflow_run'
-        event = ({'number': 85, 'action': 'synchronize'} if synchronize
+        event = ({'number': self.pr['number'], 'action': 'synchronize'} if synchronize
                  else {'workflow_run': {'name': 'Continuous reader feedback'}})
         self.event.write_text(json.dumps(event))
         with patch.dict(os.environ, {'GITHUB_EVENT_NAME': name}):
             actions.main()
 
-    def add_record(self, kind, number, disposition):
-        key = f'{number:064x}'
+    def add_record(self, kind, number, disposition, *, key=None):
+        if kind == 'issues':
+            issue = self.issues.setdefault(number, {
+                'number': number, 'title': 'Reader comment', 'body': 'Revise this passage',
+                'html_url': f'https://github.com/{feedback.REPO}/issues/{number}',
+                'state': 'open', 'labels': [{'name': 'textbook feedback'}],
+            })
+            key = key or feedback.snapshot('issue', issue, self.comments.get(number, []))['key']
+        key = key or f'{number:064x}'
         self.files.append({'filename': f'feedback/reviews/{key}.json', 'status': 'added', 'sha': key})
         self.blobs[key] = {
             'key': key, 'source_url': f'https://github.com/{feedback.REPO}/{kind}/{number}',
             'disposition': disposition,
         }
+        return self.blobs[key]
 
     def expected_body(self, *numbers):
         links = '\n'.join(f'Closes #{number}' for number in numbers)
@@ -108,16 +128,16 @@ class ClosingIssuesTests(unittest.TestCase):
         self.add_record('issues', 83, 'needs-discussion')
         self.add_record('issues', 84, 'no-change')
         self.add_record('discussions', 1, 'change')
-        self.add_record('issues', 82, 'change')
+        self.add_record('issues', 82, 'change', key='f' * 64)
         self.run_plan()
         self.assertEqual(self.patches, [self.expected_body(9, 82)])
 
     def test_synchronize_updates_then_removes_block_when_records_change(self):
-        self.add_record('issues', 9, 'change')
+        other = self.add_record('issues', 9, 'change')
         self.run_plan()
         self.record['disposition'] = 'no-change'
         self.run_plan(synchronize=True)
-        self.blobs[f'{9:064x}']['disposition'] = 'no-change'
+        other['disposition'] = 'no-change'
         self.run_plan(synchronize=True)
         self.run_plan()
         self.assertEqual(self.patches, [self.expected_body(9, 82), self.expected_body(9), self.original])
@@ -126,14 +146,88 @@ class ClosingIssuesTests(unittest.TestCase):
         self.assertEqual(self.patches[-1], self.expected_body(82))
 
     def test_does_not_duplicate_existing_keyword_in_original_pr_body(self):
-        self.pr['body'] = 'Closes #82\n\n' + self.original
+        original_with_keyword = 'Closes #82\n\n' + self.original
+        self.pr['body'] = original_with_keyword
         self.run_plan()
-        self.assertEqual(self.patches, [])
+        self.assertEqual(self.patches, [original_with_keyword + '\n\n' + MANAGED])
+        self.pr['body'] = self.pr['body'].removeprefix('Closes #82\n\n')
+        self.run_plan(synchronize=True)
+        self.assertEqual(self.patches, [original_with_keyword + '\n\n' + MANAGED])
 
     def test_does_not_duplicate_case_insensitive_qualified_keyword_in_prose(self):
         self.pr['body'] = f'This FIXES: {feedback.REPO}#82.\n\n' + self.original
+        expected = self.pr['body'] + '\n\n' + MANAGED
+        self.run_plan()
+        self.run_plan()
+        self.assertEqual(self.patches, [expected])
+
+    def test_matches_current_snapshot_of_actual_app_pr(self):
+        sample = self.snapshots['91']
+        self.pr, self.files, self.blobs = sample['pull'], sample['files'], sample['records']
+        self.issues[87] = sample['issue']
+        self.comments[87] = sample['comments']
+        live_body = self.pr['body']
+        self.original, separator, _ = live_body.rpartition('\n\n' + MANAGED)
+        self.assertTrue(separator)
+        self.pr['body'] = self.original
+        self.run_plan()
+        self.run_plan(synchronize=True)
+        self.assertEqual(self.patches, [live_body])
+
+    def test_excludes_an_issue_without_textbook_feedback_label(self):
+        self.add_record('issues', 12, 'change')
+        self.issues[12]['labels'] = []
+        self.run_plan()
+        self.assertEqual(self.patches, [self.expected_body(82)])
+
+    def test_excludes_pull_request_at_an_issues_url(self):
+        self.add_record('issues', 89, 'change')
+        self.issues[89]['pull_request'] = {}
+        self.run_plan()
+        self.assertEqual(self.patches, [self.expected_body(82)])
+
+    def test_excludes_closed_issue(self):
+        self.issues[82]['state'] = 'closed'
         self.run_plan()
         self.assertEqual(self.patches, [])
+
+    def test_removes_existing_link_after_reader_edits_issue(self):
+        self.run_plan()
+        self.issues[82]['body'] += '\nMore details from the reader.'
+        self.run_plan(synchronize=True)
+        self.assertEqual(self.patches, [self.expected_body(82), self.original])
+        # The existing opt-in publication path still checks the deployed record.
+        self.issues[82]['labels'].append({'name': actions.CLOSE_LABEL})
+        actions.close_published_issue({'merged_at': '2026-12-03'}, 82, [self.record])
+        self.assertEqual(self.patches, [self.expected_body(82), self.original])
+
+    def test_skips_issue_when_lookup_fails(self):
+        self.add_record('issues', 12, 'change')
+        self.failed_routes.add('issues/12')
+        self.run_plan()
+        self.assertEqual(self.patches, [self.expected_body(82)])
+
+    def test_excludes_issue_when_comment_lookup_fails(self):
+        self.run_plan()
+        self.failed_routes.add('issues/82/comments')
+        # The notification still reports its API failure, after the link is removed.
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.run_plan(synchronize=True)
+        self.assertEqual(self.patches, [self.expected_body(82), self.original])
+
+    def test_excludes_issue_when_a_review_record_has_a_different_disposition(self):
+        for disposition in ('needs-discussion', 'no-change'):
+            with self.subTest(disposition=disposition):
+                self.add_record('issues', 82, disposition, key='f' * 64)
+                self.run_plan()
+                self.assertEqual(self.patches, [])
+                self.files.pop()
+
+    def test_does_not_patch_when_only_line_endings_changed(self):
+        self.run_plan()
+        self.pr['body'] = self.pr['body'].replace('\n', '\r\n')
+        self.run_plan(synchronize=True)
+        self.assertEqual(self.patches, [self.expected_body(82)])
 
     def test_keyword_examples_in_comments_and_code_do_not_prevent_linking(self):
         self.original = '\n'.join([
@@ -202,9 +296,22 @@ class ClosingIssuesTests(unittest.TestCase):
         self.assertEqual(self.patches, [])
 
     def test_already_closed_issue_stays_closed_after_publication(self):
+        self.issues[82]['state'] = 'closed'
+        self.issues[82]['labels'].append({'name': actions.CLOSE_LABEL})
         actions.close_published_issue({'merged_at': '2026-12-03'}, 82, [self.record])
         self.assertEqual(self.patches, [])
         text = actions.notification(self.pr, published=True,
                                     record={'kind': 'issue', 'disposition': 'change'}, revision='a' * 40)
         self.assertIn('병합할 때 닫힙니다', text)
         self.assertIn('아직 열린 Issue', text)
+
+    def test_published_notification_keeps_the_existing_opt_in_path(self):
+        deployed = {'target': self.record['target'], 'disposition': 'change'}
+        content = base64.b64encode(json.dumps(deployed).encode())
+        with patch.object(actions, 'api', return_value={'content': content}), \
+                patch.object(actions, 'notice_changed', return_value=False), \
+                patch.object(actions, 'close_published_issue') as close:
+            actions.notify(self.pr, published=True, revision='a' * 40)
+        close.assert_called_once()
+        self.assertEqual(close.call_args.args[1], '82')
+        self.assertEqual(self.patches, [])
