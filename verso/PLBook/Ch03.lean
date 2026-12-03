@@ -19,7 +19,7 @@ For IMP itself we want to establish *determinacy*: whenever two executions of th
 
 This session proves determinacy by comparing two trees. We read the second tree backwards to recover its premises, then use the height of the first tree to justify induction even when the command is a loop. Keeping the final state of the second tree free to vary lets us compare the intermediate states first and the final states next. We conclude by asking what uniqueness tells us about a command that might run forever.
 
-# Induction over evidence
+# Inversion and induction on derivations
 %%%
 tag := "ch03-s1"
 %%%
@@ -29,6 +29,10 @@ Consider two derivations for `x := 1; x := 2` starting in the same state $`\sigm
 $$`D:\quad\frac{\dfrac{}{\sigma\vdash x:=1\Downarrow\sigma_1}\qquad\dfrac{}{\sigma_1\vdash x:=2\Downarrow\sigma'}}{\sigma\vdash(x:=1\,;\,x:=2)\Downarrow\sigma'}`
 
 $$`E:\quad\frac{\dfrac{}{\sigma\vdash x:=1\Downarrow\sigma_2}\qquad\dfrac{}{\sigma_2\vdash x:=2\Downarrow\sigma''}}{\sigma\vdash(x:=1\,;\,x:=2)\Downarrow\sigma''}`
+
+Cover the top of the second tree for `x := 1; x := 2` and look only at its conclusion. Which rule could have put the semicolon there as the outermost operation? The skip, assignment, and conditional rules each conclude with a command of their own form. Both loop rules conclude with a while command. Only the sequence rule fits the semicolon. Even with the top covered, we can say it contains a tree for `x := 1` and a tree for `x := 2`, joined at some state. Now uncover just the conclusion of its left subtree. Only assignment fits that shape, so its output must be $`\sigma[x\mapsto1]`. In Session 1 we used inversion to recover how the parts of an expression evaluated. Here it recovers the state passed from one command to the next.
+
+Inversion ([Session 1, §1.3](chapter-01/index.html#ch01-s4)) works in the opposite direction to rule application. If $`\sigma\vdash c_1;c_2\Downarrow\sigma'` is derivable, its last rule must be the sequence rule, so there is a state $`\sigma_1` with derivations of $`\sigma\vdash c_1\Downarrow\sigma_1` and $`\sigma_1\vdash c_2\Downarrow\sigma'`. As [Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3) shows, each inversion recovers an intermediate state from one particular derivation. For a conditional, [the guard selects the branch whose execution inversion recovers](chapter-02/index.html#ch02-s2).
 
 To compare the executions of the second assignment from the same state, we first need $`\sigma_1=\sigma_2`. Here both left leaves give $`\sigma[x\mapsto1]`. The right leaves give $`\sigma'=\sigma_1[x\mapsto2]` and $`\sigma''=\sigma_2[x\mapsto2]`. In §3.2 the first command can itself be a loop, so identifying the intermediate states will require an induction hypothesis.
 
@@ -47,10 +51,6 @@ For $`W=\mathsf{while}\ b\ \mathsf{do}\ c_1` with $`B(b,\sigma)=\mathsf{true}`, 
 $$`\frac{\begin{gathered}D_1:\sigma\vdash c_1\Downarrow\sigma_1\qquad D_2:\sigma_1\vdash W\Downarrow\sigma'\\P(D_1)\qquad P(D_2)\end{gathered}}{P(D)}\qquad(D:\sigma\vdash W\Downarrow\sigma')`
 
 We can justify the structural induction principle of Session 1, §1.4 by induction on height. For each natural number $`h`, prove $`P(D)` for every derivation $`D` of height $`h`, assuming $`P` already holds for every derivation of smaller height. By the definition of height, each immediate execution subderivation of $`D` has height at most $`h-1`, so this assumption supplies exactly the induction hypotheses that the last rule requires.
-
-Cover the top of the first tree for `x := 1; x := 2` and look only at its conclusion. Which rule could have put the semicolon there as the outermost operation? The skip, assignment, and conditional rules each conclude with a command of their own form. Both loop rules conclude with a while command. Only the sequence rule fits the semicolon. Even with the top covered, we can say it contains a tree for `x := 1` and a tree for `x := 2`, joined at some state. Now uncover just the conclusion of the first little tree. Only assignment fits that shape, so its output must be $`\sigma[x\mapsto1]`. In Session 1 we used inversion to recover how the parts of an expression evaluated. Here it recovers the state passed from one command to the next.
-
-Inversion ([Session 1, §1.3](chapter-01/index.html#ch01-s4)) works in the opposite direction to rule application. If $`\sigma\vdash c_1;c_2\Downarrow\sigma'` is derivable, its last rule must be the sequence rule, so there is a state $`\sigma_1` with derivations of $`\sigma\vdash c_1\Downarrow\sigma_1` and $`\sigma_1\vdash c_2\Downarrow\sigma'`. As [Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3) shows, each inversion recovers an intermediate state from one particular derivation. For $`I=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`, the [single conditional rule](chapter-02/index.html#ch02-s2) is the only defining rule with that conclusion. Inverting an execution of $`I` recovers an execution of $`k`, where $`k` is $`c_1` if the guard is true in $`\sigma` and $`c_2` otherwise. The two derived rules construct executions for the two guard values.
 
 # Comparing two derivations
 %%%
