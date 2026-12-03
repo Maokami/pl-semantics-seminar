@@ -18,6 +18,10 @@ An arithmetic *expression* computes an integer. A *command* is an instruction to
 tag := "ch02-s1"
 %%%
 
+Trace the two instructions on paper. Suppose initially `x` holds 8 and `y` holds 0. Write their values in that order. Before either instruction the pair is `(8,0)`. After `x := 1` it is `(1,0)`. The second instruction reads the 1, adds 3, and writes the sum at `y`, leaving `(1,4)`. Reading both right-hand sides at the beginning would put 11 at `y`. The pair in the middle tells us which addition the program actually performs.
+
+In Session 1 a state supplied the values of names throughout the evaluation of an expression. Here each command that finishes supplies a state for the next command. The three pairs above show just the two names we looked at. If a third name `z` held 9 at the start, it still holds 9 in the middle and at the end. Write $`\sigma` for the initial state. The middle state is $`\sigma[x\mapsto1]`: ask it about `x` and it gives 1, ask it about any other name and it gives the answer $`\sigma` would have given. This whole state is available to the next command.
+
 Use $`\mathrm{eval}(e,\sigma)` and $`\sigma[x\mapsto n]` as in Session 1, Definitions 1.2–1.3. For instance, the test $`x\le2` is true in a state where $`\sigma(x)=1`.
 
 A Boolean expression has one of six forms:
