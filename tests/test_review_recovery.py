@@ -79,8 +79,12 @@ class RecoveryTests(unittest.TestCase):
         for same, hours, failure, startup in product((True, False), (23, 24, 25), (True, False), (True, False)):
             run = {'id': 46928217536, 'head_sha': 'head' if same else 'other', 'html_url': 'run',
                    'created_at': (now - timedelta(hours=hours)).isoformat(),
+                   'updated_at': now.isoformat(), 'event': 'schedule', 'actor': {'login': 'maintainer'},
+                   'status': 'completed', 'run_attempt': 1,
                    'conclusion': 'failure' if failure else 'success'}
-            with self.subTest(run=run, startup=startup), patch.object(capacity, 'api', return_value={'workflow_runs': [run]}), patch.object(
+            def api(path):
+                return {'jobs': []} if '/jobs?' in path else {'workflow_runs': [run]}
+            with self.subTest(run=run, startup=startup), patch.object(capacity, 'api', side_effect=api), patch.object(
                     capacity, 'infra_start_failure', return_value=startup):
                 self.assertEqual(bool(capacity.hold_reason('reader-feedback', env, now)), same and hours <= 24 and failure and not startup)
 
