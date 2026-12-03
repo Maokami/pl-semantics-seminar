@@ -10,6 +10,57 @@ from reader_feedback import automation_author, api, iter_pages, pages, snapshot,
 
 CONTEXT = 'Textbook verification'
 CLOSE_LABEL = 'close after publication'
+CLOSES_MANAGED = '<!-- reader-closes:managed -->'
+CLOSES_START = '<!-- reader-closes:start -->'
+CLOSES_END = '<!-- reader-closes:end -->'
+CLOSES_BLOCK = re.compile(
+    rf'(?:\r?\n\r?\n|\A){CLOSES_MANAGED}\r?\n\r?\n{CLOSES_START}\r?\n'
+    rf'(?P<links>.*?)^{CLOSES_END}(?=\r?$)', re.M | re.S,
+)
+CLOSING_KEYWORD = re.compile(
+    r'(?<![\w/])(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):?[ \t]+'
+    rf'(?:{re.escape(REPO)})?#([1-9][0-9]*)\b', re.I,
+)
+# A keyword shown in an HTML comment or a Markdown code example is not a link.
+NON_PROSE = re.compile(
+    r'<!--.*?-->|^ {0,3}(?P<fence>`{3,}|~{3,})[^\n]*\n.*?^ {0,3}(?P=fence)[^\n]*'
+    r'|(?P<ticks>`+)[^`]+(?P=ticks)', re.M | re.S,
+)
+
+
+def closing_refs(pr, records):
+    """Return eligible issue numbers, or None when the PR body is out of scope."""
+    if (not automation_author(pr) or not trusted_proposal(pr)
+            or pr['state'] != 'open' or pr['base']['ref'] != 'curriculum-v1.2'
+            or (pr['head'].get('repo') or {}).get('full_name') != REPO):
+        return None
+    return sorted({int(record['number']) for record in records
+                   if record['kind'] == 'issue' and record['disposition'] == 'change'})
+
+
+def sync_closing_block(pr, numbers):
+    body = pr.get('body') or ''
+    block = CLOSES_BLOCK.search(body)
+    # The marker survives a maintainer removing the block or its closing lines.
+    if CLOSES_MANAGED in body and (not block or not block['links'].strip()):
+        return
+    outside = CLOSES_BLOCK.sub('', body, count=1)
+    existing = {int(number) for number in CLOSING_KEYWORD.findall(NON_PROSE.sub(' ', outside))}
+    links = '\n'.join(f'Closes #{number}' for number in numbers if number not in existing)
+    updated = outside
+    if links:
+        separator = '\n\n' if outside else ''
+        updated += f'{separator}{CLOSES_MANAGED}\n\n{CLOSES_START}\n{links}\n{CLOSES_END}'
+    if updated == body:
+        return
+    path = f'repos/{REPO}/pulls/{pr["number"]}'
+    # Notification and review reads can take time. Leave newer PR edits alone.
+    current = api(path)
+    if ((current.get('body') or '') != body or current['head']['sha'] != pr['head']['sha']
+            or closing_refs(current, ()) is None):
+        return
+    subprocess.run(['gh', 'api', path, '--method', 'PATCH', '--input', '-'],
+                   input=json.dumps({'body': updated}), text=True, check=True, capture_output=True)
 
 
 def published_head():
@@ -100,8 +151,9 @@ def notification(pr, published=False, record=None, revision=None):
         if re.fullmatch(r'(?:ko/)?chapter-(?:0[1-9]|[12][0-9]|3[0-8])/#ch[0-9]{2}[-a-z0-9]*', target):
             lines.append('[교재 문단 보기](https://maokami.github.io/programming-languages/' + target + ')')
         if disposition == 'change' and record.get('kind') == 'issue':
-            lines.append('Issue에 `close after publication` 라벨이 있으면 게시 확인 후 완료로 닫습니다. '
-                         '열려 있는 요청에는 댓글을 남길 수 있습니다. 닫힌 요청도 추가 검토가 필요하면 다시 열 수 있습니다.')
+            lines.append('PR의 해결 이슈로 연결된 Issue는 병합할 때 닫힙니다. '
+                         '아직 열린 Issue에 `close after publication` 라벨이 있으면 게시 확인 후 종료 조건을 확인합니다. '
+                         '추가 검토가 필요하면 닫힌 Issue를 다시 열 수 있습니다.')
     return '\n\n'.join(lines)
 
 
@@ -165,6 +217,7 @@ def notify(pr, published=False, revision=None):
         else:
             record = by_source.get((kind, number), {})
             notify_discussion(number, record.get('url', ''), marker, body)
+    return records
 
 
 def notify_discussion(number, source_url, marker, body):
@@ -248,7 +301,10 @@ def main():
             notify(pr, published=True, revision=revision)
             continue
         if not translation:
-            notify(pr)
+            records = notify(pr)
+            numbers = closing_refs(pr, records)
+            if numbers is not None:
+                sync_closing_block(pr, numbers)
         wake_queue = wake_queue or decision_releases_queue(event_name, event, pr)
         if not automation_author(pr) or pr['state'] != 'open' or (pr['head'].get('repo') or {}).get('full_name') != REPO:
             continue
