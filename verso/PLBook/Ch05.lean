@@ -11,7 +11,7 @@ file := "chapter-05"
 
 [Session 2, §2.4](chapter-02/index.html#ch02-s4) showed that $`\Omega`, the loop `while true do skip`, has no big-step execution tree. What would we see if we followed it one instruction at a time? The first guard test leaves the state alone and puts `skip` in front of the loop. Discard that `skip` and we are back where we started. Could a run from the same starting point also finish? [Session 3](chapter-03/index.html#ch03-s3) left that question open: its determinacy theorem compares two runs that finish.
 
-These rules for individual steps give IMP its *small-step operational semantics*. In this session we derive a single step from the rules, join steps into a path, and recognize termination by the command at its endpoint. We then prove that every unfinished IMP command has exactly one next step. Finally we describe the entire run of $`\Omega` by giving its configuration at every natural-number index.
+In a *small-step operational semantics*, each rule describes one step that a command can take in a given state. In this session we derive a single step from the rules, join steps into a path, and recognize termination by the command at its endpoint. We then prove that every unfinished IMP command has exactly one next step. Finally we describe the entire run of $`\Omega` by giving its configuration at every natural-number index.
 
 # The step relation
 %%%
@@ -101,7 +101,7 @@ tag := "ch05-s3"
 
 An *infinite path* from $`p` is witnessed by a function $`f` from natural numbers to configurations with $`f(0)=p` and $`f(i)\to f(i+1)` for every $`i`. A configuration *diverges* when an infinite path starts there.
 
-*Example 5.5 (An infinite path indexed by the natural numbers).* Fix any state $`\sigma` and let $`\Omega` be `while true do skip`. Session 2 proved that this loop has no big-step tree. We can now follow its run. Put $`p=\langle \Omega,\sigma\rangle` and $`p'=\langle\mathsf{skip};\Omega,\sigma\rangle`. The small-step loop iteration rule gives $`p\to p'`. The skip-discarding rule gives $`p'\to p`. Set $`f(2i)=p` and $`f(2i+1)=p'`. At an even index the required edge is $`p\to p'`; at an odd index the next index is $`2(i+1)`, giving $`p'\to p`. Thus the function supplies every required edge, starting at $`p`.
+*Example 5.5 (An infinite path indexed by the natural numbers).* Fix any state $`\sigma` and let $`\Omega` be `while true do skip`. Session 2 proved that this loop has no big-step tree. We can now follow its run. Put $`p=\langle \Omega,\sigma\rangle` and $`p'=\langle\mathsf{skip};\Omega,\sigma\rangle`. The small-step loop iteration rule gives $`p\to p'`. The skip-discarding rule gives $`p'\to p`. Set $`f(2i)=p` and $`f(2i+1)=p'`. At an even index the required edge is $`p\to p'`; at an odd index the next index is $`2(i+1)`, giving $`p'\to p`. Thus the function supplies every required edge, starting at $`p`. By Lemma 5.7 each step from $`p` or $`p'` is forced, so every run from $`p` stays within this pair. Neither residual command is skip, so no run from $`p` terminates.
 
 Look at the set $`\{p,p'\}` of configurations visited by this function. Each member can step to a member of the set. The same holds for the range of any infinite path $`f`: at $`f(i)` take the step to $`f(i+1)`. The successor may even be the same configuration.
 
