@@ -24,6 +24,16 @@ In Session 1 a state supplied the values of names throughout the evaluation of a
 
 Use $`\mathrm{eval}(e,\sigma)` and $`\sigma[x\mapsto n]` as in Session 1, Definitions 1.2–1.3. For instance, the test $`x\le2` is true in a state where $`\sigma(x)=1`.
 
+IMP builds commands in five ways. Read each example as an instruction.
+
+* `skip` finishes immediately and leaves every value alone.
+* `x := x + 1` reads the old value of `x`, adds one, and stores the sum at `x`.
+* `x := 1; y := x + 3` runs the instruction on the left first and the one on the right next.
+* `if x = 0 then y := 1 else y := 2` tests the current value of `x` and executes the selected assignment.
+* `while x < 2 do x := x + 1` tests `x` before each increment. Starting at 0, it increments twice. Starting at 2, it finishes without an increment.
+
+In the conditional, `x = 0` decides which branch to run. In the loop, `x < 2` decides whether to run the body again. The Boolean expression that controls a conditional or loop is its *guard*. First we list the tests we can write, then the commands that use them.
+
 A Boolean expression has one of six forms:
 
 $$`b ::= \mathsf{true}\mid\mathsf{false}\mid(e_1=e_2)\mid(e_1\le e_2)\mid\neg b\mid(b_1\land b_2).`
@@ -34,7 +44,7 @@ $$`c ::= \mathsf{skip}\mid x:=e\mid(c_1;c_2)\mid
 \mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2\mid
 \mathsf{while}\ b\ \mathsf{do}\ c.`
 
-The Boolean expression controlling a conditional or loop is its *guard*.
+In the command grammar, $`b` is the place for a guard. Each branch of the conditional ($`c_1` or $`c_2`) and the loop body ($`c`) can hold a whole command, including another conditional or loop.
 
 Parentheses fix the parse of nested commands. A state records the values of *all* names. Giving only the changed coordinates specifies the final state provided the other coordinates are understood to agree with the initial state.
 
