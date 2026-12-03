@@ -103,12 +103,30 @@ number := false
 *Further problem.* Simultaneous folds. Let $`A` and $`B` be any two sets with four operations as in §4.1. Give operations on $`A\times B` so that folding once produces, at each tree, both of the original folds. Prove the result by uniqueness. Why does the same argument fail if the product's addition swaps its left and right children in its second coordinate?
 
 ::::proofExercise
-At an addition node, use the two induction hypotheses to compare the results of two functions satisfying the same equations.
+Let $`g,h:E\to A` satisfy the same four constructor equations. At an addition node $`e_1+e_2`, use the two induction hypotheses to show $`g(e_1+e_2)=h(e_1+e_2)`.
+
+:::disclosure
+Hint
+
+Start with the addition equation for $`g`. What are the two arguments to $`P`?
+:::
+
+:::disclosure
+Premises
+
+Use $`g(e_1)=h(e_1)` in the first argument of $`P` and $`g(e_2)=h(e_2)` in the second.
+:::
+
+:::disclosure
+Conclusion
+
+The addition equation for $`h` gives $`P(h(e_1),h(e_2))=h(e_1+e_2)`.
+:::
 
 :::disclosure
 Proof outline
 
-Define one function by recursion on finite trees. For every competing function, prove pointwise equality by structural induction.
+Chain the equations to obtain $`g(e_1+e_2)=P(g(e_1),g(e_2))=P(h(e_1),h(e_2))=h(e_1+e_2)`. This is the addition step of the structural induction for uniqueness.
 :::
 ::::
 
@@ -138,7 +156,9 @@ number := false
 
 *4.3.* Its image $`k` would be a natural number satisfying $`k = 1 + 2k`, impossible since the right side is larger. The theorem used the strictly smaller heights of children of finite trees.
 
-*Further problem.* Write $`L_A,V_A,P_A,M_A` and $`L_B,V_B,P_B,M_B` for the operations of $`A` and $`B`. Interpret a literal as $`(L_A(n),L_B(n))` and a variable as $`(V_A(x),V_B(x))`. On two pairs $`(a,b)` and $`(a',b')` define addition to give $`(P_A(a,a'),P_B(b,b'))`. Define subtraction componentwise in the same order with $`M_A` and $`M_B`. Projection onto either coordinate now preserves all four operations: the projection of a literal or variable is its interpretation in that component, and projection of a combined pair gives the combination of the projections in the same order. Compose each projection with the fold into the product. Each composite satisfies the four equations for its component, so by uniqueness it is the corresponding component fold. Equality in a Cartesian product is componentwise, proving the claimed result for every expression.
+*Further problem.* Write $`L_A,V_A,P_A,M_A` and $`L_B,V_B,P_B,M_B` for the operations of $`A` and $`B`. Interpret a literal as $`(L_A(n),L_B(n))` and a variable as $`(V_A(x),V_B(x))`. On two pairs $`(a,b)` and $`(a',b')` define addition to give $`(P_A(a,a'),P_B(b,b'))`. Define subtraction componentwise in the same order with $`M_A` and $`M_B`.
+
+Projection onto either coordinate now preserves all four operations: the projection of a literal or variable is its interpretation in that component, and projection of a combined pair gives the combination of the projections in the same order. Compose each projection with the fold into the product. Each composite satisfies the four equations for its component, so by uniqueness it is the corresponding component fold. Equality in a Cartesian product is componentwise, proving the claimed result for every expression.
 
 Swapping the two arguments only in the second coordinate would ask the second projection to preserve addition by the equation $`P_B(b',b)=P_B(b,b')`. The constructor equations impose no such law. Choose $`B` to be strings, interpret a literal by its decimal representation, and use concatenation for both binary operations; variables may give the empty word. At the sum of literals one and two the usual fold returns `"12"`, whereas the swapped component returns `"21"`.
 
