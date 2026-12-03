@@ -9,7 +9,11 @@ tag := "ch04"
 file := "chapter-04"
 %%%
 
-The evaluator in Session 1 specifies a result at each leaf and combines two results at an addition. Counting nodes uses the same recursion with different operations. We can characterize the expression datatype by what it allows us to do for *every* choice of such operations. Session 14 uses this characterization to prove the expression compiler correct.
+In a state with $`\sigma(x)=3`, the expression $`x+4` evaluates to seven. Its tree has three nodes, one for each of the variable, the literal and the addition. Both calculations work from the leaves up, with different operations at the same nodes.
+
+We return from commands to the expression evaluator of [Session 1, §1.2](chapter-01/index.html#ch01-s2). Session 1 said that its four equations determine a unique function and left the general argument for this session. If we choose new operations for the same constructors, how can we rule out a second function satisfying the same equations?
+
+In this session we choose operations for each constructor and prove that they determine exactly one function on expression trees. We then use this result to describe evaluation as a fold and ask how folds with different result sets are related. Session 14 uses uniqueness to prove the expression compiler correct.
 
 # Four operations on a set
 %%%
@@ -18,24 +22,28 @@ tag := "ch04-s1"
 
 Fix a state $`\sigma` with $`\sigma(x)=3`. To evaluate $`x+4`, interpret the variable by lookup, the literal by its integer, and the root by integer addition. The result is seven. At the root of $`x-4` use subtraction instead, giving minus one. This interpretation takes values in $`\mathbb Z`.
 
-To count nodes, give each leaf size one and combine sizes $`i,j` by $`1+i+j` at either binary node. The same two trees now both have size three. Here the result set is the natural numbers.
+To count all nodes, including the binary nodes, give each leaf a node count of one and combine child counts $`i,j` by $`1+i+j` at either binary node. The same two trees now both have node count three. Here the result set is the natural numbers.
 
 Write $`E` for the expressions of Session 1, Definition 1.1, and $`V` for the set of variable names (strings). Choose a set $`A` and four operations
 
 $$`L:\mathbb Z\to A,\qquad V_A:V\to A,\qquad P,M:A\times A\to A.`
 
-Here $`P` and $`M` are operations, not induction properties; the induction property of §4.2 is called $`Q`. No associativity, commutativity or identity equations are assumed. A *constructor equation* specifies the result of a function on trees whose root is one particular constructor. For $`h:E\to A` the four equations are
+For evaluation at the fixed state, take $`A=\mathbb Z`. The literal operation is $`L(n)=n` and the variable operation is $`V_A(x)=\sigma(x)`. The binary operations are $`P(a,b)=a+b` and $`M(a,b)=a-b`. For node counting, take $`A=\mathbb N`, choose $`L(n)=V_A(x)=1` and set $`P(i,j)=M(i,j)=1+i+j`.
+
+A *constructor equation* specifies the result of a function on trees whose root is one particular constructor. For $`h:E\to A` the four equations are
 
 $$`\begin{aligned}
 h(n)&=L(n) & h(x)&=V_A(x)\\
 h(e_1+e_2)&=P(h(e_1),h(e_2)) & h(e_1-e_2)&=M(h(e_1),h(e_2)).
 \end{aligned}`
 
-They hold for every integer $`n`, name $`x` and pair of expressions $`e_1,e_2`. At a leaf, apply the chosen operation for that leaf. At a binary node, apply the chosen operation to the two results already obtained for its children. The function that does this throughout the tree is a *fold*.
+The equations hold for every integer $`n`, name $`x` and pair of expressions $`e_1,e_2`. As in Definition 1.3, $`n` and $`x` on the left stand for the trees $`\operatorname{lit}(n)` and $`\operatorname{var}(x)`. On the right, $`L` takes the integer and $`V_A` takes the name. At a binary node, the chosen operation takes the results on the left and right children in that order. A function satisfying all four equations is called a *fold* for those operations.
 
-To see how much information the four operations can express, take the set of results to be finite words over the two letters `N` and `X`. Send every literal to the one-letter word `N`, every variable to `X`, and either binary node to the concatenation of its two child words in their given order. The trees `add(var(x),lit(7))` and `add(lit(7),var(x))` then receive the words `XN` and `NX`. For the integer interpretation the values of these trees agree in every state, by commutativity of addition. The word interpretation records the order of the leaves.
+The trees $`\operatorname{add}(\operatorname{lit}(1),\operatorname{lit}(2))` and $`\operatorname{lit}(3)` evaluate to three in every state, but their node counts are three and one. If we identified the two trees, node counting would have to give them the same result. We keep the syntax trees distinct. The four operations require no laws such as associativity, commutativity or identity. Integer subtraction, for example, is neither associative nor commutative.
 
-Now take the length of each word. Let both leaf operations on the natural numbers return one and let both binary operations be ordinary addition; the fold with these operations counts leaves. Each one-letter word has length one, and the length of a concatenation is the sum of the two lengths. So the function sending a tree to the length of its word satisfies the four constructor equations of the leaf-counting operations. By the uniqueness part of Theorem 4.1 in §4.2 it equals the leaf-counting fold, even though the word itself records the order of the leaves.
+A fold can distinguish trees that evaluation gives the same value. Take the results to be finite words over the two letters `N` and `X`. Send every literal to the one-letter word `N`, every variable to `X`, and either binary node to the concatenation of its two child words in their given order. The trees $`\operatorname{add}(\operatorname{var}(x),\operatorname{lit}(7))` and $`\operatorname{add}(\operatorname{lit}(7),\operatorname{var}(x))` then give `XN` and `NX`, respectively. Integer addition gives the same value for both trees in every state.
+
+Taking the length of a tree’s word counts its leaves. Each leaf contributes one letter, and concatenation adds the two lengths at a binary node. For example, the word `XN` has length two, while its tree has three nodes. The leaf-counting equations therefore use ordinary addition at both binary nodes. The extra one in the node-counting operations accounts for the binary node itself.
 
 # Existence and uniqueness
 %%%
@@ -44,7 +52,9 @@ tag := "ch04-s2"
 
 *Theorem 4.1 (Existence and uniqueness of a fold).* For every set $`A` and choice of $`L,V_A,P,M` as in §4.1 there is exactly one function $`h:E\to A` satisfying all four constructor equations.
 
-*Existence.* Define $`h` by recursion on finite trees. At a literal return $`L(n)`, at a variable return $`V_A(x)`, at an addition apply $`P` to the two child results, and at a subtraction apply $`M` to them in left-to-right order. Each recursive call has smaller tree height, so a result is defined for every tree. The four defining clauses give precisely the four equations.
+*Existence.* Define $`h` by structural recursion as in Session 1, §1.2. At a literal return $`L(n)`, at a variable return $`V_A(x)`, at an addition apply $`P` to the two child results, and at a subtraction apply $`M` to them. In both binary cases, the left child’s result is the first argument and the right child’s result is the second. Each recursive call has smaller tree height, so a result is defined for every finite tree. The four defining clauses give precisely the four equations.
+
+For uniqueness, consider the tree for $`(x+1)+2`. The addition equation at its root uses the results at $`x+1` and $`2`. To compare the results of two functions at the root, compare them at these two immediate children. At the inner addition the same step uses agreement at $`x` and $`1`, which the leaf equations give directly. Structural induction supplies the two child equalities at every binary node.
 
 *Uniqueness.* Fix another function $`g:E\to A` satisfying the equations. Use structural induction (Session 1, §1.1) with property $`Q(e)\coloneqq g(e)=h(e)`. At a literal both sides equal $`L(n)`. At a variable both equal $`V_A(x)`.
 
@@ -55,26 +65,28 @@ tag := "ch04-s2"
 
 At $`e=e_1-e_2`, the same child hypotheses give $`g(e_1-e_2)=M(g(e_1),g(e_2))=M(h(e_1),h(e_2))=h(e_1-e_2)`. Equality at every input gives equality of functions. $`\square`
 
-Consider the tree `add(add(var(x),lit(1)),lit(2))`. To show that two candidate folds agree at this tree, one must know that they agree at `add(var(x),lit(1))` as well as at `lit(2)`. Agreement just at all leaves would leave the interpretation of the inner addition unspecified. Conversely, agreement on the two immediate children is sufficient however large those children are. The constructor equation for addition takes those two equalities as input and produces the equality at the parent.
-
 # Evaluation as a fold
 %%%
 tag := "ch04-s3"
 %%%
 
-Now allow the state to vary. Choose $`A=\Sigma\to\mathbb Z`, where $`\Sigma` is the set of states of Session 1, Definition 1.2. A literal produces the constant function at its integer. A variable produces the function taking $`\sigma` to $`\sigma(x)`. For two functions $`q,r`, their sum takes $`\sigma` to $`q(\sigma)+r(\sigma)` and their difference takes $`\sigma` to $`q(\sigma)-r(\sigma)`. The fold now takes a tree to a function. Applying the fold of `add(var(x),lit(4))` to a state with $`\sigma(x)=3` gives $`3+4=7`. By Definition 1.3, the function sending $`e` to $`(\sigma\mapsto\mathrm{eval}(e,\sigma))` satisfies all four equations. Theorem 4.1 identifies it with this fold on every tree.
+A fixed state lets us interpret a variable by one integer. If we want the same interpretation to work at states that give $`x` the values two and five, its result must tell us which value to return at each state. A function from states to integers retains that dependence.
 
-This is compositionality for the expression language. Once we know the two functions denoted by the children of an addition node, their pointwise sum determines the meaning of the parent.
+Choose $`A=\Sigma\to\mathbb Z`, where $`\Sigma` is the set of states of Session 1, Definition 1.2. A literal gives the constant function with value $`n`, and a variable gives the lookup function $`\sigma\mapsto\sigma(x)`. For two functions $`q,r`, their pointwise sum takes $`\sigma` to $`q(\sigma)+r(\sigma)` and their pointwise difference takes $`\sigma` to $`q(\sigma)-r(\sigma)`. Thus for $`x+4` the fold gives the function $`\sigma\mapsto\sigma(x)+4`.
 
-Equip a set $`A` with the four operations of §4.1. Integers and names give elements of $`A`; each binary operation combines two elements of $`A` into one. This is an *algebra* for the expression language. The trees themselves form an algebra when we use their constructors as operations. A map from the trees to $`A` is a *homomorphism* if it respects those operations: it maps each leaf to its specified element and each binary node to the result of combining the images of its children. These are exactly the four equations of §4.1. Theorem 4.1 says there is a unique such map to each algebra. This property makes the expression trees an *initial algebra*. The unique map is the fold, also called a catamorphism. The [S1 lecture](static/slides/s1/index.html#/15) gives the general statement.
+By Definition 1.3, the denotation $`\llbracket e\rrbracket=\bigl(\sigma\mapsto\mathrm{eval}(e,\sigma)\bigr)` from [Session 1’s further reading](chapter-01/index.html#ch01-s9) satisfies the four constructor equations for these operations. Theorem 4.1 identifies $`e\mapsto\llbracket e\rrbracket` with the fold. The meanings of the two children already give everything needed to compute their parent’s meaning by pointwise sum or difference. Session 1, §1.2 called this property compositionality.
 
-The tree `add(lit(1),lit(2))` and `lit(3)` receive the same evaluation function. The node counts are three and one. Imposing integer arithmetic identities on trees themselves would remove the possibility of counting their nodes in this way.
+The integers with the fixed-state evaluation operations of §4.1 form an *algebra* for the expression language. In general such an algebra consists of a set and the four operations of §4.1.
 
-Return to the fixed state of §4.1. There are now two routes from an expression to an integer. One can interpret the whole tree as a function and apply the resulting function to $`\sigma`. Alternatively, one can fold directly into the integers using lookup in $`\sigma`. To compare them, consider the map sending any function $`q` to $`q(\sigma)`. It preserves literal and variable interpretations by evaluation. Evaluating a pointwise sum at $`\sigma` gives $`q(\sigma)+r(\sigma)`, and evaluating a pointwise difference gives $`q(\sigma)-r(\sigma)`. Thus the first route satisfies the four equations for the second. Uniqueness identifies the two routes.
+The expression trees form an algebra too. Its operations are the constructors themselves. For example, its addition operation creates an addition node with the two given trees as children.
 
-This argument also explains when a variable can be interpreted by a fixed integer. Such a choice is legitimate if the interpretation is meant for one specified state. Suppose instead that the required result is the meaning of the variable at every state. Two states assigning respectively two and five to the same name demand distinct results. A single integer cannot answer both queries. A function can retain this dependence while still letting addition operate on the meanings of immediate subexpressions.
+A map between algebras is a *homomorphism* if it preserves the four operations. For example, applying the fixed-state evaluation map to a tree built by the addition constructor gives the sum of the results of applying that map to its children. For a map from the tree algebra, preserving all four operations is exactly what the four constructor equations require.
 
-Consider the tree for $`x+4` in a state with $`\sigma(x)=3`. With integers as results, the variable leaf gives $`3`, the literal leaf gives $`4`, and the root gives $`7`. Now take lists of stack instructions as results. The same leaves give $`[\mathsf{load}(x)]` and $`[\mathsf{push}(4)]`. At the root, concatenate the lists in order and append $`\mathsf{plus}`. The resulting code first copies $`3` from the state, pushes $`4`, then replaces the top two integers by their sum. The two folds have different result types. To compare them, [Session 14](chapter-14/index.html#ch14-s1) interprets the code as an operation on a stack and proves that it pushes the value of the expression onto any initial stack.
+Theorem 4.1 gives exactly one homomorphism from the tree algebra to each algebra for the expression language. An algebra with this property is called an *initial algebra*.
+
+In categorical terminology the unique map from the initial algebra to a given algebra is called a *catamorphism*. We use *fold* for this map throughout the chapter. The [S1 lecture](static/slides/s1/index.html#/15) gives the general statement.
+
+Fix a state $`\sigma` again. One route from a tree to an integer folds into functions and then evaluates the resulting function at $`\sigma`. The other folds directly into the integers with lookup in $`\sigma`. For $`x-4` and $`\sigma(x)=3`, both routes give $`-1`. What property of the map $`q\mapsto q(\sigma)` would let us relate the two routes for every tree? Exercise 4.2 asks you to prove a general result for maps that preserve the operations.
 
 # Exercises
 %%%
@@ -84,19 +96,37 @@ number := false
 
 *4.1.* Give the operations for a fold that returns the set of variable names occurring in a tree.
 
-*4.2.* Suppose $`A,B` each have four operations as in §4.1, and $`\varphi:A\to B` commutes with them. For instance, $`\varphi(P_A(a,b))=P_B(\varphi(a),\varphi(b))`, and similarly for the other three operations. Prove that composing the fold into $`A` with $`\varphi` gives the fold into $`B`.
+*4.2.* Suppose $`A,B` each have four operations as in §4.1. Let $`\varphi:A\to B` be a homomorphism, so it preserves all four operations. For instance, $`\varphi(P_A(a,b))=P_B(\varphi(a),\varphi(b))`, and similarly for the other three operations. Prove that composing the fold into $`A` with $`\varphi` gives the fold into $`B`.
 
 *4.3.* If the expression set were enlarged by a cyclic object $`q=\operatorname{add}(q,q)`, show that the node-counting equations could have no solution on that enlarged set.
 
 *Further problem.* Simultaneous folds. Let $`A` and $`B` be any two sets with four operations as in §4.1. Give operations on $`A\times B` so that folding once produces, at each tree, both of the original folds. Prove the result by uniqueness. Why does the same argument fail if the product's addition swaps its left and right children in its second coordinate?
 
 ::::proofExercise
-At an addition node, use the two induction hypotheses to compare the results of two functions satisfying the same equations.
+Let $`g,h:E\to A` satisfy the same four constructor equations. At an addition node $`e_1+e_2`, use the two induction hypotheses to show $`g(e_1+e_2)=h(e_1+e_2)`.
+
+:::disclosure
+Hint
+
+Start with the addition equation for $`g`. What are the two arguments to $`P`?
+:::
+
+:::disclosure
+Premises
+
+Use $`g(e_1)=h(e_1)` in the first argument of $`P` and $`g(e_2)=h(e_2)` in the second.
+:::
+
+:::disclosure
+Conclusion
+
+The addition equation for $`h` gives $`P(h(e_1),h(e_2))=h(e_1+e_2)`.
+:::
 
 :::disclosure
 Proof outline
 
-Define one function by recursion on finite trees. For every competing function, prove pointwise equality by structural induction.
+Chain the equations to obtain $`g(e_1+e_2)=P(g(e_1),g(e_2))=P(h(e_1),h(e_2))=h(e_1+e_2)`. This is the addition step of the structural induction for uniqueness.
 :::
 ::::
 
@@ -106,7 +136,7 @@ tag := "ch04-s5"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Begin with the expression tree for x + 4 in Session 1. Assign each leaf its value in a fixed state, then assign each leaf size one. Evaluate the same tree in the two interpretations. Write the types of the four operations in each.
+*Definitions · 10 minutes.* Begin with the expression tree for x + 4 in Session 1. Assign each leaf its value in a fixed state, then assign each leaf a node count of one. Evaluate the same tree in the two interpretations. Write the types of the four operations in each.
 
 *Joint proof · 30 minutes.* Prove existence by constructing a fold into an arbitrary set with four operations. Write the same four equations for a second function. Use them to prove that the two functions agree on every tree.
 
@@ -126,13 +156,15 @@ number := false
 
 *4.3.* Its image $`k` would be a natural number satisfying $`k = 1 + 2k`, impossible since the right side is larger. The theorem used the strictly smaller heights of children of finite trees.
 
-*Further problem.* Write $`L_A,V_A,P_A,M_A` and $`L_B,V_B,P_B,M_B` for the operations of $`A` and $`B`. Interpret a literal as $`(L_A(n),L_B(n))` and a variable as $`(V_A(x),V_B(x))`. On two pairs $`(a,b)` and $`(a',b')` define addition to give $`(P_A(a,a'),P_B(b,b'))`. Define subtraction componentwise in the same order with $`M_A` and $`M_B`. Projection onto either coordinate now preserves all four operations: the projection of a literal or variable is its interpretation in that component, and projection of a combined pair gives the combination of the projections in the same order. Compose each projection with the fold into the product. Each composite satisfies the four equations for its component, so by uniqueness it is the corresponding component fold. Equality in a Cartesian product is componentwise, proving the claimed result for every expression.
+*Further problem.* Write $`L_A,V_A,P_A,M_A` and $`L_B,V_B,P_B,M_B` for the operations of $`A` and $`B`. Interpret a literal as $`(L_A(n),L_B(n))` and a variable as $`(V_A(x),V_B(x))`. On two pairs $`(a,b)` and $`(a',b')` define addition to give $`(P_A(a,a'),P_B(b,b'))`. Define subtraction componentwise in the same order with $`M_A` and $`M_B`.
+
+Projection onto either coordinate now preserves all four operations: the projection of a literal or variable is its interpretation in that component, and projection of a combined pair gives the combination of the projections in the same order. Compose each projection with the fold into the product. Each composite satisfies the four equations for its component, so by uniqueness it is the corresponding component fold. Equality in a Cartesian product is componentwise, proving the claimed result for every expression.
 
 Swapping the two arguments only in the second coordinate would ask the second projection to preserve addition by the equation $`P_B(b',b)=P_B(b,b')`. The constructor equations impose no such law. Choose $`B` to be strings, interpret a literal by its decimal representation, and use concatenation for both binary operations; variables may give the empty word. At the sum of literals one and two the usual fold returns `"12"`, whereas the swapped component returns `"21"`.
 
 *Further reading.* The organizer’s special lecture [S1 (initial algebras)](static/slides/s1/index.html#/15) gives the categorical formulation of Theorem 4.1. For a comparison with compositional interpretation, see [Reynolds, §§1.1–1.2](https://www.cs.cmu.edu/~jcr/tpl-toc.html).
 
-In Session 14 the result set will consist of functions describing what a compiled instruction sequence does to a stack. Proving that compiled execution and expression evaluation satisfy the same four constructor equations will let us identify them by Theorem 4.1.
+*Compiler preview.* Consider the tree for $`x+4` in a state with $`\sigma(x)=3`. With integers as results, the variable leaf gives $`3`, the literal leaf gives $`4`, and the root gives $`7`. The compiler in [machine card B.6](machine-card/index.html#machine-b6) folds into lists of stack instructions. The same leaves give $`[\mathsf{load}(x)]` and $`[\mathsf{push}(4)]`. At the root, concatenate the lists in order and append $`\mathsf{plus}`. Using the instructions in [machine card B.1](machine-card/index.html#machine-b1), the code first copies $`3` from the state, pushes $`4`, then replaces the top two integers by their sum. The two folds have different result types. To compare them, [Session 14](chapter-14/index.html#ch14-s1) interprets the code as an operation on a stack and proves that it pushes the value of the expression onto any initial stack.
 
 # Sources and Formalization
 %%%
