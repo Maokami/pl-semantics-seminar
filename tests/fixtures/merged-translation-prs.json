@@ -1,0 +1,282 @@
+[
+  {
+    "number": 39,
+    "user": "Maokami",
+    "title": "한국어 1장 출판과 번역 동기화, 38장 도입·연습문제 정리",
+    "head": "a6d711586b394e067f7290be2ca2341293514acb",
+    "ancestor": "23532b654bd363bd6f6b9bc8f6b81defcadefd69",
+    "merge": "c52e6dea4be40aceab1cc47d286da7119350c2d3",
+    "files": [
+      {
+        "filename": "verso/PLBook/Ch01.lean",
+        "status": "modified",
+        "sha": "fa34cb4e106c93794c54f776025d49196a702769"
+      },
+      {
+        "filename": "verso/PLBook/Glossary.lean",
+        "status": "modified",
+        "sha": "1d46b587826b7a8a5cf5c100f3ffd62d969bf007"
+      },
+      {
+        "filename": "verso/PLBook/Translations/Ch01.lean",
+        "status": "added",
+        "sha": "0b08746e6fdd70401a3acda90993c3275283ebc3"
+      },
+      {
+        "filename": "verso/term-evidence.json",
+        "status": "added",
+        "sha": "8688dbb462df8336d005f1a4f27b5de220dd01b7"
+      }
+    ]
+  },
+  {
+    "number": 40,
+    "user": "github-actions[bot]",
+    "title": "[Korean translation] 한국어 2장 번역: 명령의 큰걸음 의미론 (draft)",
+    "head": "711215b42473d98ce9e6a178f2056b7f55c1953a",
+    "ancestor": "c52e6dea4be40aceab1cc47d286da7119350c2d3",
+    "merge": "13b9be469daf79e0645d76c1a6d4c3f186055d95",
+    "files": [
+      {
+        "filename": "verso/PLBook/Translations/Ch02.lean",
+        "status": "added",
+        "sha": "ecc5fc8312f5c3e35d0d049a6b54b8006ae7436c"
+      }
+    ]
+  },
+  {
+    "number": 42,
+    "user": "Maokami",
+    "title": "1장 도입과 언어 선택, 38개 장의 읽기·질문 동선 개선",
+    "head": "525ca03c027741ae1858cc53cb475103ef792c26",
+    "ancestor": "c52e6dea4be40aceab1cc47d286da7119350c2d3",
+    "merge": "717110fa0b2148ceb3ab948225f8e18a76be12ca",
+    "files": [
+      {
+        "filename": "verso/PLBook/Ch01.lean",
+        "status": "modified",
+        "sha": "39356f8ec1b581f6b69b75a326abee6b89ac2c0b"
+      },
+      {
+        "filename": "verso/PLBook/Translations/Ch01.lean",
+        "status": "modified",
+        "sha": "56c5983560ec0f5696a3211f1a7e4dde76bae06e"
+      }
+    ]
+  },
+  {
+    "number": 43,
+    "user": "Maokami",
+    "title": "계산기 예제로 여는 1장, 한국어 서문과 참조 자료 정리",
+    "head": "d5f28971a718cb207525a40ac147c94df94d40ee",
+    "ancestor": "717110fa0b2148ceb3ab948225f8e18a76be12ca",
+    "merge": "81899b0c1b6e172f2d128289f48cec560c9bb538",
+    "files": [
+      {
+        "filename": "verso/PLBook/Ch01.lean",
+        "status": "modified",
+        "sha": "2572ee555174ab643d7d43a8845a005f55410b4c"
+      },
+      {
+        "filename": "verso/PLBook/Glossary.lean",
+        "status": "modified",
+        "sha": "74f26b3d5f2e6e671ae14848ac5ca3938c6643ee"
+      },
+      {
+        "filename": "verso/PLBook/Translations/Ch01.lean",
+        "status": "modified",
+        "sha": "d1b627c017edbdedbd8aa21cb048ced58dd366d9"
+      }
+    ]
+  },
+  {
+    "number": 45,
+    "user": "Maokami",
+    "title": "한국어 1장 함의 기호의 풀이를 ‘~이면’으로 수정",
+    "head": "5733f59da536267516d3abdf895214597d864cbf",
+    "ancestor": "81899b0c1b6e172f2d128289f48cec560c9bb538",
+    "merge": "f74abae22e4c031082cbed0aeaa9c8c10e04a76c",
+    "files": [
+      {
+        "filename": "verso/PLBook/Translations/Ch01.lean",
+        "status": "modified",
+        "sha": "83cefa43afae70cdf9b27674ce0da52bca6353bc"
+      }
+    ]
+  },
+  {
+    "number": 46,
+    "user": "Maokami",
+    "title": "예제로 문법을 읽도록 1장 영·한 원고 개정",
+    "head": "4ddb943b6b551f1048e35a4146d53d040f888dc4",
+    "ancestor": "f74abae22e4c031082cbed0aeaa9c8c10e04a76c",
+    "merge": "8222274905b404989a8767b30fee02ef2192a8a1",
+    "files": [
+      {
+        "filename": "verso/PLBook/Ch01.lean",
+        "status": "modified",
+        "sha": "ded40b809f644bb774f298de98ed2e709380c7e9"
+      },
+      {
+        "filename": "verso/PLBook/Glossary.lean",
+        "status": "modified",
+        "sha": "8f1b90b6046519a34bce7636308413cb4571cd32"
+      },
+      {
+        "filename": "verso/PLBook/Translations/Ch01.lean",
+        "status": "modified",
+        "sha": "1d01978349b5650544b52623928dd420f3bc3c04"
+      }
+    ]
+  },
+  {
+    "number": 47,
+    "user": "Maokami",
+    "title": "1장 양쪽 판과 영문 28개 장의 용어 도입 개선",
+    "head": "903f891c331571a547f7020b5b2ba32a603536ca",
+    "ancestor": "8222274905b404989a8767b30fee02ef2192a8a1",
+    "merge": "857f11b650b8cd4d5ee221dc5388c18e7ea89fcb",
+    "files": [
+      {
+        "filename": "verso/PLBook/Ch01.lean",
+        "status": "modified",
+        "sha": "939a4fe50ec20f9ee7e3f24976e299570877aabf"
+      },
+      {
+        "filename": "verso/PLBook/Glossary.lean",
+        "status": "modified",
+        "sha": "b2a1a69e25b7dc559f05653660e69c4d2e822d0e"
+      },
+      {
+        "filename": "verso/PLBook/Translations/Ch01.lean",
+        "status": "modified",
+        "sha": "056a00b8fe07f158e1ae324741b1d3c3b6f64d96"
+      }
+    ]
+  },
+  {
+    "number": 53,
+    "user": "github-actions[bot]",
+    "title": "[Reader feedback] [Session 01] 1장 정의 1.1: '식'이 '산술식'의 줄임말임을 명시",
+    "head": "33938d3ea59fe01ff3d60d19dacf3b61e7fa2e7f",
+    "ancestor": "cadb3a818625f58a87ba03d55bc7d0c14d3efb8a",
+    "merge": "00f716eb75b398c66203169e43cf187c071ff80b",
+    "files": [
+      {
+        "filename": "verso/PLBook/Ch01.lean",
+        "status": "modified",
+        "sha": "03bdff87828ed8387ef768c9f375091c115c6f3c"
+      },
+      {
+        "filename": "verso/PLBook/Translations/Ch01.lean",
+        "status": "modified",
+        "sha": "4336b81295508c9edb0c362256619a0b37f96f01"
+      }
+    ]
+  },
+  {
+    "number": 59,
+    "user": "Maokami",
+    "title": "1장 산술식의 계산에서 유도와 대응 정리까지 이어 읽기",
+    "head": "ffe64016c97d1b22bfcd702f76811b89be784b52",
+    "ancestor": "dac48044bae5ccccc117e252d954b7caa5e546fd",
+    "merge": "d936a455988ec68f2cb2f5bf33f8a72dcddc89e2",
+    "files": [
+      {
+        "filename": "verso/PLBook/Ch01.lean",
+        "status": "modified",
+        "sha": "7de8293b7cdebc2f52d1a7a73dc803d453f26cc3"
+      },
+      {
+        "filename": "verso/PLBook/Ch02.lean",
+        "status": "modified",
+        "sha": "2069cc0551e5d65ddf470c18495b3328ae3e8a4b"
+      },
+      {
+        "filename": "verso/PLBook/Glossary.lean",
+        "status": "modified",
+        "sha": "da5525f219067ba66333f29bf04ee8c37325208e"
+      },
+      {
+        "filename": "verso/PLBook/Translations/Ch01.lean",
+        "status": "modified",
+        "sha": "a6562f65ed9682f8c11e94778c6ffcd0e749cced"
+      },
+      {
+        "filename": "verso/PLBook/Translations/Ch02.lean",
+        "status": "modified",
+        "sha": "ad4c1bc9db81457e0a1a5a31d996fefe25ecd8f5"
+      }
+    ]
+  },
+  {
+    "number": 60,
+    "user": "Maokami",
+    "title": "1장에서 평가 함수와 평가 판단을 구분해 읽을 수 있도록 개편",
+    "head": "180f4c6c80abad1fae8c2dd452b5e6734d7f75fe",
+    "ancestor": "d936a455988ec68f2cb2f5bf33f8a72dcddc89e2",
+    "merge": "62a8446a4e69d6e6b18265f2f6a1d28f23bb246e",
+    "files": [
+      {
+        "filename": "verso/PLBook/Ch01.lean",
+        "status": "modified",
+        "sha": "610d97ee30e34454a23b2d2e107f32c3726e9308"
+      },
+      {
+        "filename": "verso/PLBook/Ch02.lean",
+        "status": "modified",
+        "sha": "a45f2cfd2d45c78fb6d147381eb2a2c61f9b23c3"
+      },
+      {
+        "filename": "verso/PLBook/Translations/Ch01.lean",
+        "status": "modified",
+        "sha": "4441119e25bba7f71ae4edb1217300ce6671d878"
+      },
+      {
+        "filename": "verso/PLBook/Translations/Ch02.lean",
+        "status": "modified",
+        "sha": "9d842804cf32c28df29d1272e4b4ab83558d773f"
+      }
+    ]
+  },
+  {
+    "number": 62,
+    "user": "github-actions[bot]",
+    "title": "[Reader feedback] [Session 01] 평가 등식에서 대상 언어와 메타언어 기호 구분 명시",
+    "head": "b035304e5da506b8bf7c42dfe09d48412f8b8570",
+    "ancestor": "62a8446a4e69d6e6b18265f2f6a1d28f23bb246e",
+    "merge": "9371a81d469d8b7f6e24b7c08a9f0b2b2790cb2a",
+    "files": [
+      {
+        "filename": "verso/PLBook/Ch01.lean",
+        "status": "modified",
+        "sha": "83176563bedf860ab1571dc276e1b47c18676313"
+      },
+      {
+        "filename": "verso/PLBook/Translations/Ch01.lean",
+        "status": "modified",
+        "sha": "59b922866a2404351ab6bbb4f30e45691f455d6a"
+      }
+    ]
+  },
+  {
+    "number": 66,
+    "user": "github-actions[bot]",
+    "title": "[Reader feedback] [Session 01] §1.2–§1.5 평가 함수·추론 규칙·의미론 사이의 관계 명확화",
+    "head": "5440a5ec20ad66204afb9bcd264f050fea734535",
+    "ancestor": "df2f7181f6cf7541fc2b34293c84dd8abcdb418b",
+    "merge": "75b7af19239eb3f6dcb6d7071792c3c881d2dcf6",
+    "files": [
+      {
+        "filename": "verso/PLBook/Ch01.lean",
+        "status": "modified",
+        "sha": "96d1808b3a6f1045c8bb518fca1c315024dbb6cb"
+      },
+      {
+        "filename": "verso/PLBook/Translations/Ch01.lean",
+        "status": "modified",
+        "sha": "bcd914fe5d08253c2fd063183b1963e08f160ad7"
+      }
+    ]
+  }
+]

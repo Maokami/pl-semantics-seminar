@@ -3,10 +3,9 @@ import os
 import subprocess
 from pathlib import Path
 
-from reader_feedback import REPO, pages
-from translation_intake import MANUSCRIPT, trusted_translation
+from reader_feedback import REPO, api, pages
+from translation_intake import MANUSCRIPT, TERM_FILES, fingerprint, trusted_translation
 
-TERM_FILES = {'verso/PLBook/Glossary.lean', 'verso/term-evidence.json'}
 
 
 def chapter_only(files):
@@ -16,11 +15,21 @@ def chapter_only(files):
             and all(f['status'] in ('added', 'modified') for f in files))
 
 
+def owner_review(review):
+    user = review.get('user') or {}
+    return user.get('type') == 'User' and user.get('login', '').lower() == REPO.split('/')[0].lower()
+
+
+def verified_status(statuses):
+    latest = next((s for s in statuses if s['context'] == 'Textbook verification'), None)
+    if latest and latest['state'] == 'success' and (latest.get('creator') or {}).get('login') == 'github-actions[bot]':
+        return latest
+    return None
+
+
 def owner_approved(reviews, sha):
-    owner = REPO.split('/')[0].lower()
     for review in reversed(reviews):
-        user = review['user']
-        if user['type'] != 'User' or user['login'].lower() != owner:
+        if not owner_review(review):
             continue
         if review['state'] in ('APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'):
             return review['state'] == 'APPROVED' and review['commit_id'] == sha
@@ -34,12 +43,28 @@ def merge_one():
             continue
         pull = f'{root}/pulls/{pr["number"]}'
         sha = pr['head']['sha']
-        if not owner_approved(pages(f'{pull}/reviews'), sha) or not chapter_only(pages(f'{pull}/files')):
+        if not owner_approved(pages(f'{pull}/reviews'), sha):
+            continue
+        files = pages(f'{pull}/files')
+        if not chapter_only(files):
             continue
         # The existing trusted book job posts this commit status on AI-authored PRs.
         statuses = pages(f'{root}/commits/{sha}/statuses')
-        latest = next((s for s in statuses if s['context'] == 'Textbook verification'), None)
-        if not latest or latest['state'] != 'success' or latest['creator']['login'] != 'github-actions[bot]':
+        if not verified_status(statuses):
+            continue
+        state = fingerprint(files, pr)
+        if state != 'current':
+            message = f'PR #{pr["number"]} fingerprint: {state}. Merge held.'
+            print(message)
+            if os.environ.get('GITHUB_STEP_SUMMARY'):
+                with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as out:
+                    print(message, file=out)
+            continue
+        # The workflow checked out the base by name. Discard this decision if
+        # another merge advanced the base while we were reading reviews/files.
+        local_base = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+        if api(f'{root}/git/ref/heads/curriculum-v1.2')['object']['sha'] != local_base:
+            print('Translation base changed during review. Waiting for a fresh check.')
             continue
         # GitHub also enforces the live code-owner decision, checks and expected head.
         subprocess.run(['gh', 'api', '--method', 'PUT', f'{pull}/merge',

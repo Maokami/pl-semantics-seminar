@@ -1,4 +1,5 @@
 name: Reader feedback checks and decisions
+run-name: ${{ github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && !github.event.inputs.published_sha && github.event.inputs.retry_failed == 'false' && 'Recover missing textbook verification' || github.event.pull_request.title || 'Reader feedback checks and decisions' }}
 on:
   workflow_run:
     workflows: [Continuous reader feedback, Continuous Korean translation, Continuous PR revision, Publish textbook]
@@ -7,6 +8,14 @@ on:
     types: [opened, labeled, closed, reopened, synchronize]
     branches: [curriculum-v1.2]
   workflow_dispatch:
+    inputs:
+      published_sha:
+        description: Successful Pages deployment revision
+        type: string
+      retry_failed:
+        description: Retry failed verification
+        type: boolean
+        default: true
 permissions:
   contents: read
 concurrency:
@@ -24,6 +33,7 @@ jobs:
           (github.event.workflow_run.head_branch == 'curriculum-v1.2' || github.event.workflow_run.name == 'Continuous PR revision')))
     runs-on: ubuntu-latest
     permissions:
+      deployments: read
       actions: read
       contents: read
       pull-requests: read
@@ -83,6 +93,7 @@ jobs:
       - run: gh extension install github/gh-aw --pin v1.2.2
         env:
           GH_TOKEN: ${{ github.token }}
+      - run: python3 -c 'import yaml' || python3 -m pip install PyYAML==6.0.3
       - run: bash scripts/verify.sh
         env:
           TRANSLATION_BASE: ${{ matrix.base }}
@@ -129,3 +140,14 @@ jobs:
             -f state="$state" -f context='Textbook verification' \
             -f description='Textbook build and study-link checks' \
             -f target_url="https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+  wake_merge:
+    needs: status
+    if: always() && needs.status.result == 'success' && github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run translation-merge.yml --repo "$GITHUB_REPOSITORY" --ref curriculum-v1.2

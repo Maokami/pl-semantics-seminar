@@ -6,10 +6,18 @@ import re
 import subprocess
 import hashlib
 from translation_intake import trusted_translation
-from reader_feedback import api, pages, snapshot, trusted_proposal, blocked_proposals, proposal_records, discussion_comments, SOURCE, REPO
+from reader_feedback import api, iter_pages, pages, snapshot, trusted_proposal, blocked_proposals, proposal_records, discussion_comments, SOURCE, REPO
 
 CONTEXT = 'Textbook verification'
 CLOSE_LABEL = 'close after publication'
+
+
+def published_head():
+    for deployment in iter_pages(f'repos/{REPO}/deployments?environment=github-pages'):
+        statuses = api(f'repos/{REPO}/deployments/{deployment["id"]}/statuses?per_page=1')
+        if statuses and statuses[0]['state'] == 'success':
+            return deployment['sha']
+    return None
 
 
 def close_published_issue(pr, number, records):
@@ -49,7 +57,12 @@ def needs_book_check(existing, *, retry=False):
         match = re.fullmatch(r'https://github\.com/' + re.escape(REPO)
                              + r'/actions/runs/([0-9]+)', existing.get('target_url') or '')
         if match:
-            run = api(f'repos/{REPO}/actions/runs/{match[1]}')
+            try:
+                run = api(f'repos/{REPO}/actions/runs/{match[1]}')
+            except subprocess.CalledProcessError as error:
+                if '(HTTP 404)' in (error.stderr or ''):
+                    return True
+                raise
             if run['status'] != 'completed':
                 return False
         return True  # Recover a stale pending status after interruption.
@@ -195,14 +208,26 @@ def notify_discussion(number, source_url, marker, body):
 
 
 def main():
-    event = json.load(open(os.environ['GITHUB_EVENT_PATH']))
+    with open(os.environ['GITHUB_EVENT_PATH']) as event_file:
+        event = json.load(event_file)
     event_name = os.environ['GITHUB_EVENT_NAME']
     if event.get('workflow_run', {}).get('name') == 'Continuous reader feedback':
         blocked = blocked_proposals()
         if blocked:
             raise RuntimeError('PR creation did not complete; resolve and close fallback issues: '
                                + ', '.join(i['html_url'] for i in blocked))
-    is_publish = event.get('workflow_run', {}).get('name') == 'Publish textbook'
+    run = event.get('workflow_run', {})
+    is_publish = run.get('name') == 'Publish textbook'
+    revision = run.get('head_sha')
+    inputs = event.get('inputs') or {}
+    if is_publish and revision != published_head():
+        print('A later Pages deployment superseded this notification.')
+        return
+    if event_name == 'workflow_dispatch' and inputs.get('published_sha'):
+        revision = inputs['published_sha']
+        if not re.fullmatch('[0-9a-f]{40}', revision) or revision != published_head():
+            raise ValueError('Requested revision is not the current successful Pages deployment')
+        is_publish = True
     if event_name == 'pull_request_target':
         proposals = [api(f'repos/{REPO}/pulls/{event["number"]}')]
     else:
@@ -214,13 +239,13 @@ def main():
         if not (trusted_proposal(pr) or translation) or pr['base']['ref'] != 'curriculum-v1.2':
             continue
         if is_publish:
-            run = event['workflow_run']
-            if translation or not pr.get('merged_at') or run.get('head_branch') != 'curriculum-v1.2' or run.get('event') not in ('push', 'workflow_dispatch'):
+            if translation or not pr.get('merged_at') or (event_name == 'workflow_run' and (
+                    run.get('head_branch') != 'curriculum-v1.2' or run.get('event') not in ('push', 'workflow_dispatch', 'schedule'))):
                 continue
-            comparison = api(f'repos/{REPO}/compare/{pr["merge_commit_sha"]}...{run["head_sha"]}')
+            comparison = api(f'repos/{REPO}/compare/{pr["merge_commit_sha"]}...{revision}')
             if comparison['status'] not in ('ahead', 'identical'):
                 continue
-            notify(pr, published=True, revision=run['head_sha'])
+            notify(pr, published=True, revision=revision)
             continue
         if not translation:
             notify(pr)
@@ -229,7 +254,7 @@ def main():
             continue
         statuses = api(f'repos/{REPO}/commits/{pr["head"]["sha"]}/status')['statuses']
         existing = next((s for s in statuses if s['context'] == CONTEXT), None)
-        retry = event_name == 'workflow_dispatch' or (event_name == 'pull_request_target' and event.get('action') == 'reopened')
+        retry = (event_name == 'workflow_dispatch' and inputs.get('retry_failed', 'true') == 'true') or (event_name == 'pull_request_target' and event.get('action') == 'reopened')
         if not needs_book_check(existing, retry=retry):
             continue
         selected.append({'number': pr['number'], 'sha': pr['head']['sha'], 'base': pr['base']['sha']})

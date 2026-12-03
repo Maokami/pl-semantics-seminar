@@ -1,5 +1,6 @@
 from pathlib import Path
 import sys
+import base64
 import unittest
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -66,7 +67,7 @@ class TranslationTests(unittest.TestCase):
                 return [{'filename': 'verso/PLBook/Translations/Ch02.lean'}]
             return [{'number': 10, 'html_url': 'pr/10'}]
         with patch.object(intake, 'pages', pages), patch.object(intake, 'queue', return_value=[2]):
-            self.assertEqual(intake.select(), (None, 'Translation review in progress: pr/10'))
+            self.assertEqual(intake.select(), (None, 'Translation review in progress: pr/10 blocked_by=#10 state=unknown'))
 
     def test_closed_bot_proposal_is_not_regenerated(self):
         key = translation.digest(':'.join(translation.stamps(translation.chapter_paths(2)[0].read_text())))
@@ -76,3 +77,27 @@ class TranslationTests(unittest.TestCase):
         with patch.object(intake, 'pages', lambda u: [pr] if 'state=closed' in u else []), \
                 patch.object(intake, 'queue', return_value=[2, 3]):
             self.assertEqual(intake.select()[0][0], 3)
+
+    def test_pr49_head_4d98a02_against_old_and_changed_base(self):
+        before = ('13027010e7045f683f944391b6248139f80ea333dbbab2f26ce916cbb9e626e8',
+                  'f8fe687d84e0f94bf60ff131f378174666af4290ec08022170f140be52cacaf1')
+        header = '-- English SHA-256: %s\n-- Terminology SHA-256: %s\n' % before
+        files = [{'sha': '85f7f03e380c5fab642f2b12bfb3c63c539e5d60', 'filename': 'verso/PLBook/Translations/Ch03.lean'}]
+        with patch.object(intake, 'api', return_value={'content': base64.b64encode(header.encode())}) as blob, patch.object(
+                intake, 'stamps', return_value=before) as base:
+            self.assertEqual(intake.fingerprint(files), 'current')
+            base.return_value = ('f34cfbf7a3903c8576ea28267fd8407222d62c0a8ab77e643add02d3e1507dbd', before[1])
+            self.assertEqual(intake.fingerprint(files), 'stale')
+            blob.return_value = {'content': ''}
+            self.assertEqual(intake.fingerprint(files), 'unknown')
+
+    def test_blocked_outputs_with_unreadable_blob(self):
+        with TemporaryDirectory() as tmp:
+            summary, output = Path(tmp) / 'summary', Path(tmp) / 'output'
+            pr = {'number': 49, 'html_url': 'pr/49'}
+            files = [{'filename': 'verso/PLBook/Translations/Ch03.lean', 'sha': 'unavailable'}]
+            with patch.object(intake, 'pages', side_effect=[[], [pr], files]), patch.object(intake, 'queue', return_value=[3]), patch.object(
+                    intake, 'api', side_effect=ValueError()), patch.dict(intake.os.environ, {'GITHUB_STEP_SUMMARY': str(summary), 'GITHUB_OUTPUT': str(output)}):
+                intake.main()
+                self.assertEqual(output.read_text(), 'blocked_by=#49\nstate=unknown\n')
+                self.assertIn('pr/49', summary.read_text())

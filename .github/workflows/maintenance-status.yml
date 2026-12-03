@@ -1,5 +1,9 @@
 name: Refresh repository status
 on:
+  discussion:
+    types: [created, edited, answered, unanswered, category_changed, deleted]
+  discussion_comment:
+    types: [created, edited, deleted]
   issues:
     types: [opened, edited, reopened, closed, labeled, unlabeled]
   issue_comment:
@@ -13,17 +17,22 @@ on:
   schedule:
     - cron: '43 * * * *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Preview reconciliation decisions
+        type: boolean
+        default: true
 permissions: {}
 concurrency:
   group: maintenance-live-status
   cancel-in-progress: false
 jobs:
   refresh:
-    if: github.event.issue.number != 27
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
+      discussions: read
       issues: write
       pull-requests: read
       checks: read
@@ -38,3 +47,25 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/maintenance_status.py
+
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
+      issues: read
+      deployments: read
+      pull-requests: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: curriculum-v1.2
+          fetch-depth: 0
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TEXTBOOK_AI_MODE: ${{ vars.TEXTBOOK_AI_MODE }}
+          RECONCILE_DRY_RUN: ${{ vars.RECONCILE_DRY_RUN == 'true' || inputs.dry_run == true }}
+        run: python3 scripts/automation_reconcile.py

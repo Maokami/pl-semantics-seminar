@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from itertools import product
 from pathlib import Path
 import sys
 import json
@@ -66,11 +67,22 @@ class RecoveryTests(unittest.TestCase):
     def test_failure_holds_automatic_retries_and_human_dispatch_can_resume(self):
         now = datetime.now(timezone.utc)
         env = {'HAS_KEY': 'true', 'GITHUB_SHA': 'a' * 40, 'GITHUB_EVENT_NAME': 'workflow_dispatch'}
-        with patch.object(capacity, 'api', return_value={'workflow_runs': [{'html_url': 'run-1'}]}) as api:
+        with patch.object(capacity, 'api', return_value={'workflow_runs': [{'html_url': 'run-1', 'conclusion': 'failure', 'id': 1, 'created_at': now.isoformat(), 'head_sha': env['GITHUB_SHA']}]}) as api, patch.object(capacity, 'infra_start_failure', return_value=False, create=True):
             self.assertIn('run-1', capacity.hold_reason('reader-feedback', env | {'GITHUB_ACTOR': 'github-actions[bot]'}, now))
-            self.assertIn('head_sha=' + env['GITHUB_SHA'], api.call_args.args[0])
+            self.assertNotIn('head_sha=', api.call_args.args[0])
             self.assertIsNone(capacity.hold_reason('reader-feedback', env | {'GITHUB_ACTOR': 'maintainer'}, now))
             self.assertEqual(api.call_count, 1)
+
+    def test_only_recent_model_failure_at_the_same_revision_holds(self):
+        now = datetime(2026, 12, 2, 18, tzinfo=timezone.utc)
+        env = {'HAS_KEY': 'true', 'GITHUB_SHA': 'head'}
+        for same, hours, failure, startup in product((True, False), (23, 24, 25), (True, False), (True, False)):
+            run = {'id': 46928217536, 'head_sha': 'head' if same else 'other', 'html_url': 'run',
+                   'created_at': (now - timedelta(hours=hours)).isoformat(),
+                   'conclusion': 'failure' if failure else 'success'}
+            with self.subTest(run=run, startup=startup), patch.object(capacity, 'api', return_value={'workflow_runs': [run]}), patch.object(
+                    capacity, 'infra_start_failure', return_value=startup):
+                self.assertEqual(bool(capacity.hold_reason('maintenance-triage', env, now)), same and hours <= 24 and failure and not startup)
 
     def test_actions_api_failure_falls_back_without_model_activation(self):
         env = {'HAS_KEY': 'true', 'GITHUB_SHA': 'a'*40}
