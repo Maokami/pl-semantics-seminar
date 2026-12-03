@@ -46,6 +46,15 @@ jobs:
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
           permission-contents: write
+      - name: Verify GitHub App identity
+        if: steps.app.outcome == 'success'
+        env:
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          if [ "$APP_SLUG" != 'maokami-pl-textbook' ]; then
+            echo '::error::The configured GitHub App does not match the trusted textbook App.'
+            exit 1
+          fi
       - id: merge
         env:
           MERGE_GH_TOKEN: ${{ steps.app.outputs.token }}

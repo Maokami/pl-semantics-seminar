@@ -2,6 +2,7 @@
 import base64
 import json
 import os
+import re
 import shutil
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -33,7 +34,39 @@ ACTIONS = 'github-actions[bot]'
 PIN = 'actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510'
 
 
+def reads_app_private_key(node):
+    if isinstance(node, dict):
+        return node.get('secrets') == 'inherit' or any(reads_app_private_key(value) for value in node.values())
+    if isinstance(node, list):
+        return any(reads_app_private_key(value) for value in node)
+    return bool(re.search(
+        r"""\bsecrets\s*(?:\.\s*TEXTBOOK_APP_PRIVATE_KEY\b|\[\s*['"]TEXTBOOK_APP_PRIVATE_KEY['"]\s*\])"""
+        r"|\btoJSON\s*\(\s*secrets\s*\)", node, re.IGNORECASE))
+
+
 class AppTokenTests(unittest.TestCase):
+    def test_app_identity_before_write(self):
+        for file, name in [('translation-merge.yml', 'merge'), ('maintenance-dispatch.yml', 'dispatch')]:
+            with self.subTest(workflow=file):
+                steps = workflow(file)['jobs'][name]['steps']
+                mint = next(i for i, step in enumerate(steps) if step.get('id') == 'app')
+                self.assertEqual(len(steps[mint + 1:]), 2, 'expected identity check before the write')
+                guard, write = steps[mint + 1:]
+                self.assertEqual(guard['if'], "steps.app.outcome == 'success'")
+                self.assertNotIn('continue-on-error', guard)
+                self.assertNotIn('if', write)  # A failed guard skips the write via implicit success().
+                self.assertEqual(guard['env']['APP_SLUG'], '${{ steps.app.outputs.app-slug }}')
+                trusted, = reader.AUTOMATION_LOGINS - {ACTIONS}
+                for slug in (trusted.removesuffix('[bot]'), 'maokami-pl-book', ''):
+                    result = subprocess.run(['bash', '-ec', guard['run']], env={'APP_SLUG': slug},
+                                            capture_output=True, text=True)
+                    self.assertEqual(result.returncode == 0, slug + '[bot]' == trusted)
+
+    def test_app_cannot_issue_recovery_receipts_or_verification_status(self):
+        self.assertFalse(reconcile.bot_dispatch({'event': 'workflow_dispatch', 'actor': {'login': APP}}))
+        status = {'context': 'Textbook verification', 'state': 'success', 'creator': {'login': APP}}
+        self.assertIsNone(merge.verified_status([status]))
+
     def proposal(self, login):
         return {'number': 9, 'state': 'open', 'user': {'login': login}, 'updated_at': '2025-01-01T00:00:00Z',
                 'title': '[Korean translation] Test', 'labels': [{'name': reader.LABEL}],
@@ -98,6 +131,13 @@ class AppTokenTests(unittest.TestCase):
             list(reconcile.plan())
         self.assertEqual(follow.call_args.args[0], prs[:2])
 
+    def test_indirect_key_access(self):
+        for expr in ("secrets['TEXTBOOK_APP_PRIVATE_KEY']", 'secrets["TEXTBOOK_APP_PRIVATE_KEY"]', 'toJSON(secrets)'):
+            with self.subTest(expression=expr):
+                self.assertTrue(reads_app_private_key({'steps': [{'env': {'VALUE': '${{ ' + expr + ' }}'}}]}))
+        self.assertTrue(reads_app_private_key({'secrets': 'inherit'}))
+        self.assertFalse(reads_app_private_key({'secrets': {'other': '${{ secrets.OTHER }}'}}))
+
     def test_token_scope(self):
         allowed = {('reader-feedback.lock.yml', 'safe_outputs'), (reconcile.TRANSLATE, 'safe_outputs'),
                    ('translation-merge.yml', 'merge'), ('maintenance-dispatch.yml', 'dispatch')}
@@ -105,9 +145,10 @@ class AppTokenTests(unittest.TestCase):
         for path in (ROOT / '.github/workflows').glob('*.yml'):
             document = workflow(path.name)
             jobs = document.pop('jobs')
-            self.assertNotIn('secrets.TEXTBOOK_APP_PRIVATE_KEY', str(document))
+            self.assertFalse(reads_app_private_key(document), path.name)
             for name, job in jobs.items():
-                if 'secrets.TEXTBOOK_APP_PRIVATE_KEY' in str(job):
+                if reads_app_private_key(job):
+                    self.assertIn((path.name, name), allowed)
                     found.add((path.name, name))
                     for step in job['steps']:
                         if 'actions/checkout@' in step.get('uses', ''):
