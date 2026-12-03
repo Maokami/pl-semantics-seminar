@@ -294,10 +294,32 @@ class QueueTests(unittest.TestCase):
             clock.now.return_value = now
             self.assertTrue(reconcile.needs_translation(head, self.open, []))
 
+    def test_owner_rerun_checks_the_automatic_translation_dispatch(self):
+        now = datetime(2026, 12, 3, 2, tzinfo=timezone.utc)
+        for failure_hold in (True, False):
+            with self.subTest(failure_hold=failure_hold), patch.dict(
+                    os.environ, GITHUB_RUN_ATTEMPT='2', GITHUB_TRIGGERING_ACTOR=HUMAN['login']), patch.object(
+                    reconcile, 'queue', return_value=[1]), patch.object(
+                    reconcile, 'datetime', wraps=datetime) as clock, patch.object(
+                    capacity, 'recent_failure_hold', return_value=(
+                        {'html_url': 'run/75'}, now) if failure_hold else None) as recent, patch.object(
+                    capacity, 'daily_limit_reached', return_value=True) as daily:
+                clock.now.return_value = now
+                self.assertFalse(reconcile.needs_translation({'sha': 'H'}, self.open, []))
+                recent.assert_called_once()
+                self.assertEqual(daily.call_count, int(not failure_hold))
+
     def test_capacity_unavailable_withholds_replacement_request(self):
-        with patch.object(reconcile, 'queue', return_value=[1]), patch.object(
-                capacity, 'api', side_effect=subprocess.CalledProcessError(1, 'gh api')):
-            self.assertFalse(reconcile.needs_translation({'sha': 'H'}, self.open, []))
+        for history in (subprocess.CalledProcessError(1, 'gh api'), {}, {'workflow_runs': []}):
+            errors = []
+            self.summary.write_text('')
+            with self.subTest(history=history), patch.object(reconcile, 'queue', return_value=[1]), patch.object(
+                    capacity, 'api', side_effect=[history]), patch.object(capacity, 'DAILY_HISTORY_REQUEST_LIMIT', 1):
+                with reconcile.isolate('Translation queue', errors):
+                    reconcile.needs_translation({'sha': 'H'}, self.open, [])
+                    self.fail('The history error should reach the reconciler error handler')
+            self.assertEqual(errors, ['Translation queue'])
+            self.assertIn(f'Automatic translation held. {capacity.HISTORY_UNAVAILABLE}', self.summary.read_text())
 
     def test_reconcile_uses_translation_capacity_configuration(self):
         workflow = ROOT / '.github/workflows'
