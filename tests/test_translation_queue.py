@@ -311,15 +311,19 @@ class QueueTests(unittest.TestCase):
 
     def test_capacity_unavailable_withholds_replacement_request(self):
         for history in (subprocess.CalledProcessError(1, 'gh api'), {}, {'workflow_runs': []}):
-            errors = []
-            self.summary.write_text('')
-            with self.subTest(history=history), patch.object(reconcile, 'queue', return_value=[1]), patch.object(
-                    capacity, 'api', side_effect=[history]), patch.object(capacity, 'DAILY_HISTORY_REQUEST_LIMIT', 1):
-                with reconcile.isolate('Translation queue', errors):
+            with self.subTest(history=history):
+                errors = []
+                self.summary.write_text('')
+                with (
+                    patch.object(reconcile, 'queue', return_value=[1]),
+                    patch.object(capacity, 'api', side_effect=[history]),
+                    patch.object(capacity, 'DAILY_HISTORY_REQUEST_LIMIT', 1),
+                    reconcile.isolate('Translation queue', errors),
+                ):
                     reconcile.needs_translation({'sha': 'H'}, self.open, [])
                     self.fail('The history error should reach the reconciler error handler')
-            self.assertEqual(errors, ['Translation queue'])
-            self.assertIn(f'Automatic translation held. {capacity.HISTORY_UNAVAILABLE}', self.summary.read_text())
+                self.assertEqual(errors, ['Translation queue'])
+                self.assertIn(f'Automatic translation held. {capacity.HISTORY_UNAVAILABLE}', self.summary.read_text())
 
     def test_reconcile_uses_translation_capacity_configuration(self):
         workflow = ROOT / '.github/workflows'
