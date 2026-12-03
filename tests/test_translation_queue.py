@@ -15,6 +15,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import automation_reconcile as reconcile
+import review_capacity as capacity
 import translation_intake as intake
 
 BOT = {'login': 'github-actions[bot]'}
@@ -29,7 +30,7 @@ class QueueTests(unittest.TestCase):
         self.output = directory / 'output'
         self.summary = directory / 'summary'
         self.output.touch()
-        stack.enter_context(patch.dict(os.environ, GITHUB_OUTPUT=str(self.output),
+        stack.enter_context(patch.dict(os.environ, HAS_KEY='true', TEXTBOOK_AI_MODE='auto', GITHUB_OUTPUT=str(self.output),
                                       GITHUB_STEP_SUMMARY=str(self.summary), GITHUB_RUN_ID='1234'))
         stack.enter_context(redirect_stdout(StringIO()))
         self.pr = {'number': 75, 'draft': True, 'user': BOT, 'html_url': 'pr/75',
@@ -48,6 +49,7 @@ class QueueTests(unittest.TestCase):
         self.writes = []
         self.fail_close = False
         self.queue = stack.enter_context(patch.object(intake, 'queue', return_value=[1, 2, 3]))
+        stack.enter_context(patch.object(capacity, 'api', return_value={'workflow_runs': []}))
         self.fp = stack.enter_context(patch.object(intake, 'fingerprint', return_value='stale'))
         stack.enter_context(patch.object(intake, 'pages', side_effect=self.pages))
         stack.enter_context(patch.object(reconcile, 'translation_files', side_effect=intake.translation_files))
@@ -181,12 +183,10 @@ class QueueTests(unittest.TestCase):
         run = {'head_sha': 'H', 'status': 'completed', 'created_at': '2026-12-03T02:00:00Z'}
         receipt = dict(run, event='workflow_dispatch', actor=BOT, conclusion='success')
         with patch.object(reconcile, 'queue', return_value=[1]), patch.object(reconcile, 'iter_pages', return_value=[]):
-            for age, conclusion, receipts, expected in [
-                    (25, 'success', 0, True), (25, 'failure', 0, True),
-                    (1, 'success', 0, False), (25, 'success', 2, True), (25, 'success', 3, False)]:
+            for age, receipts, expected in [(25, 0, True), (1, 0, False), (25, 2, True), (25, 3, False)]:
                 self.history = [self.marker(n, age=age) for n in (70, 71, 72)]
-                runs = [receipt] * receipts + [dict(run, conclusion=conclusion)]
-                with self.subTest(age=age, conclusion=conclusion, receipts=receipts):
+                runs = [receipt] * receipts + [dict(run, conclusion='success')]
+                with self.subTest(age=age, receipts=receipts):
                     self.assertEqual(reconcile.needs_translation({'sha': 'H'}, self.open, runs), expected)
             self.history = []
             self.closed.append(dict(self.pr, body=f'<!-- translation: {self.key} -->'))
@@ -194,6 +194,76 @@ class QueueTests(unittest.TestCase):
 
         with patch.object(reconcile, 'queue', return_value=[]):
             self.assertFalse(reconcile.needs_translation({'sha': 'H'}, self.open, []))
+
+    def test_failed_run_recovers_at_first_capacity_eligible_event(self):
+        start = datetime(2026, 12, 3, 2, tzinfo=timezone.utc)
+        dispatch = {'event': 'workflow_dispatch', 'actor': BOT, 'head_sha': 'H', 'status': 'completed'}
+        dispatch_env = {'GITHUB_SHA': 'H', 'GITHUB_ACTOR': BOT['login'], 'GITHUB_EVENT_NAME': 'workflow_dispatch',
+                        'HAS_KEY': 'true', 'TEXTBOOK_AI_MODE': 'auto'}
+
+        for event in ('workflow_dispatch', 'push'):
+            failure = dict(dispatch, event=event, id=75, html_url='run/75', conclusion='failure',
+                           created_at=start.isoformat())
+            history = [failure]
+            opened = [self.pr]
+            requests, admitted = [], []
+
+            def actions(path):
+                if '/actions/workflows/korean-translation.lock.yml/runs?' in path:
+                    return {'workflow_runs': history}
+                self.assertIn('/actions/runs/75/jobs?', path)
+                return {'jobs': [{'name': 'pre_activation', 'conclusion': 'failure',
+                                  'steps': [{'name': 'Select a chapter', 'conclusion': 'failure'}]}]}
+
+            with self.subTest(event=event), patch.object(capacity, 'api', side_effect=actions), patch.object(
+                    reconcile, 'datetime', wraps=datetime) as clock, patch.object(reconcile, 'queue', return_value=[1]), patch.dict(
+                    os.environ, GITHUB_ACTOR='maintainer', GITHUB_EVENT_NAME='workflow_dispatch', GITHUB_SHA='dashboard'), patch.object(
+                    intake, 'stamps', return_value=('english', 'terms')):
+                for hour in (1, 2, 3, 23, 24, 25):
+                    now = start + timedelta(hours=hour)
+                    clock.now.return_value = now
+                    requested = reconcile.needs_translation({'sha': 'H'}, opened, history)
+                    requests.append(requested)
+                    if requested:
+                        hold = capacity.hold_reason('korean-translation', dispatch_env, now)
+                        history.insert(0, dict(dispatch, created_at=now.isoformat(), conclusion='success'))
+                        if hold is None:
+                            admitted.append(hour)
+                            opened.clear()
+                self.assertEqual(requests, [False] * 5 + [True])
+                self.assertEqual(admitted, [25])
+
+    def test_capacity_unavailable_withholds_replacement_request(self):
+        with patch.object(reconcile, 'queue', return_value=[1]), patch.object(
+                capacity, 'api', side_effect=subprocess.CalledProcessError(1, 'gh api')):
+            self.assertFalse(reconcile.needs_translation({'sha': 'H'}, self.open, []))
+
+    def test_reconcile_uses_translation_capacity_configuration(self):
+        workflow = ROOT / '.github/workflows'
+        translation, dashboard = [yaml.safe_load((workflow / name).read_text())
+                                  for name in ('korean-translation.lock.yml', 'maintenance-status.yml')]
+        producer_env = next(step['env'] for step in translation['jobs']['pre_activation']['steps']
+                            if step.get('id') == 'capacity')
+        recovery_env = dashboard['jobs']['reconcile']['steps'][-1]['env']
+        for key in ('HAS_KEY', 'TEXTBOOK_AI_MODE'):
+            self.assertEqual(recovery_env[key], producer_env[key])
+        with patch.object(reconcile, 'queue', return_value=[1]):
+            for env in ({'HAS_KEY': 'false'}, {'TEXTBOOK_AI_MODE': 'manual'}):
+                with self.subTest(env=env), patch.dict(os.environ, env):
+                    self.assertFalse(reconcile.needs_translation({'sha': 'H'}, self.open, []))
+
+    def test_recheck_closed_retargeted_or_untrusted_pr(self):
+        for change in ({'state': 'closed'}, {'base': {'ref': 'other'}}, {'title': 'Human review requested'}):
+            def read_or_post(path, payload=None):
+                if payload is None:
+                    return dict(self.pr, **change)
+                return self.post(path, payload)
+
+            with self.subTest(change=change), patch.object(intake, 'api', side_effect=read_or_post):
+                intake.main()
+                self.assertEqual(self.writes, ['comment'])
+                self.assertNotIn('chapter=', self.output.read_text())
+                self.assertIn('hold=pr-changed', self.summary.read_text().splitlines()[-1])
 
     def test_retry_budget_uses_candidate_creation_and_base(self):
         run = {'head_sha': 'H', 'status': 'completed', 'event': 'workflow_dispatch', 'actor': BOT,

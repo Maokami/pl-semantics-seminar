@@ -9,7 +9,7 @@ from pathlib import Path
 from feedback_actions import needs_book_check, published_head
 from merge_translation import owner_approved, owner_review, verified_status
 from reader_feedback import REPO, api, iter_pages, pages, trusted_proposal
-from review_capacity import infra_start_failure
+from review_capacity import hold_reason as capacity_hold_reason, infra_start_failure
 from translation_intake import (assess_open, available_chapters, decide, open_blocker, queue,
                                 translation_blocker, translation_files, trusted_translation)
 
@@ -111,7 +111,12 @@ def needs_translation(head, opened, runs):
         return False
     if candidates:
         _, replacements, _ = decide(pending, open_blocker(), assessment, available_chapters(pending))
-        return replacement_request(replacements, head['sha'], runs)
+        if not replacement_request(replacements, head['sha'], runs):
+            return False
+        # Check the dispatch we would create, even when a human triggered the dashboard.
+        dispatch_env = os.environ | {'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_ACTOR': 'github-actions[bot]',
+                                     'GITHUB_SHA': head['sha']}
+        return capacity_hold_reason('korean-translation', dispatch_env, datetime.now(timezone.utc)) is None
     if not runs:
         return True
     cancelled = takewhile(lambda r: r.get('conclusion') == 'cancelled', runs)
