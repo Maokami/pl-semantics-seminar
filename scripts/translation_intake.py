@@ -174,7 +174,7 @@ def translation_blocker(issue):
             and '<!-- gh-aw-workflow-id: korean-translation -->' in (issue.get('body') or ''))
 
 
-MAX_SUPERSEDES = 3
+MAX_SUPERSEDES = 3  # 24시간 동안 표식을 단(교체를 시도한) PR 수 상한
 SUPERSEDE_WINDOW = timedelta(hours=24)
 MARKER = re.compile(r'<!-- translation-superseded: pr=(\d+) -->')
 LOOKUP_ERRORS = (subprocess.SubprocessError, OSError, ValueError, KeyError, TypeError, RuntimeError)
@@ -356,6 +356,7 @@ def selection_plan():
 
 
 def select():
+    """옛 테스트 호환용이며 운영 경로는 main()."""
     result, _, message = selection_plan()
     return result, message
 

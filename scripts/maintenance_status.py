@@ -6,9 +6,10 @@ import os
 from pathlib import Path
 import subprocess
 
-from maintenance_intake import DASHBOARD_TITLE, digest, head_checks, korean_time, textbook_result
+from maintenance_intake import DASHBOARD_TITLE, KST, digest, head_checks, korean_time, textbook_result
 from reader_feedback import api, discussion_comments, pages, REPO
-from translation_intake import (assess_facts, available_chapters, fingerprint, pr_hold, queue,
+from review_capacity import recent_failure_hold
+from translation_intake import (LOOKUP_ERRORS, assess_facts, available_chapters, fingerprint, pr_hold, queue,
                                 translation_blocker, translation_files)
 
 DASHBOARD = 27
@@ -16,6 +17,20 @@ MARKER = '<!-- maintenance-live-status -->'
 WORKFLOWS = ('reader-feedback.lock.yml', 'korean-translation.lock.yml', 'maintenance-triage.lock.yml')
 PRODUCERS = {'Publish textbook', 'Reader feedback checks and decisions',
              'Feedback automation tests', 'Continuous reader feedback', 'Continuous Korean translation', 'Continuous issue and PR triage'}
+HOLD_LABELS = {
+    'human-author': '사람이 연 PR',
+    'ready': 'Ready 상태',
+    'multiple-chapters': '여러 장',
+    'human-commit': '사람 커밋',
+    'human-review': '사람 리뷰',
+    'human-comment': '사람 댓글',
+    'human-event': '사람 이벤트(재개·라벨 등)',
+    'lookup-error': '조회 실패',
+    'supersede-limit': '24시간 교체 상한',
+    'pr-changed': 'PR 변경됨',
+    'current': '원문·용어 일치',
+    'unknown': '지문 확인 필요',
+}
 
 
 def qualifies(name, event):
@@ -70,8 +85,19 @@ def queue_hold_reason(pending, blocker, facts):
         pr, _, reason = blocked
         if reason in ('supersede-limit', 'lookup-error'):
             return reason
-        return f'PR #{pr["number"]} · {reason}'
-    return '선택할 장 없음' if next(available_chapters(pending), None) is None else ''
+        return f'PR #{pr["number"]} · {HOLD_LABELS.get(reason, reason)}'
+    if next(available_chapters(pending), None) is None:
+        return '선택할 장 없음'
+    # The refresh job has no AI credentials. Share just the run-history gate with C10.
+    try:
+        head_sha = api(f'repos/{REPO}/commits/curriculum-v1.2')['sha']
+        failure = recent_failure_hold('korean-translation', head_sha, datetime.now(timezone.utc))
+    except LOOKUP_ERRORS:
+        return '기준 커밋 또는 실행 이력 조회 실패'
+    if failure is not None:
+        _, expiry = failure
+        return f'24시간 실패 보류: {expiry.astimezone(KST):%Y-%m-%d %H:%M:%S} KST 이후 재시도'
+    return ''
 
 
 def snapshot():
@@ -156,9 +182,10 @@ def render(data, now):
     for pr in data['prs']:
         if pr['translation']:
             state = {'current': '원문·용어 일치', 'stale': '원문·용어 변경', 'unknown': '지문 확인 필요'}[pr['translation']]
-            if pr.get('hold'):
-                state += f' · 자동 교체 보류 ({pr["hold"]})'
-            elif pr.get('hold') == '':
+            hold = pr.get('hold')
+            if hold:
+                state += f' · 자동 교체 보류 ({HOLD_LABELS.get(hold, hold)})'
+            elif hold == '':
                 state += ' · 다음 번역 실행에서 교체 가능'
             created = korean_time(datetime.fromisoformat(pr['created_at'].replace('Z', '+00:00')))
             lines.append(f'- [PR #{pr["number"]}]({link}/pull/{pr["number"]}) · {state} · {created}부터 대기')

@@ -7,6 +7,7 @@ from pathlib import Path
 from reader_feedback import REPO, api, collect
 
 GUIDE = f'https://github.com/{REPO}/blob/curriculum-v1.2/docs/review-recovery.ko.md'
+FAILURE_HOLD_WINDOW = timedelta(hours=24)
 
 
 def infra_start_failure(run_id):
@@ -19,6 +20,25 @@ def infra_start_failure(run_id):
             and all(j['name'] in ('agent', 'conclusion') for j in jobs if j['conclusion'] == 'failure'))
 
 
+def recent_failure_hold(workflow: str, head_sha: str, now: datetime) -> tuple[dict, datetime] | None:
+    """Return the failed run and hold expiry for this revision, or None."""
+    # A skipped/noop success must not mask a failed model run.
+    since = now - FAILURE_HOLD_WINDOW
+    page = 1
+    while True:
+        runs = api(f'repos/{REPO}/actions/workflows/{workflow}.lock.yml/runs?per_page=50&page={page}')['workflow_runs']
+        for run in runs:
+            created = datetime.fromisoformat(run['created_at'].replace('Z', '+00:00'))
+            if created < since:
+                return None
+            if (run['conclusion'] == 'failure' and run['head_sha'] == head_sha
+                    and not infra_start_failure(run['id'])):
+                return run, created + FAILURE_HOLD_WINDOW
+        if len(runs) < 50:
+            return None
+        page += 1
+
+
 def hold_reason(workflow, env, now):
     mode = env.get('TEXTBOOK_AI_MODE', '') or 'auto'
     if mode != 'auto':
@@ -29,24 +49,14 @@ def hold_reason(workflow, env, now):
         return None  # Each admitted request is an explicit owner retry, not a timer.
     if env.get('GITHUB_EVENT_NAME') == 'workflow_dispatch' and not env.get('GITHUB_ACTOR', '').endswith('[bot]'):
         return None
-    # A skipped/noop success must not mask a failed model run. Bound retries on
-    # the same workflow and revision. A maintainer can explicitly retry earlier.
-    since = now - timedelta(hours=24)
     try:
-        page = 1
-        while True:
-            runs = api(f'repos/{REPO}/actions/workflows/{workflow}.lock.yml/runs?per_page=50&page={page}')['workflow_runs']
-            for run in runs:
-                if datetime.fromisoformat(run['created_at'].replace('Z', '+00:00')) < since:
-                    return None
-                if (run['conclusion'] == 'failure' and run['head_sha'] == env['GITHUB_SHA']
-                        and not infra_start_failure(run['id'])):
-                    return f'This workflow failed on this revision during the past 24 hours ({run["html_url"]}).'
-            if len(runs) < 50:
-                return None
-            page += 1
+        failure = recent_failure_hold(workflow, env['GITHUB_SHA'], now)
     except subprocess.CalledProcessError:
         return 'Actions run history is unavailable. Check GitHub status, API rate limits and actions:read access.'
+    if failure is not None:
+        run, _ = failure
+        return f'This workflow failed on this revision during the past 24 hours ({run["html_url"]}).'
+    return None
 
 
 def manual_queue(workflow):

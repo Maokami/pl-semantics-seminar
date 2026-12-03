@@ -15,6 +15,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import automation_reconcile as reconcile
+import maintenance_status as status
 from reader_feedback import AUTOMATION_LOGINS
 import review_capacity as capacity
 import translation_intake as intake
@@ -371,18 +372,17 @@ class QueueTests(unittest.TestCase):
         self.assertNotEqual(lock.get('permissions', {}).get('pull-requests'), 'write')
 
     def test_dashboard_marks_hold(self):
-        import maintenance_status as status
         pr = dict(self.pr, created_at='2026-12-03T00:00:00Z')
         with patch.object(status, 'pages', side_effect=lambda route: [pr] if '/pulls?' in route else []), patch.object(
-                status, 'api', return_value=[]), patch.object(status, 'WORKFLOWS', ()), patch.object(
+                status, 'api', side_effect=self.dashboard_api), patch.object(status, 'WORKFLOWS', ()), patch.object(
                 status, 'head_checks', return_value=([], [])), patch.object(status, 'unanswered_questions', return_value=[]), patch.object(
                 status, 'queue', return_value=[1]), patch.object(status, 'fingerprint', return_value='stale'):
-            for user, phrase in [(BOT, '다음 번역 실행에서 교체'), (HUMAN, '자동 교체 보류 (human-author)')]:
+            for user, phrase in [(BOT, '다음 번역 실행에서 교체'), (HUMAN, '자동 교체 보류 (사람이 연 PR)')]:
                 with self.subTest(user=user), patch.dict(pr, user=user):
                     self.assertIn(phrase, status.render(status.snapshot(), 'now'))
 
             self.history = [self.marker(n) for n in (70, 71, 72)]
-            self.assertIn('자동 교체 보류 (supersede-limit)', status.render(status.snapshot(), 'now'))
+            self.assertIn('자동 교체 보류 (24시간 교체 상한)', status.render(status.snapshot(), 'now'))
             self.history.clear()
             self.closed.append(dict(self.pr, body=f'<!-- translation: {self.key} -->'))
             self.assertIn('선택할 장 없음', status.render(status.snapshot(), 'now'))
@@ -405,8 +405,86 @@ class QueueTests(unittest.TestCase):
             with patch.object(status, 'pages', side_effect=lambda route: [human_pr, pr, unrelated] if '/pulls?' in route else []):
                 display = status.render(status.snapshot(), 'now')
                 line = next(line for line in display.splitlines() if line.startswith('- [PR #75]'))
-                self.assertIn('자동 교체 보류 (PR #76 · human-author)', line)
+                self.assertIn('자동 교체 보류 (PR #76 · 사람이 연 PR)', line)
                 self.assertNotIn('교체 가능', display)
+                for state, label in (('current', '원문·용어 일치'), ('unknown', '지문 확인 필요')):
+                    with self.subTest(state=state), patch.object(
+                            status, 'fingerprint', side_effect=[state, 'stale']):
+                        display = status.render(status.snapshot(), 'now')
+                        self.assertIn(f'자동 교체 보류 (PR #76 · {label})', display)
+
+    def dashboard_api(self, path):
+        if path == f'repos/{status.REPO}/commits/curriculum-v1.2':
+            return {'sha': 'H'}
+        self.assertIn('/pulls?state=closed', path)
+        return []
+
+    def test_dashboard_displays_hold_labels_and_unknown_code(self):
+        for code, label in (
+                ('ready', 'Ready 상태'), ('multiple-chapters', '여러 장'),
+                ('human-commit', '사람 커밋'), ('human-review', '사람 리뷰'),
+                ('human-comment', '사람 댓글'), ('human-event', '사람 이벤트(재개·라벨 등)'),
+                ('lookup-error', '조회 실패'), ('pr-changed', 'PR 변경됨'),
+                ('future-reason', 'future-reason')):
+            with self.subTest(code=code), patch.object(status, 'pr_hold', return_value=code), patch.object(
+                    status, 'pages', side_effect=self.pages), patch.object(status, 'api', return_value=[]), patch.object(
+                    status, 'WORKFLOWS', ()), patch.object(status, 'head_checks', return_value=([], [])), patch.object(
+                    status, 'unanswered_questions', return_value=[]), patch.object(status, 'queue', return_value=[1]), patch.object(
+                    status, 'fingerprint', return_value='stale'):
+                self.assertIn(f'자동 교체 보류 ({label})', status.render(status.snapshot(), 'now'))
+
+    def test_dashboard_and_reconcile_share_failure_hold(self):
+        now = datetime(2026, 12, 4, 3, tzinfo=timezone.utc)
+        available = '다음 번역 실행에서 교체 가능'
+        unavailable = '실행 이력 조회 실패'
+        failed_job = {'name': 'pre_activation', 'conclusion': 'failure', 'steps': [
+            {'name': 'Select a chapter', 'conclusion': 'failure'}]}
+        infra_job = {'name': 'agent', 'conclusion': 'failure', 'steps': [
+            {'name': 'Download container images', 'conclusion': 'failure'}]}
+        for hours, sha, job, outage, expected, requested in (
+                (1, 'H', failed_job, None, '24시간 실패 보류: 2026-12-05 11:00:00 KST 이후 재시도', False),
+                (24, 'H', failed_job, None, '24시간 실패 보류: 2026-12-04 12:00:00 KST 이후 재시도', False),
+                (25, 'H', failed_job, None, available, True),
+                (1, 'old', failed_job, None, available, True),
+                (1, 'H', infra_job, None, available, True),
+                (1, 'H', failed_job, 'runs', unavailable, False),
+                (1, 'H', failed_job, 'jobs', unavailable, False)):
+            run = {'created_at': (now - timedelta(hours=hours)).isoformat(), 'head_sha': sha,
+                   'id': 75, 'html_url': 'run/75', 'event': 'push', 'actor': HUMAN,
+                   'status': 'completed', 'conclusion': 'failure'}
+
+            def actions(path, run=run, job=job, outage=outage):
+                if '/actions/workflows/korean-translation.lock.yml/runs?' in path:
+                    if outage == 'runs':
+                        raise subprocess.CalledProcessError(1, 'gh api')
+                    return {'workflow_runs': [run]}
+                self.assertIn('/actions/runs/75/jobs?', path)
+                if outage == 'jobs':
+                    raise subprocess.CalledProcessError(1, 'gh api')
+                return {'jobs': [job]}
+
+            with self.subTest(hours=hours, sha=sha, job=job['name'], outage=outage), patch.object(
+                    status, 'pages', side_effect=self.pages), patch.object(status, 'api', side_effect=self.dashboard_api), patch.object(
+                    status, 'WORKFLOWS', ()), patch.object(status, 'head_checks', return_value=([], [])), patch.object(
+                    status, 'unanswered_questions', return_value=[]), patch.object(status, 'queue', return_value=[1]), patch.object(
+                    status, 'fingerprint', return_value='stale'), patch.object(reconcile, 'queue', return_value=[1]), patch.object(
+                    status, 'datetime', wraps=datetime) as board_clock, patch.object(
+                    reconcile, 'datetime', wraps=datetime) as reconcile_clock, patch.object(capacity, 'api', side_effect=actions), patch.dict(
+                    os.environ, GITHUB_ACTOR='maintainer', GITHUB_EVENT_NAME='workflow_dispatch', GITHUB_SHA='dashboard'):
+                board_clock.now.return_value = reconcile_clock.now.return_value = now
+                display = status.render(status.snapshot(), 'now')
+                self.assertEqual(reconcile.needs_translation({'sha': 'H'}, self.open, [run]), requested)
+                self.assertIn(expected, display)
+                self.assertEqual(available in display, requested)
+
+    def test_dashboard_withholds_replacement_when_base_lookup_fails(self):
+        with patch.object(status, 'api', side_effect=[subprocess.CalledProcessError(1, 'gh api'), []]), patch.object(
+                status, 'pages', side_effect=self.pages), patch.object(status, 'WORKFLOWS', ()), patch.object(
+                status, 'head_checks', return_value=([], [])), patch.object(status, 'unanswered_questions', return_value=[]), patch.object(
+                status, 'queue', return_value=[1]), patch.object(status, 'fingerprint', return_value='stale'):
+            display = status.render(status.snapshot(), 'now')
+            self.assertIn('기준 커밋 또는 실행 이력 조회 실패', display)
+            self.assertNotIn('교체 가능', display)
 
     def test_errors_hold_queue(self):
         self.fp.side_effect = OSError()
