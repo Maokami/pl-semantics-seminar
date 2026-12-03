@@ -11,7 +11,7 @@ file := "chapter-05"
 
 [Session 2, §2.4](chapter-02/index.html#ch02-s4) showed that $`\Omega`, the loop `while true do skip`, has no big-step execution tree. What would we see if we followed it one instruction at a time? The first guard test leaves the state alone and puts `skip` in front of the loop. Discard that `skip` and we are back where we started. Could a run from the same starting point also finish? [Session 3](chapter-03/index.html#ch03-s3) left that question open: its determinacy theorem compares two runs that finish.
 
-In this session we derive a single step from the rules, join steps into a path, and recognize termination by the command at its endpoint. We then prove that every unfinished IMP command has exactly one next step. Finally we describe the entire run of $`\Omega` by giving its configuration at every natural-number index.
+These rules for individual steps give IMP its *small-step operational semantics*. In this session we derive a single step from the rules, join steps into a path, and recognize termination by the command at its endpoint. We then prove that every unfinished IMP command has exactly one next step. Finally we describe the entire run of $`\Omega` by giving its configuration at every natural-number index.
 
 # The step relation
 %%%
@@ -121,15 +121,33 @@ number := false
 
 *5.3.* For the always-incrementing loop starting at $`\sigma(x)=0`, write its configuration at times $`3i`, $`3i + 1`, and $`3i + 2` to construct an infinite path.
 
+*5.4.* Derive the second step of the nested sequence in §5.1. Give the premise and conclusion of lifting, and count the steps taken by the whole command.
+
+*5.5.* Call the four configurations in Example 5.2 $`p_0,p_1,p_2,p_3`. Construct a derivation of $`p_0\to^*p_3` from the three edges. Follow the forward proof of Lemma 5.4 back up from its zero-step case. Which lengths does it produce?
+
+*5.6.* Suppose two steps start at $`\langle c;d,\sigma\rangle`. Can one discard skip while the other lifts? Use your answer and determinacy for $`c` to prove that both successors agree.
+
 *Further problem.* Extend the command syntax with `abort`, a command with no outgoing step, keeping skip as the sole successful result. Starting from `(x := 1); abort`, exhibit a maximal finite path. Which lemma in this chapter fails? Can one conclude that an execution is infinite merely because it cannot reach skip?
 
 ::::proofExercise
 Prove progress for $`c_1;c_2`. What successor can you exhibit if $`c_1` is skip? What if $`c_1` can take a step?
 
 :::disclosure
-Proof outline
+Hint
 
-Induct on the command, quantifying over its input state. To exhibit an infinite path from `while true do skip`, give a configuration at every natural index and check both kinds of adjacent edge.
+Apply the progress hypothesis to the left operand at the given state.
+:::
+
+:::disclosure
+Premises
+
+Either $`c_1=\mathsf{skip}`, or $`\langle c_1,\sigma\rangle\to\langle d,\tau\rangle` for some $`d,\tau`.
+:::
+
+:::disclosure
+Conclusion
+
+In the first case discard skip to reach $`\langle c_2,\sigma\rangle`. In the second lift the premise to reach $`\langle d;c_2,\tau\rangle`. Each case gives a successor of the whole sequence.
 :::
 ::::
 
@@ -159,7 +177,11 @@ number := false
 
 *5.3.* Define $`\sigma_i` by $`\sigma_i(x) = i` and let it agree with the initial state elsewhere. With body $`a` and loop $`W`, the three configurations are $`\left\langle {W,\sigma_i} \right\rangle`, $`\left\langle {a\ \text{;}\ W,\sigma_i} \right\rangle`, and $`\left\langle {\mathsf{skip}\text{;}\ W,\sigma_{i + 1}} \right\rangle`. Discarding skip returns to $`\left\langle {W,\sigma_{i + 1}} \right\rangle`. These edges justify the witness at every index.
 
-See Reynolds, §6.2, for a comparison of transition rules. [Reynolds, chapter 6](https://www.cs.cmu.edu/~jcr/tpl-toc.html)
+*5.4.* The skip-discarding axiom gives $`\langle\mathsf{skip};b,\tau\rangle\to\langle b,\tau\rangle`. Put this above the lifting line. Below it write $`\langle(\mathsf{skip};b);d,\tau\rangle\to\langle b;d,\tau\rangle`. The two rules justify one step, and the state stays $`\tau`.
+
+*5.5.* Start with $`p_3\to^*p_3` by the zero-step rule. Prepend the edges starting at $`p_2`, $`p_1` and $`p_0` in that order. Lemma 5.4 starts with length zero for the tail at $`p_3` and adds one at each application of the step rule, yielding lengths 1, 2 and finally 3.
+
+*5.6.* Discarding requires $`c=\mathsf{skip}`, while lifting requires a step of $`c`. No step starts at skip, so the two rules cannot compete. If both discard, each reaches $`\langle d,\sigma\rangle`. If both lift, the hypothesis identifies the two left residuals and their states. Both conclusions attach the same suffix $`d`, so the whole configurations agree.
 
 *Further problem.* At an arbitrary initial state `σ`, the first edge lifts the assignment step and reaches `⟨skip; abort, σ[x ↦ 1]⟩`. The next edge discards the leading skip, reaching `⟨abort, σ[x ↦ 1]⟩`. This path is maximal, meaning that no further edge can extend it. In particular its last state is well defined, but the residual command is different from the designated successful final command. Recording only the last state of any maximal finite path would mistake this outcome for successful return.
 
@@ -172,7 +194,9 @@ For deterministic IMP we can strengthen the connection between the two observati
 
 In the other direction assume an infinite sequence and a finite path to skip start at the same configuration. An induction on the finite length shows that both executions agree at every position up to its endpoint: the starts agree, and determinacy identifies their next configurations. The infinite sequence would consequently have to take a step from skip at the next index, contrary to the rules. This particular exclusion uses determinacy. In a nondeterministic language, the existence of an infinite path can coexist with a different, terminating execution from the same input.
 
-An infinite path requires a successor even at its first index. Hence an irreducible configuration cannot start such a path.
+The two-step cycle of Example 5.5 also shows why equal endpoints do not tell us the length of a path. Both the zero-step path and a path with two edges go from $`p` to $`p`. To require a nonempty path, ask for a first edge. Some semantics unfold a loop to a conditional before testing its guard. That convention changes the edge count; the calculations here use Definition 5.1.
+
+See Reynolds, §6.2, for a comparison of transition rules. [Reynolds, chapter 6](https://www.cs.cmu.edu/~jcr/tpl-toc.html)
 
 # Sources and Formalization
 %%%
