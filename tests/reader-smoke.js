@@ -21,8 +21,25 @@ window.addEventListener('load', async () => {
           'Published decision lost its passage');
     const language = document.querySelector('main .edition-switch');
     check(language.previousElementSibling.matches('h1[id]') && !document.querySelector('header .edition-link'), 'Language switch placement');
-    check(language.querySelector('[aria-current]').lang === document.documentElement.lang
-      && language.querySelector('a').hash === '#' + expected, 'Language switch lost the edition or passage');
+    check(language.querySelector('[aria-current]').lang === document.documentElement.lang, 'Language switch lost the edition');
+    const alternate = language.querySelector('a');
+    let pendingTranslation = null;
+    if (document.documentElement.lang === 'en') {
+      // The build renders a notice at the Korean chapter URL for a stale translation.
+      const response = await fetch('ko/chapter-01/index.html');
+      check(response.ok, 'Could not load the Korean chapter');
+      const koreanChapter = new DOMParser().parseFromString(await response.text(), 'text/html');
+      if (koreanChapter.title === '번역 갱신 대기') pendingTranslation = koreanChapter;
+    }
+    if (pendingTranslation) {
+      check(alternate.href === new URL('ko/index.html#ch01', document.baseURI).href,
+        'Language switch lost the Korean contents link');
+      check(pendingTranslation.querySelector('#original')?.getAttribute('href') === '../../chapter-01/index.html'
+        && pendingTranslation.querySelector('a[href="../index.html"]')?.textContent === '한국어판 목차',
+        'Pending translation lost its original or contents link');
+    } else {
+      check(alternate.hash === '#' + expected, 'Language switch lost the passage');
+    }
     const discussion = document.querySelector('.discussion-panel');
     check(!discussion.open && !document.querySelector('.feedback-progress').open, 'Chapter footer should start compact');
     check(!document.querySelector('.giscus script'), 'Comments requested before opening discussion');

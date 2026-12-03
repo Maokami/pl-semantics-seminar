@@ -63,19 +63,15 @@ tag := "ch01-s2"
 *Definition 1.3 (Evaluation).* The evaluation function $`\mathrm{eval}` takes an expression and a state and returns an integer. The four equations below define it, one for each constructor. An integer literal has the value it represents. A variable has the value assigned to its name by the state. For a sum or a difference, evaluate both operands in the same state. For a sum, add their values. For a difference, subtract the right value from the left.
 
 $$`\begin{aligned}
-\mathrm{eval}(\operatorname{lit}(n),\sigma)&=n\\
-\mathrm{eval}(\operatorname{var}(x),\sigma)&=\sigma(x)\\
-\mathrm{eval}(\operatorname{add}(e_1,e_2),\sigma)&=\mathrm{eval}(e_1,\sigma)+\mathrm{eval}(e_2,\sigma)\\
-\mathrm{eval}(\operatorname{sub}(e_1,e_2),\sigma)&=\mathrm{eval}(e_1,\sigma)-\mathrm{eval}(e_2,\sigma).
+\mathrm{eval}(n,\sigma)&=n\\
+\mathrm{eval}(x,\sigma)&=\sigma(x)\\
+\mathrm{eval}(e_1+e_2,\sigma)&=\mathrm{eval}(e_1,\sigma)+\mathrm{eval}(e_2,\sigma)\\
+\mathrm{eval}(e_1-e_2,\sigma)&=\mathrm{eval}(e_1,\sigma)-\mathrm{eval}(e_2,\sigma).
 \end{aligned}`
 
-Here $`\mathrm{eval}:E\times\Sigma\to\mathbb Z`. We write the constructors explicitly to distinguish syntax from values: $`\operatorname{lit}(n)` is an expression tree, whereas $`n` on the right is an integer. In the addition equation, $`\operatorname{add}:E\times E\to E` constructs a tree; $`+:\mathbb Z\times\mathbb Z\to\mathbb Z` on the right adds two integer values. The subtraction equation makes the same distinction.
+Here $`\mathrm{eval}:E\times\Sigma\to\mathbb Z`. The first argument is a tree written in the concrete syntax of the *object language*, the language we are studying. The equations themselves are in the *metalanguage*, the mathematics we use to describe that language. In the first argument on the left, $`n`, $`x` and $`e_1+e_2` are the trees $`\operatorname{lit}(n)`, $`\operatorname{var}(x)` and $`\operatorname{add}(e_1,e_2)` from §1.1, with the same constructors used in the Lean formalization. On the right, $`n` is an integer, $`x` in $`\sigma(x)` is a name, and $`+` adds two integers.
 
 The previous section defined which expressions we can build. Evaluation now gives each expression a meaning. The meaning of one expression can be viewed as a function that takes a state and returns an integer. The meaning of a sum is determined by the meanings of its two operands, and the same holds for a difference. This property is called *compositionality*. Interpreting syntax compositionally by mathematical objects in this way is an example of *denotational semantics*. The evaluation function is one such interpretation; it is not another name for the whole approach. The notation $`\llbracket e\rrbracket` and a fuller discussion appear in the further reading “Syntax and meaning”.
-
-The *object language* is the language whose expressions these trees represent. The *metalanguage* is the language in which we describe it, here the mathematics of trees, functions and integers. The entire evaluation equation is a statement in that metalanguage; its first argument represents an object-language expression.
-
-Below we continue to abbreviate $`\operatorname{lit}(n)`, $`\operatorname{var}(x)`, $`\operatorname{add}(e_1,e_2)` and $`\operatorname{sub}(e_1,e_2)` as $`n`, $`x`, $`e_1+e_2` and $`e_1-e_2`. These abbreviations change only the notation. The Lean formalization likewise separates expression constructors from operations on their values.
 
 Each equation follows the way the expression was built. At a sum or a difference, $`\mathrm{eval}` calls itself on the *immediate children* of the expression, the two subtrees directly below its root. At a leaf it returns a value without a recursive call. Defining a function in this way is called *structural recursion*. Each call is on a smaller tree, so on any finite expression the computation reaches leaves whose values are already determined. The four equations therefore determine a unique total function.
 
@@ -84,12 +80,12 @@ Structural recursion defines a value at a parent from the values at its children
 *Example 1.1.* If $`\sigma(x) = 3`, then
 
 $$`\begin{aligned}
-\mathrm{eval}(\operatorname{add}(\operatorname{var}(x),\operatorname{lit}(4)),\sigma)
-&=\mathrm{eval}(\operatorname{var}(x),\sigma)+\mathrm{eval}(\operatorname{lit}(4),\sigma)&&\text{by the addition equation}\\
+\mathrm{eval}(x+4,\sigma)
+&=\mathrm{eval}(x,\sigma)+\mathrm{eval}(4,\sigma)&&\text{by the addition equation}\\
 &=3+4=7&&\text{by the variable and literal equations.}
 \end{aligned}`
 
-In $`\sigma[x\mapsto8]` only the lookup at $`\operatorname{var}(x)` changes, and the result is $`8+4=12`.
+In $`\sigma[x\mapsto8]` only the lookup at $`x` changes, and the result is $`8+4=12`.
 
 # Evaluation judgments
 %%%
@@ -111,25 +107,25 @@ $$`\frac{}{\sigma\vdash n\Downarrow n}\qquad\frac{}{\sigma\vdash x\Downarrow\sig
 $$`\frac{\sigma\vdash e_1\Downarrow n_1\quad \sigma\vdash e_2\Downarrow n_2}{\sigma\vdash e_1+e_2\Downarrow n_1+n_2}
 \qquad\frac{\sigma\vdash e_1\Downarrow n_1\quad \sigma\vdash e_2\Downarrow n_2}{\sigma\vdash e_1-e_2\Downarrow n_1-n_2}`
 
-We refer to the four rules as the literal axiom, the variable axiom, the addition rule and the subtraction rule. The letters in a rule are metavariables, just as in the grammar. Replacing each letter by one particular object at all its occurrences gives an instance of the rule. The instance of the variable axiom for our state $`\sigma` and the particular name $`x` is $`\sigma\vdash \operatorname{var}(x)\Downarrow \sigma(x)`, that is, $`\sigma\vdash \operatorname{var}(x)\Downarrow3`.
+We refer to the four rules as the literal axiom, the variable axiom, the addition rule and the subtraction rule. The letters in a rule are metavariables, just as in the grammar. Replacing each letter by one particular object at all its occurrences gives an instance of the rule. The instance of the variable axiom for our state $`\sigma` and the particular name $`x` is $`\sigma\vdash x\Downarrow \sigma(x)`, that is, $`\sigma\vdash x\Downarrow3`.
 
 *Example 1.2.* Take $`\sigma(x) = 3`. We justify $`\sigma\vdash x+4\Downarrow7` in three steps.
 
-1. The variable axiom gives $`\sigma \vdash \operatorname{var}(x) \Downarrow 3`.
-2. The literal axiom with $`n:=4` gives $`\sigma \vdash \operatorname{lit}(4) \Downarrow 4`. Here $`\operatorname{lit}(4)` is a tree and the final $`4` an integer; in the axiom $`\sigma\vdash n\Downarrow n` the first $`n` likewise stands for the tree $`\operatorname{lit}(n)`.
-3. The addition rule with $`e_1:=\operatorname{var}(x)`, $`e_2:=\operatorname{lit}(4)`, $`n_1:=3` and $`n_2:=4` has these two judgments as its premises. Its conclusion is $`\sigma\vdash x+4\Downarrow 3+4`, that is, $`\sigma\vdash x+4\Downarrow7`.
+1. The variable axiom gives $`\sigma \vdash x \Downarrow 3`.
+2. The literal axiom with $`n:=4` gives $`\sigma \vdash 4 \Downarrow 4`.
+3. The addition rule with $`e_1:=x`, $`e_2:=4`, $`n_1:=3` and $`n_2:=4` has these two judgments as its premises. Its conclusion is $`\sigma\vdash x+4\Downarrow 3+4`, that is, $`\sigma\vdash x+4\Downarrow7`.
 
 Writing each conclusion under the judgments that justify its premises gives a tree. The integer $`7` enters only at the root, as the sum $`n_1+n_2`.
 
-$$`\dfrac{\dfrac{\vphantom{\sigma}}{\sigma \vdash \operatorname{var}(x) \Downarrow 3}\qquad\dfrac{\vphantom{\sigma}}{\sigma \vdash \operatorname{lit}(4) \Downarrow 4}}{\sigma \vdash \operatorname{add}\left( {\operatorname{var}(x),\operatorname{lit}(4)} \right) \Downarrow 7}`
+$$`\dfrac{\dfrac{\vphantom{\sigma}}{\sigma \vdash x \Downarrow 3}\qquad\dfrac{\vphantom{\sigma}}{\sigma \vdash 4 \Downarrow 4}}{\sigma \vdash x+4 \Downarrow 7}`
 
-A semantics that describes the execution of programs by rules is called *operational semantics*. Here the evaluation relation defined by the four inference rules is the operational semantics of arithmetic expressions. An evaluation judgment is a single claim, an inference rule is a way to derive judgments, and the operational semantics is the relation these rules define. Each judgment gives the result of a whole expression, as the root does for $`x+4`, rather than one step of execution, so this form is called *big-step operational semantics*. [Session 5](chapter-05/index.html#ch05-s1) gives rules for a single step of a command.
+*Operational semantics* describes how execution proceeds. Here we use four inference rules to define the evaluation relation. Each judgment gives the result of a whole expression, as the root does for $`x+4`, so this form is called *big-step operational semantics*. [Session 5](chapter-05/index.html#ch05-s1) gives rules for a single step of a command. Both operational and denotational semantics can use functions or relations, as the further reading “Syntax and meaning” illustrates.
 
 Could $`8` be justified? Read the construction backwards. Suppose any tree built in this way ends with $`\sigma\vdash x+4\Downarrow n`.
 
-1. The axioms conclude judgments about leaves and the subtraction rule about a subtraction. So the root is the addition rule, with premises $`\sigma\vdash\operatorname{var}(x)\Downarrow n_1` and $`\sigma\vdash\operatorname{lit}(4)\Downarrow n_2` for some integers $`n_1,n_2`, and $`n=n_1+n_2`.
+1. The axioms conclude judgments about leaves and the subtraction rule about a subtraction. So the root is the addition rule, with premises $`\sigma\vdash x\Downarrow n_1` and $`\sigma\vdash 4\Downarrow n_2` for some integers $`n_1,n_2`, and $`n=n_1+n_2`.
 2. Only the variable axiom concludes a judgment about a variable, and its result is $`\sigma(x)`. So $`n_1=3`.
-3. Only the literal axiom concludes a judgment about $`\operatorname{lit}(4)`. So $`n_2=4`.
+3. Only the literal axiom concludes a judgment about the literal $`4`. So $`n_2=4`.
 4. Hence $`n=7`. No such tree ends with $`\sigma\vdash x+4\Downarrow 8`.
 
 Both activities have names. A *derivation* is a finite tree of rule applications whose root is the judgment proved and whose children derive the premise judgments. The tree of Example 1.2 is a derivation. If $`D` is a derivation whose root is the judgment $`J`, we write $`D:J` and say that $`D` derives $`J`. The *last rule* of a derivation is the rule applied at its root. *Inversion* recovers the possible last rules of a derivation, together with the premises and equalities forced by their conclusions. The backward reading in steps 1–4 was inversion.
@@ -141,7 +137,7 @@ Each constructor appears in the conclusion of exactly one rule. So the outermost
 :::disclosure
 Why take the least closed set?
 
-Identify the judgment $`\sigma\vdash e\Downarrow n` with a triple $`(\sigma,e,n)\in\Sigma\times E\times\mathbb Z`. A set of triples is *closed under the rules* if it contains the conclusion of each rule instance whose premises it contains. The set of all triples is closed, yet it contains $`\sigma \vdash \operatorname{lit}(4) \Downarrow 9`. Inversion rules this judgment out: only the literal axiom could be its last rule, and that axiom gives $`4`.
+Identify the judgment $`\sigma\vdash e\Downarrow n` with a triple $`(\sigma,e,n)\in\Sigma\times E\times\mathbb Z`. A set of triples is *closed under the rules* if it contains the conclusion of each rule instance whose premises it contains. The set of all triples is closed, yet it contains $`\sigma \vdash 4 \Downarrow 9`. Inversion rules this judgment out: only the literal axiom could be its last rule, and that axiom gives $`4`.
 
 The triples with derivations are closed under the rules, since a rule placed under derivations of its premises gives a derivation of its conclusion. Every closed subset contains them: it contains the conclusion of each axiom at the leaves of a derivation, and then each conclusion below, down to the root. So they form the least closed subset.
 :::
@@ -197,6 +193,8 @@ The induction on syntax builds a derivation of the computed integer, but the the
 *Corollary 1.2 (Existence and uniqueness of results).* For every $`e\in E` and $`\sigma\in\Sigma` there is an integer $`n` with $`\sigma\vdash e\Downarrow n`, and if also $`\sigma\vdash e\Downarrow m` then $`n=m`. In words, the evaluation judgment is *total* (every expression has a result in every state) and *deterministic* (it has at most one result). These are different properties. For the semantics of commands later, determinacy can hold while totality fails.
 
 *Proof.* Take $`n=\mathrm{eval}(e,\sigma)`. The reverse direction of Theorem 1.1 gives $`\sigma\vdash e\Downarrow n`. If $`\sigma\vdash e\Downarrow m`, the forward direction gives $`\mathrm{eval}(e,\sigma)=m`, so $`n=m`. $`\square`
+
+The total function $`\mathrm{eval}` gives exactly one integer for every expression and state. For the rules, we had to prove that a result exists and is unique. Proving their agreement here prepares us to ask which properties still hold for commands. In [Session 2](chapter-02/index.html#ch02-s4), `while true do skip` has no final state. In the loop iteration rule, the premise about the next iteration uses the whole loop in the state reached by its body. The command tree in that premise is the same size, so the structural recursion used in Definition 1.3 cannot give an evaluator that returns a final state for every command and state. In [Exercise 3.2](chapter-03/index.html#ch03-s4), adding `choose` can give two different final states from one initial state.
 
 # Free variables and the coincidence lemma
 %%%
@@ -375,9 +373,11 @@ Fix a name and two states that agree elsewhere, and let `d` be the second state'
 
 *Compositional interpretation.* In §§1.1–1.2 Reynolds interprets the constructors of predicate logic by operations on their meanings. The value of $`x+4` varies with the state. For any expression $`e`, its *denotation* is the function $`\llbracket e\rrbracket:\Sigma\to\mathbb Z` that sends each state to the value of $`e` in that state. Write $`\llbracket e\rrbracket(\sigma) = \operatorname{eval}\left( {e,\sigma} \right)`. The meaning of a literal is the constant function with value $`n`. A variable denotes the function that looks up its name. To interpret addition, take two such functions $`f,g:\Sigma\rightarrow{\mathbb{Z}}` and form their pointwise sum, the function sending $`\sigma` to $`f(\sigma) + g(\sigma)`. Then
 
-$$`\llbracket \operatorname{add}\left( {e_{1},e_{2}} \right)\rrbracket(\sigma) = \llbracket e_{1}\rrbracket(\sigma) + \llbracket e_{2}\rrbracket(\sigma).`
+$$`\llbracket e_1+e_2\rrbracket(\sigma) = \llbracket e_{1}\rrbracket(\sigma) + \llbracket e_{2}\rrbracket(\sigma).`
 
-This is precisely the third evaluation equation. The definition is *compositional* because the two functions $`\llbracket e_{1}\rrbracket` and $`\llbracket e_{2}\rrbracket` supply everything needed to interpret their sum. Giving expressions mathematical meanings in this way is an example of *denotational semantics*. [Session 8](chapter-08/index.html#ch08-s1) uses this approach for commands. As a consequence of the addition equation, $`\operatorname{var}(x)` and $`\operatorname{add}\left( {\operatorname{var}(x),\operatorname{lit}(0)} \right)` are distinct syntax trees with the same meaning: for every $`\sigma`, the equation reduces the second value to $`\sigma(x) + 0 = \sigma(x)`. Equality of meanings requires equality at every state; agreement in a single calculation would leave the other states open. In the same way $`x+y` and $`y+x` have the same meaning by commutativity of integer addition, applied once at the root, while the two trees remain distinct.
+This is the evaluation equation for addition. The definition is *compositional* because the two functions $`\llbracket e_{1}\rrbracket` and $`\llbracket e_{2}\rrbracket` supply everything needed to interpret their sum. Giving expressions mathematical meanings in this way is an example of *denotational semantics*. [Session 8](chapter-08/index.html#ch08-s1) uses this approach for commands. As a consequence of the addition equation, $`x` and $`x+0` are distinct syntax trees with the same meaning: for every $`\sigma`, the equation reduces the second value to $`\sigma(x) + 0 = \sigma(x)`. Equality of meanings requires equality at every state; agreement in a single calculation would leave the other states open. In the same way $`x+y` and $`y+x` have the same meaning by commutativity of integer addition, applied once at the root, while the two trees remain distinct.
+
+*Functions and relations in semantics.* Operational accounts include reduction semantics, definitional interpreters and abstract machines such as the [stack machine](machine-card/index.html#machine-b4). For example, a function that computes the next configuration of a deterministic machine, when there is one, gives an operational description. Inference rules are convenient here because their derivation trees support inversion and induction. A relation can also serve as a denotation. For example, a nondeterministic command can denote a set $`\llbracket c\rrbracket\subseteq\Sigma\times\Sigma` of pairs of initial and possible final states. A compositional clause for choice takes the union of the two branches’ relations.
 
 *Further reading · Free variables.*
 
