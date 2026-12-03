@@ -76,6 +76,26 @@ class ReconcileTests(unittest.TestCase):
                         clock.now.return_value = committed + timedelta(minutes=age)
                         self.assertEqual(list(reconcile.plan()), expected)
 
+    def test_translation_recovery_responds_to_closure_without_a_translation_push(self):
+        committed = datetime(2026, 12, 2, 17, tzinfo=timezone.utc)
+        head = {'sha': 'new', 'commit': {'committer': {'date': committed.isoformat()}}}
+        old_run = {'head_sha': 'old', 'created_at': (committed - timedelta(hours=1)).isoformat()}
+        closed_at = committed.isoformat()
+        bot = {'login': 'github-actions[bot]'}
+        issue = {'user': bot, 'closed_at': closed_at, 'body': '<!-- gh-aw-workflow-id: korean-translation -->'}
+        pr = {'user': bot, 'closed_at': closed_at, 'updated_at': closed_at, 'title': '[Korean translation] chapter 3',
+              'base': {'ref': reconcile.BASE}, 'head': {'repo': {'full_name': reconcile.REPO}}}
+        with patch.object(reconcile, 'datetime', wraps=datetime) as clock, patch.object(
+                reconcile, 'queue', return_value=[3]), patch.object(reconcile, 'iter_pages') as pages, patch.object(
+                reconcile, 'input_fingerprint') as fingerprint:
+            for route, record in (('/issues?', issue), ('/pulls?', pr)):
+                pages.side_effect = lambda path, route=route, record=record: [record] if route in path else []
+                for changed, age, expected in ((False, 2, True), (True, 2, False), (True, 11, True)):
+                    with self.subTest(route=route, changed=changed, age=age):
+                        clock.now.return_value = committed + timedelta(minutes=age)
+                        fingerprint.side_effect = lambda sha, changed=changed: [sha] if changed else ['same']
+                        self.assertEqual(reconcile.needs_translation(head, [], [old_run]), expected)
+
     def test_pr70_status_and_followup_receipt(self):
         now = datetime(2026, 12, 2, 18, tzinfo=timezone.utc)
         pr = {'number': 70, 'title': '[Korean translation] chapter 2', 'user': {'login': 'github-actions[bot]'},

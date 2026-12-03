@@ -25,7 +25,7 @@ RECOVERY_TITLE = 'Recover missing textbook verification'
 
 
 def bot_dispatch(run):
-    """Count only dispatches made with the reconciler's GITHUB_TOKEN as receipts."""
+    """Recognize workflow dispatches by github-actions[bot] as receipts."""
     return run.get('event') == 'workflow_dispatch' and (run.get('actor') or {}).get('login') == 'github-actions[bot]'
 
 
@@ -118,11 +118,10 @@ def needs_translation(head, opened, runs):
         dispatch_env = os.environ | {'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_ACTOR': 'github-actions[bot]',
                                      'GITHUB_SHA': head['sha']}
         return capacity_hold_reason('korean-translation', dispatch_env, datetime.now(timezone.utc)) is None
-    # A PR close can wake reconciliation before the base push run is listed.
-    if datetime.now(timezone.utc) - timestamp(head['commit']['committer']['date']) < GRACE:
-        return False
+    # Wait for a push run when history is missing or translation inputs changed.
+    within_grace = datetime.now(timezone.utc) - timestamp(head['commit']['committer']['date']) < GRACE
     if not runs:
-        return True
+        return not within_grace
     cancelled = takewhile(lambda r: r.get('conclusion') == 'cancelled', runs)
     if sum(r['head_sha'] == head['sha'] and bot_dispatch(r) for r in cancelled) >= MAX_REQUESTS:
         return False
@@ -131,7 +130,7 @@ def needs_translation(head, opened, runs):
     if latest is None:
         return True
     if latest['head_sha'] != head['sha'] and input_fingerprint(latest['head_sha']) != input_fingerprint(head['sha']):
-        return True
+        return not within_grace
     since = latest['created_at']
     issues = iter_pages(f'{ROOT}/issues?state=closed&sort=updated&direction=desc&since={since}')
     if any(translation_blocker(issue) and issue['closed_at'] > since for issue in issues):

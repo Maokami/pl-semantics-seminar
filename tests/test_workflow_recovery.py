@@ -361,6 +361,7 @@ class WorkflowRecoveryTests(unittest.TestCase):
         for mode, recent, expected in [('manual', [run], []), ('auto', [model, run], []), ('auto', [dict(run, head_sha='old')], []),
                                       ('auto', [dict(run, actor={'login': 'editor'})], []), ('auto', [dict(run, event='pull_request')], []),
                                       ('auto', [dict(run, actor={'login': 'renovate[bot]'})], []),
+                                      ('auto', [dict(run, actor={'login': APP}, event='pull_request')], []),
                                       ('auto', [dict(run, actor={'login': APP}, run_attempt=2)], []),
                                       ('auto', [dict(run, actor={'login': APP})], [('rerun', run['id'])]),
                                       ('auto', [dict(run, created_at='2000-01-01T00:00:00Z')], []),

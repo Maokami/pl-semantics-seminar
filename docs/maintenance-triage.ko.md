@@ -29,7 +29,7 @@ PR 상태 변경에서는 **Queue maintenance after PR changes**가 사건을 �
 
 App 변수나 시크릿이 빠져 있으면 기본 Actions 토큰으로 triage를 요청하며, 이 경우 triage 뒤 게시 확인은 자동으로 이어지지 않습니다.
 
-전용 App(`maokami-pl-textbook[bot]`)이 요청한 triage도 현재 기본 브랜치 HEAD의 6시간 이내 첫 시도가 인프라 준비 단계에서 실패하면 보정기가 한 번 재시도합니다. 자동 재시도 자격이 있는 dispatch 주체는 이 App과 `github-actions[bot]`입니다. 보정 요청 상한은 보정기가 기본 Actions 토큰으로 보낸 dispatch만 셉니다. [자동 보정 조건](review-recovery.ko.md#자동-보정-확인)
+전용 App(`maokami-pl-textbook[bot]`)이 요청한 triage도 현재 기본 브랜치 HEAD의 6시간 이내 첫 시도가 인프라 준비 단계에서 실패하면 보정기가 한 번 재시도합니다. 자동 재시도 자격이 있는 dispatch 주체는 이 App과 `github-actions[bot]`입니다. 보정 요청 상한은 각 복구 조건을 충족하는 `github-actions[bot]`의 모든 `workflow_dispatch` 실행을 셉니다. 다른 워크플로가 기본 Actions 토큰으로 보낸 요청도 포함됩니다. [자동 보정 조건](review-recovery.ko.md#자동-보정-확인)
 
 매일 **10:17 KST (01:17 UTC)**에도 확인하며, Actions에서 수동 실행할 수 있습니다. PR의 인라인 리뷰처럼 별도로 연결하지 않은 사건은 이 재확인에서 반영됩니다. 예약 실행은 지연되거나 누락될 수 있습니다.
 

@@ -57,7 +57,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory verso/site/html-multi
 
 **Refresh repository status**는 Issue·PR·Discussion 사건, 지정 워크플로의 완료, 시간별 예약에서 기본 브랜치 상태를 확인합니다. 최근 성공 Pages 배포 뒤 게시 대상이 바뀌었고 HEAD가 10분 이상 지났으면 게시를 요청합니다. 대기 장이 있고 열린 번역 PR이 모두 intake의 자동 교체 조건(낡은 단일 장 봇 초안, 사람 활동 없음, 최근 24시간 상한 이내)을 만족하거나 열린 번역 PR이 없을 때, 영어 장·한국어 원고·용어 파일의 지문이 마지막 번역 실행과 다르거나 그 뒤 번역 PR 또는 봇의 차단 Issue가 닫히면 번역을 요청합니다. 낡은 초안의 교체 상한이 풀리거나 조회·닫기 실패가 해소되어 선택할 장이 생기면, 같은 기준 커밋에서도 보정기가 번역을 다시 요청합니다. 번역 실행이 진행 중이면 기다리고, 현재 후보 중 가장 최근 PR이 열린 뒤 같은 기준 커밋에 접수된 봇 번역 요청이 3건이면 보류합니다. 신뢰하는 봇 PR의 교재 검사 상태가 10분 이상 빠져 있으면 후속 검사를 요청합니다. 실패 상태가 기록된 PR은 자동으로 다시 빌드하지 않습니다. 중단된 pending의 실행이 삭제돼 404가 되면 다시 검증할 수 있습니다. API 오류는 해당 대상의 요약에 남기며, 다른 대상의 복구는 계속합니다.
 
-열린 번역 PR이 없는 일반 번역 복구는 push로 시작한 실행이 목록에 나타날 시간을 주기 위해 기본 브랜치 HEAD의 커밋 시각부터 10분을 기다립니다. 보류가 해소된 기존 초안의 대체 요청 시점은 기존 요청 상한과 용량 조건으로 판단합니다.
+번역 실행 이력이 없거나 마지막 번역 실행 이후 입력 지문이 바뀌면, push로 시작한 실행이 목록에 나타날 시간을 주기 위해 기본 브랜치 HEAD의 커밋 시각부터 10분을 기다립니다. 입력 지문이 같고 마지막 실행 이후 번역 차단 Issue나 번역 PR이 닫혔으면 유예 중에도 즉시 번역을 요청할 수 있습니다. 보류가 해소된 기존 초안의 대체 요청 시점은 기존 요청 상한과 용량 조건으로 판단합니다.
 
 현재 기본 브랜치 끝 SHA에서 Pages 봇 요청 또는 검증 보정 배치가 세 번 실패·취소되면 해당 자동 요청을 보류합니다. 검증 한도는 배치 전체에 적용되므로 같은 base에서 새 PR head도 보류될 수 있습니다. 원인을 확인한 관리자는 Pages 또는 후속 검증을 직접 실행할 수 있습니다. Ready 상태인 번역 봇 PR에서 현재 head의 관리자 승인과 최신 교재 검사 성공을 확인하고, 상태 목록의 작성자가 Actions 봇이면 누락된 병합 호출을 다시 요청합니다. 같은 base와 검토 상태에서는 10분 간격으로 최대 세 번입니다. 번역 workflow의 기본 역할 검사는 유지하고, 보정·병합 후속에 필요한 Actions 봇과 전용 App 로그인을 번역 활성화 목록에 둡니다.
 
@@ -65,7 +65,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory verso/site/html-multi
 
 **Refresh repository status**를 깨우는 워크플로 완료 이벤트는 **Publish textbook**, **Reader feedback checks and decisions**, **Feedback automation tests**, **Continuous reader feedback**, **Continuous Korean translation**, **Continuous issue and PR triage**, **Seminar reading brief**에서 옵니다. **Continuous PR revision**과 **Reader correction review**는 이 완료 이벤트에는 포함되지 않습니다.
 
-보정기가 실행되면 자동 모드에서 독자 의견·번역·현황 정리와 세미나의 기본 브랜치 실행 이력을 조회합니다. 자동 사건으로 현재 HEAD에서 시작한 6시간 이내 첫 시도가 인프라 준비 단계에서 실패했을 때만 전체 실행을 한 번 재시도합니다. `workflow_dispatch`로 시작한 실행은 `github-actions[bot]` 또는 전용 GitHub App `maokami-pl-textbook[bot]`이 요청한 경우에만 자동 재시도 대상입니다. 보정 요청 상한은 보정기가 기본 Actions 토큰으로 보낸 dispatch만 셉니다. 용량·대기열·중복 검사를 처음부터 다시 거칩니다. 사람의 수동 실행이나 개별 수정 요청은 관리자가 재시도합니다. 러너를 배정받지 못해 실패 단계 자체가 없는 경우에는 관리자가 원인을 확인합니다.
+보정기가 실행되면 자동 모드에서 독자 의견·번역·현황 정리와 세미나의 기본 브랜치 실행 이력을 조회합니다. 자동 사건으로 현재 HEAD에서 시작한 6시간 이내 첫 시도가 인프라 준비 단계에서 실패했을 때만 전체 실행을 한 번 재시도합니다. `workflow_dispatch`로 시작한 실행은 `github-actions[bot]` 또는 전용 GitHub App `maokami-pl-textbook[bot]`이 요청한 경우에만 자동 재시도 대상입니다. 보정 요청 상한은 각 복구 조건을 충족하는 `github-actions[bot]`의 모든 `workflow_dispatch` 실행을 셉니다. 번역 병합 후속 작업과 검증 후 병합 요청처럼 다른 워크플로가 기본 Actions 토큰으로 보낸 요청도 포함됩니다. 용량·대기열·중복 검사를 처음부터 다시 거칩니다. 사람의 수동 실행이나 개별 수정 요청은 관리자가 재시도합니다. 러너를 배정받지 못해 실패 단계 자체가 없는 경우에는 관리자가 원인을 확인합니다.
 
 2026-12-03 기준 저장소 변수 `RECONCILE_DRY_RUN`은 설정되어 있지 않습니다. 현재 값은 **Settings → Secrets and variables → Actions → Variables**에서 확인합니다. 변수가 비어 있으면 사건과 매시간 43분 예약으로 시작한 보정은 조건을 충족할 때 실제로 재실행(rerun)하거나 워크플로를 요청(dispatch)합니다. **Refresh repository status → Run workflow**에서 수동 실행할 때는 `dry_run=true`가 기본이어서 보정 결정을 요약에만 기록합니다.
 
