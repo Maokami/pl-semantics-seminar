@@ -66,6 +66,7 @@ jobs:
           persist-credentials: false
       - env:
           GH_TOKEN: ${{ github.token }}
+          HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
           TEXTBOOK_AI_MODE: ${{ vars.TEXTBOOK_AI_MODE }}
           RECONCILE_DRY_RUN: ${{ vars.RECONCILE_DRY_RUN == 'true' || inputs.dry_run == true }}
         run: python3 scripts/automation_reconcile.py
