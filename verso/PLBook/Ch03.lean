@@ -134,29 +134,29 @@ number := false
 
 *3.2.* Add a command `choose c or d` with one rule permitting any result of $`c` and another permitting any result of $`d` from the initial state. Give a one-variable counterexample. Write the choice case in the style of the conditional case and identify the sentence of the conditional case that has no counterpart.
 
-*3.3.* Prove that any two finite executions of a conditional with the same guard, branches, and initial state agree when both branches are deterministic.
+*3.3.* Prove that any two terminating executions of a conditional with the same guard, branches, and initial state agree when both branches are deterministic.
 
 *Further problem.* A proposed command `if b then c else d` is given an additional rule. If $`B(b,\sigma)=\mathsf{false}`, the rule concludes $`\sigma\vdash\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d\Downarrow\sigma`. Is determinacy preserved for all choices of branches? Give an exact condition on the false branch under which the extended conditional has at most one terminating result, assuming both branches are deterministic.
 
 ::::proofExercise
-Two runs of $`c;d` start in $`\sigma` and finish in $`\tau` and $`\upsilon`. Use the two derivations to prove $`\tau=\upsilon`.
+In the sequence case of Theorem 3.2, let $`D` and $`E` derive two executions of $`c_1;c_2` from $`\sigma` ending in $`\sigma'` and $`\sigma''`, respectively. Assume the induction hypotheses for the two premise trees of $`D`. Use them to prove $`\sigma'=\sigma''`.
 
 :::disclosure
 Hint
 
-Invert the second sequence derivation. Name the two intermediate states μ and ν.
+Name the intermediate state in $`D` as $`\sigma_1`. Invert $`E` and call its intermediate state $`\sigma_2`.
 :::
 
 :::disclosure
 Premises
 
-Apply the first induction hypothesis to the two runs of c from σ. It gives μ = ν.
+Instantiate the first induction hypothesis at $`\sigma_2` and apply it to the left premise of $`E`. This gives $`\sigma_1=\sigma_2`.
 :::
 
 :::disclosure
 Conclusion
 
-Substitute this equality. Both runs of d now start at the same state, so the second induction hypothesis gives τ = υ.
+Use this equality to rewrite the right premise of $`E` as an execution of $`c_2` from $`\sigma_1`. Apply the second induction hypothesis at $`\sigma''` to obtain $`\sigma'=\sigma''`.
 :::
 
 :::disclosure
@@ -178,7 +178,7 @@ number := false
 
 *Proof review · 20 minutes.* Repeat the argument for a true loop. Identify precisely which hypothesis would be missing under induction on command syntax. Use Exercise 3.2 to test the proof.
 
-*Facilitator’s hint.* Mark the starting state in each premise of the second command. Hold the second induction hypothesis fixed and ask what its argument must prove.
+*Facilitator’s hint.* Mark the starting state in each premise of the second derivation. Hold the second induction hypothesis fixed and ask what its argument must prove.
 
 # Solutions and Further Reading
 %%%
