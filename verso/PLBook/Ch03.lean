@@ -59,11 +59,13 @@ tag := "ch03-s2"
 
 *Theorem 3.2 (Determinacy).* For every $`c,\sigma,\sigma',\sigma''`, if $`\sigma \vdash c \Downarrow \sigma'` and $`\sigma \vdash c \Downarrow \sigma''` then $`\sigma' = \sigma''`.
 
-What if $`\sigma''` were fixed before the induction? For $`D:\sigma\vdash c\Downarrow\sigma'` the weaker induction property would be
+Look again at the two trees in §3.1. Suppose we circle the endpoint of the whole second tree, where `x` holds 2, and require every comparison to end at that circle. When we reach the first assignment, the piece of evidence we have in hand ends where `x` holds 1. We need to compare the two *middle* states now. Later, for the second assignment, we will want the circled state after all. Call the left leaves of the two trees $`D_1` and $`E_1`, respectively, and write $`c_1` for the first command. The circled state is $`\sigma''`.
+
+What if $`\sigma''` were fixed before the induction? For $`D:\sigma\vdash c\Downarrow\sigma'`, fixing that state gives a weaker induction property
 
 $$`P_{\sigma''}(D)\coloneqq (\sigma\vdash c\Downarrow\sigma'')\Rightarrow \sigma'=\sigma''.`
 
-In the sequence case this gives $`P_{\sigma''}(D_1):(\sigma\vdash c_1\Downarrow\sigma'')\Rightarrow \sigma_1=\sigma''`. But $`E_1` ends in $`\sigma_2`. In the opening example $`c_1` assigns one to $`x`, so $`\sigma_2=\sigma[x\mapsto1]`, whereas $`\sigma''=\sigma_2[x\mapsto2]`. Since $`\sigma_2(x)=1` and $`\sigma''(x)=2`, $`E_1` cannot supply the premise. Quantifying over the final state inside $`P` allows us to use $`\sigma_2` here.
+For the first command of the sequence in §3.1 this gives $`P_{\sigma''}(D_1):(\sigma\vdash c_1\Downarrow\sigma'')\Rightarrow \sigma_1=\sigma''`. But $`E_1` ends in $`\sigma_2`. In the opening example $`c_1` assigns one to $`x`, so $`\sigma_2=\sigma[x\mapsto1]`, whereas $`\sigma''=\sigma_2[x\mapsto2]`. Since $`\sigma_2(x)=1` and $`\sigma''(x)=2`, $`E_1` cannot supply the premise. Quantifying over the final state inside $`P` allows us to use $`\sigma_2` here.
 
 We prove $`P(D)` for every derivation $`D` by induction on $`D`. The induction property is
 
