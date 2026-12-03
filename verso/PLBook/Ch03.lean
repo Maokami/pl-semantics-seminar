@@ -63,7 +63,7 @@ tag := "ch03-s2"
 
 *Theorem 3.2 (Determinacy).* For every $`c,\sigma,\sigma',\sigma''`, if $`\sigma \vdash c \Downarrow \sigma'` and $`\sigma \vdash c \Downarrow \sigma''` then $`\sigma' = \sigma''`.
 
-Look again at the two trees in §3.1. Suppose we circle the endpoint of the whole second tree, where `x` holds 2, and require every comparison to end at that circle. When we reach the first assignment, the piece of evidence we have in hand ends where `x` holds 1. We need to compare the two *middle* states now. Later, for the second assignment, we will want the circled state after all. Call the left leaves of the two trees $`D_1` and $`E_1`, respectively, and write $`c_1` for the first command. The circled state is $`\sigma''`.
+Return to the two sequence trees in §3.1. Let $`D_1` and $`E_1` be their left leaves, both for the first command $`c_1`. The right subtree of $`E` ends in the final state $`\sigma''`. To compare the left leaves first, we need a hypothesis about $`D_1` that accepts $`E_1`, which ends in the intermediate state $`\sigma_2`.
 
 What if $`\sigma''` were fixed before the induction? For $`D:\sigma\vdash c\Downarrow\sigma'`, fixing that state gives a weaker induction property
 
@@ -77,7 +77,7 @@ $$`P(D)\coloneqq\forall \sigma'',\ (\sigma\vdash c\Downarrow\sigma'')\Rightarrow
 
 Read $`\sigma,c,\sigma'` from the conclusion $`\sigma\vdash c\Downarrow\sigma'` of $`D`. In Session 1 the state stayed fixed throughout an expression derivation. Here a premise can start in an intermediate state, so we read its starting state from its own conclusion. The quantifier over $`\sigma''` is inside $`P(D)`. Each premise hypothesis therefore holds for every final state. We can instantiate it at the final state of the matching premise of the second derivation.
 
-*Sequence.* Suppose $`D` ends with the sequence rule. Then $`c=c_1;c_2`, and for some state $`\sigma_1` the premises of $`D` are $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash c_2\Downarrow\sigma'`. Their induction hypotheses are as follows. We name the bound state $`\sigma'''` to keep it apart from the $`\sigma''` of step 1.
+*Sequence.* Suppose $`D` ends with the sequence rule. Then $`c=c_1;c_2`, and for some state $`\sigma_1` the premises of $`D` are $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash c_2\Downarrow\sigma'`. Their induction hypotheses are as follows. We name the bound state $`\sigma'''` to keep it apart from the $`\sigma''` fixed in step 1 below.
 
 $$`\begin{aligned}
 P(D_1)&:\quad\forall \sigma''',\ (\sigma\vdash c_1\Downarrow\sigma''')\Rightarrow \sigma_1=\sigma''',\\
@@ -88,8 +88,6 @@ P(D_2)&:\quad\forall \sigma''',\ (\sigma_1\vdash c_2\Downarrow\sigma''')\Rightar
 2. Apply $`P(D_1)` with $`\sigma'''=\sigma_2` to $`E_1`. This gives $`\sigma_1=\sigma_2`.
 3. Rewrite $`E_2` using this equality. It now proves $`\sigma_1\vdash c_2\Downarrow\sigma''`.
 4. Apply $`P(D_2)` with $`\sigma'''=\sigma''` to the rewritten $`E_2`. This gives $`\sigma'=\sigma''`.
-
-Step 3 needs $`\sigma_1=\sigma_2` as an equality of complete states. Suppose $`c_2` were `y := z`, where $`x,y,z` are distinct. Knowing only $`\sigma_1(x)=\sigma_2(x)` would not turn $`E_2:\sigma_2\vdash y:=z\Downarrow\sigma''` into a derivation from $`\sigma_1`, because $`\sigma''(y)=\sigma_2(z)` may differ from $`\sigma_1(z)`. The hypothesis $`P(D_1)` gives $`\sigma_1=\sigma_2` as functions (A.2), so $`E_2` is already a derivation of $`\sigma_1\vdash c_2\Downarrow\sigma''`.
 
 *Skip, assignment, and conditional.* For skip, the skip rule gives $`\sigma'=\sigma` from $`D` and $`\sigma''=\sigma` from $`E`. For assignment, Lemma 3.1 applied to $`D` and to $`E` gives $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]=\sigma''`. For a conditional, write $`c=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`. Let $`k` be $`c_1` if $`B(b,\sigma)` is true and $`c_2` otherwise. The premise of $`D` is $`D_1:\sigma\vdash k\Downarrow\sigma'`, with $`P(D_1):\forall \sigma''',\ (\sigma\vdash k\Downarrow\sigma''')\Rightarrow \sigma'=\sigma'''`. Inverting the second derivation $`E` gives $`E_1:\sigma\vdash k\Downarrow\sigma''` with the same $`k`, since $`B` is a function of the guard and the common initial state. Apply $`P(D_1)` to $`\sigma''` and $`E_1`.
 
@@ -116,13 +114,13 @@ This proves $`P(D)` for every derivation $`D`. Given the two derivations in Theo
 tag := "ch03-s3"
 %%%
 
-Consider $`x\neq y` and the command `x := y; y := x + 1`. Take two states $`\sigma` and $`\sigma'` with $`\sigma(y)=\sigma'(y)=5`. Both executions end with 5 at $`x` and 6 at $`y`. If $`\sigma` and $`\sigma'` differ at a third variable $`z`, the final states also differ at $`z`. So "the same initial state" in Theorem 3.2 means equality of complete functions.
+Consider $`x\neq y` and the command `x := y; y := x + 1`. Take two initial states $`\sigma` and $`\tau` with $`\sigma(y)=\tau(y)=5`. Both executions end with 5 at $`x` and 6 at $`y`. If the initial states differ at a third variable $`z`, the final states still differ at $`z`. Theorem 3.2 requires equality of complete states, as functions (A.2). Step 3 of the sequence proof uses exactly this kind of equality to substitute one intermediate state for the other.
 
 Determinacy states that there is *at most one* final state. As [Session 1, Corollary 1.2](chapter-01/index.html#ch01-s5) called the evaluation judgment deterministic, we call a command *deterministic* when it has at most one final state from each initial state. Theorem 3.2 says that every IMP command is deterministic. For example, let $`\Omega=\mathsf{while\ true\ do\ skip}`. The least-height argument in [Session 2, §2.4](chapter-02/index.html#ch02-s4) proves that this loop has no terminating derivation. From each initial state, its set of final states is empty, so it has at most one final state. This is the distinction anticipated by Corollary 1.2: command execution is deterministic, but it is not total.
 
 A *partial function* from states to states gives at most one output for each input. At some inputs it may give none. Its *graph* is the set of its input–output pairs. Fix a command $`c`. By Theorem 3.2, for each state $`\sigma` the set of states $`\sigma'` with $`\sigma\vdash c\Downarrow\sigma'` is empty or has one element. So the pairs $`(\sigma,\sigma')` with $`\sigma\vdash c\Downarrow\sigma'` form the graph of a partial function. At $`\sigma` take the unique $`\sigma'` if there is one, and leave the function undefined otherwise.
 
-Theorem 3.2 compares two terminating executions. It cannot tell us whether a terminating run rules out an infinite run from the same input. For example, with the choice rules of Exercise 3.2, `choose skip or (while true do skip)` can terminate or run forever, yet its only final state is its initial state, so the conclusion of Theorem 3.2 holds for this command. Session 5 follows a run one step at a time: a configuration records the remaining command and the current state. For IMP, [the proof of determinacy of a step](chapter-05/index.html#ch05-s6) shows that each configuration has at most one successor.
+Theorem 3.2 compares two terminating executions. With the choice rules of Exercise 3.2, `choose skip or (while true do skip)` has only one possible final state, its initial state. Choosing the loop instead makes the command run forever. [Session 5’s section on infinite paths](chapter-05/index.html#ch05-s3) makes “run forever” precise using an infinite path of steps. Each step takes a configuration, which records the remaining command and current state, to its next configuration. For IMP, determinacy of a step says that each configuration has at most one successor.
 
 To reconstruct the proof, ask three questions. Which premises does inversion recover from the second tree? Which smaller trees in the first give us induction hypotheses? Which states must those hypotheses let us choose? The last question returns when we prove that compiled code behaves as intended. In Session 15 we quantify over jump distances and code positions inside the induction property. In Session 16 we again quantify over positions there, so that each hypothesis applies where its part of the code begins.
 
