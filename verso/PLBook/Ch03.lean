@@ -9,7 +9,11 @@ tag := "ch03"
 file := "chapter-03"
 %%%
 
-Two people derive terminating executions of the same program from the same state. Their proofs introduce different names for the intermediate states. To compare their final results one must first prove that those intermediate states agree. The example exposes a choice in the induction property that also occurs in proofs about type systems and compilers.
+Run `x := 1; x := 2` twice, resetting every variable to its starting value between runs. Could one run finish with 2 at `x` and the other with 1? The instructions seem to settle the question. But Session 2 described execution by rules: a final state counts as an answer whenever we can build a tree for it. What keeps two trees for the same input from giving different answers?
+
+Imagine extending IMP with `choose c or d`. One rule lets a tree for `c` supply the result, and another lets a tree for `d` supply it. Both branches start in the same state. If they finish in different states, each of those states is an answer allowed by the rules for the very same command. Exercise 3.2 asks you to find branches that make this happen.
+
+For IMP itself we want to establish *determinacy*: whenever two executions of the same command start in the same state and both finish, they agree on every final value. We can test this claim on a sequence by placing its two trees side by side. Each tree has a place in the middle where its first command hands a state to its second. How do we know the two handoffs agree?
 
 # Induction over evidence
 %%%
@@ -40,6 +44,8 @@ $$`\frac{\begin{gathered}D_1:\sigma\vdash c_1\Downarrow\sigma_1\qquad D_2:\sigma
 
 We can justify the structural induction principle of Session 1, §1.4 by induction on height. For each natural number $`h`, prove $`P(D)` for every derivation $`D` of height $`h`, assuming $`P` already holds for every derivation of smaller height. By the definition of height, each immediate execution subderivation of $`D` has height at most $`h-1`, so this assumption supplies exactly the induction hypotheses that the last rule requires.
 
+Cover the top of the first tree for `x := 1; x := 2` and look only at its conclusion. Which rule could have put the semicolon there as the outermost operation? The skip, assignment, and conditional rules each conclude with a command of their own form. Both loop rules conclude with a while command. Only the sequence rule fits the semicolon. Even with the top covered, we can say it contains a tree for `x := 1` and a tree for `x := 2`, joined at some state. Now uncover just the conclusion of the first little tree. Only assignment fits that shape, so its output must be $`\sigma[x\mapsto1]`. In Session 1 we used inversion to recover how the parts of an expression evaluated. Here it recovers the state passed from one command to the next.
+
 Inversion ([Session 1, §1.3](chapter-01/index.html#ch01-s4)) works in the opposite direction to rule application. If $`\sigma\vdash c_1;c_2\Downarrow\sigma'` is derivable, its last rule must be the sequence rule, so there is a state $`\sigma_1` with derivations of $`\sigma\vdash c_1\Downarrow\sigma_1` and $`\sigma_1\vdash c_2\Downarrow\sigma'`. As [Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3) shows, each inversion recovers an intermediate state from one particular derivation. For $`I=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`, the [single conditional rule](chapter-02/index.html#ch02-s2) is the only defining rule with that conclusion. Inverting an execution of $`I` recovers an execution of $`k`, where $`k` is $`c_1` if the guard is true in $`\sigma` and $`c_2` otherwise. The two derived rules construct executions for the two guard values.
 
 # Comparing two derivations
@@ -52,6 +58,14 @@ tag := "ch03-s2"
 *Proof.* The assignment rule is the only rule of A.5 whose conclusion has an assignment. So a derivation of $`\sigma\vdash x:=e\Downarrow\sigma'` consists of that rule alone, and its conclusion forces $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. $`\square`
 
 *Theorem 3.2 (Determinacy).* For every $`c,\sigma,\sigma',\sigma''`, if $`\sigma \vdash c \Downarrow \sigma'` and $`\sigma \vdash c \Downarrow \sigma''` then $`\sigma' = \sigma''`.
+
+Look again at the two trees in §3.1. Suppose we circle the endpoint of the whole second tree, where `x` holds 2, and require every comparison to end at that circle. When we reach the first assignment, the piece of evidence we have in hand ends where `x` holds 1. We need to compare the two *middle* states now. Later, for the second assignment, we will want the circled state after all. Call the left leaves of the two trees $`D_1` and $`E_1`, respectively, and write $`c_1` for the first command. The circled state is $`\sigma''`.
+
+What if $`\sigma''` were fixed before the induction? For $`D:\sigma\vdash c\Downarrow\sigma'`, fixing that state gives a weaker induction property
+
+$$`P_{\sigma''}(D)\coloneqq (\sigma\vdash c\Downarrow\sigma'')\Rightarrow \sigma'=\sigma''.`
+
+For the first command of the sequence in §3.1 this gives $`P_{\sigma''}(D_1):(\sigma\vdash c_1\Downarrow\sigma'')\Rightarrow \sigma_1=\sigma''`. But $`E_1` ends in $`\sigma_2`. In the opening example $`c_1` assigns one to $`x`, so $`\sigma_2=\sigma[x\mapsto1]`, whereas $`\sigma''=\sigma_2[x\mapsto2]`. Since $`\sigma_2(x)=1` and $`\sigma''(x)=2`, $`E_1` cannot supply the premise. Quantifying over the final state inside $`P` allows us to use $`\sigma_2` here.
 
 We prove $`P(D)` for every derivation $`D` by induction on $`D`. The induction property is
 
@@ -92,12 +106,6 @@ P(D_2)&:\quad\forall \sigma''',\ (\sigma_1\vdash W\Downarrow\sigma''')\Rightarro
 The hypothesis for $`D_2` concerns the very same command $`W`. Induction on command syntax would supply no such hypothesis.
 
 This proves $`P(D)` for every derivation $`D`. Given the two derivations in Theorem 3.2, apply $`P(D)` to the final state $`\sigma''` and the second derivation $`E` to conclude $`\sigma'=\sigma''`. $`\square`
-
-What if $`\sigma''` were fixed before the induction? For $`D:\sigma\vdash c\Downarrow\sigma'` the weaker induction property would be
-
-$$`P_{\sigma''}(D)\coloneqq (\sigma\vdash c\Downarrow\sigma'')\Rightarrow \sigma'=\sigma''.`
-
-In the sequence case this gives $`P_{\sigma''}(D_1):(\sigma\vdash c_1\Downarrow\sigma'')\Rightarrow \sigma_1=\sigma''`. But $`E_1` ends in $`\sigma_2`. In the opening example $`c_1` assigns one to $`x`, so $`\sigma_2=\sigma[x\mapsto1]`, whereas $`\sigma''=\sigma_2[x\mapsto2]`. Since $`\sigma_2(x)=1` and $`\sigma''(x)=2`, $`E_1` cannot supply the premise. Quantifying over the final state inside $`P` allows us to use $`\sigma_2` here.
 
 # Scope of the theorem
 %%%
