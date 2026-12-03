@@ -9,14 +9,16 @@ tag := "ch05"
 file := "chapter-05"
 %%%
 
-A debugger can stop between the two assignments of a sequence. At the stopping point there is a current state and a remaining command. The one-step rules describe which pair may come next. These rules give a *small-step operational semantics*. The big-step judgment of Session 2 records a final state. A sequence of small steps also describes intermediate configurations and can continue indefinitely.
+[Session 2, §2.4](chapter-02/index.html#ch02-s4) showed that $`\Omega`, the loop `while true do skip`, has no big-step execution tree. What would we see if we followed it one instruction at a time? The first guard test leaves the state alone and puts `skip` in front of the loop. Discard that `skip` and we are back where we started. Could a run from the same starting point also finish? [Session 3](chapter-03/index.html#ch03-s3) left that question open: its determinacy theorem compares two runs that finish.
+
+In this session we derive a single step from the rules, join steps into a path, and recognize termination by the command at its endpoint. We then prove that every unfinished IMP command has exactly one next step. Finally we describe the entire run of $`\Omega` by giving its configuration at every natural-number index.
 
 # The step relation
 %%%
 tag := "ch05-s1"
 %%%
 
-*Definition 5.1 (The step relation).* A *configuration* $`\langle c,\sigma\rangle` consists of a residual command $`c` (the work still to do) and the current state $`\sigma`. Write $`p\to q` for one transition. Assignment evaluates its right-hand side in the current state and steps to skip with the updated state.
+*Definition 5.1 (The step relation).* A *configuration* $`\langle c,\sigma\rangle` consists of a residual command $`c` (the work still to do) and the current state $`\sigma`. Write $`p\to q` for one *step* (or transition) from configuration $`p` to configuration $`q`. We call $`q` a *successor* of $`p`. Assignment evaluates its right-hand side in the current state and steps to skip with the updated state.
 
 $$`\frac{}{\langle x:=e,\sigma\rangle\to\langle\mathsf{skip},\sigma[x\mapsto\mathrm{eval}(e,\sigma)]\rangle}`
 
@@ -33,9 +35,11 @@ $$`\frac{}{\langle I,\sigma\rangle\to\langle k,\sigma\rangle}\qquad
 
 Skip itself has no outgoing step. We refer to the six rules as the small-step assignment rule, the skip-discarding rule, the lifting rule, and the small-step conditional, loop exit and loop iteration rules.
 
-The lifting rule lifts a step of the left operand into a sequence. There is no rule taking an arbitrary step of the right operand while the left operand is pending. The small-step loop iteration rule installs a fresh copy of the body before the next guard test. Some textbooks instead unfold the loop to a conditional in one unconditional step. The choice changes trace lengths, so a proof that counts steps must use one convention consistently.
+Read the lifting rule from the premise above the line to the conclusion below it. Suppose $`a` is `x := 1`, $`b` is `y := x`, and $`d` is `z := 0`. Write $`\tau=\sigma[x\mapsto1]`. To find the first step of $`(a;b);d`, follow its left children down to $`a`. Now read the tree from the assignment axiom down to the whole command:
 
-The syntax of a residual command determines where to search for its next instruction. For `(c1; c2); d`, inspect the left child `c1; c2`. If `c1` can step, its step is first lifted through the inner sequence and then through the outer one. These two applications of the lifting rule derive a *single* transition of the whole command. If `c1` is skip, the inner sequence may instead discard it. The enclosing sequence lifts that transition once. In neither case is the rightmost command inspected. The number of rule applications used to *justify* a step can therefore exceed one even when the number of executed steps is exactly one.
+$$`\frac{\frac{\frac{}{\langle a,\sigma\rangle\to\langle\mathsf{skip},\tau\rangle}}{\langle a;b,\sigma\rangle\to\langle\mathsf{skip};b,\tau\rangle}}{\langle(a;b);d,\sigma\rangle\to\langle(\mathsf{skip};b);d,\tau\rangle}`
+
+The assignment and two applications of lifting justify one step of the whole command. The next step must discard the inner skip and lift that step through the outer sequence: skip cannot step, so lifting inside `skip; b` is impossible. Neither derivation inspects $`d`.
 
 # Finite paths and termination
 %%%

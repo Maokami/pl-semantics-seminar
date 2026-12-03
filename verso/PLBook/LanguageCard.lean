@@ -127,7 +127,7 @@ tag := "imp-a6"
 number := false
 %%%
 
-A *configuration* $`\langle c,\sigma\rangle` consists of a residual command $`c` (the work still to do) and the current state $`\sigma`. Write $`p\to q` for one transition. Assignment evaluates its right-hand side in the current state and steps to skip with the updated state.
+A *configuration* $`\langle c,\sigma\rangle` consists of a residual command $`c` (the work still to do) and the current state $`\sigma`. Write $`p\to q` for one *step* (or transition) from configuration $`p` to configuration $`q`. We call $`q` a *successor* of $`p`. Assignment evaluates its right-hand side in the current state and steps to skip with the updated state.
 
 $$`\frac{}{\langle x:=e,\sigma\rangle\to\langle\mathsf{skip},\sigma[x\mapsto\mathrm{eval}(e,\sigma)]\rangle}`
 
