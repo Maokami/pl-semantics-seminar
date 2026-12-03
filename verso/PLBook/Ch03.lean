@@ -9,7 +9,11 @@ tag := "ch03"
 file := "chapter-03"
 %%%
 
-Two people derive terminating executions of the same program from the same state. Their proofs introduce different names for the intermediate states. To compare their final results one must first prove that those intermediate states agree. The example exposes a choice in the induction property that also occurs in proofs about type systems and compilers.
+Run `x := 1; x := 2` twice, resetting every variable to its starting value between runs. Could one run finish with 2 at `x` and the other with 1? The instructions seem to settle the question. But Session 2 described execution by rules: a final state counts as an answer whenever we can build a tree for it. What keeps two trees for the same input from giving different answers?
+
+Imagine extending IMP with `choose c or d`. One rule lets a tree for `c` supply the result, and another lets a tree for `d` supply it. Both branches start in the same state. If they finish in different states, each of those states is an answer allowed by the rules for the very same command. Exercise 3.2 asks you to find branches that make this happen.
+
+For IMP itself we want to establish *determinacy*: whenever two executions of the same command start in the same state and both finish, they agree on every final value. We can test this claim on a sequence by placing its two trees side by side. Each tree has a place in the middle where its first command hands a state to its second. How do we know the two handoffs agree?
 
 # Induction over evidence
 %%%
