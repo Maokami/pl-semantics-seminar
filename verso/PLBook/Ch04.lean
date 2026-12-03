@@ -9,9 +9,9 @@ tag := "ch04"
 file := "chapter-04"
 %%%
 
-In a state with $`\sigma(x)=3`, the expression $`x+4` evaluates to seven. Its tree has three nodes: a variable, a literal and an addition. Both calculations work from the leaves up, with different operations at the same nodes.
+In a state with $`\sigma(x)=3`, the expression $`x+4` evaluates to seven. Its tree has three nodes, one for each of the variable, the literal and the addition. Both calculations work from the leaves up, with different operations at the same nodes.
 
-We return from commands to the expression evaluator of [Session 1, §1.2](chapter-01/index.html#ch01-s2). Session 1 said that its four equations determine a unique function and left the general argument for this session. If we choose four different operations, how can we rule out a second function satisfying the same equations?
+We return from commands to the expression evaluator of [Session 1, §1.2](chapter-01/index.html#ch01-s2). Session 1 said that its four equations determine a unique function and left the general argument for this session. If we choose new operations for the same constructors, how can we rule out a second function satisfying the same equations?
 
 In this session we choose operations for each constructor and prove that they determine exactly one function on expression trees. We then use this result to describe evaluation as a fold and ask how folds with different result sets are related. Session 14 uses uniqueness to prove the expression compiler correct.
 
@@ -39,7 +39,7 @@ h(e_1+e_2)&=P(h(e_1),h(e_2)) & h(e_1-e_2)&=M(h(e_1),h(e_2)).
 
 The equations hold for every integer $`n`, name $`x` and pair of expressions $`e_1,e_2`. As in Definition 1.3, $`n` and $`x` on the left stand for the trees $`\operatorname{lit}(n)` and $`\operatorname{var}(x)`. On the right, $`L` takes the integer and $`V_A` takes the name. At a binary node, the chosen operation takes the results on the left and right children in that order. A function satisfying all four equations is called a *fold* for those operations.
 
-The trees $`\operatorname{add}(\operatorname{lit}(1),\operatorname{lit}(2))` and $`\operatorname{lit}(3)` evaluate to three in every state, but their node counts are three and one. If we identified the two trees, node counting would have to give them the same result. We keep the syntax trees distinct and allow the four operations to have their own laws. For example, the fold equations hold for integer subtraction even though subtraction is neither associative nor commutative.
+The trees $`\operatorname{add}(\operatorname{lit}(1),\operatorname{lit}(2))` and $`\operatorname{lit}(3)` evaluate to three in every state, but their node counts are three and one. If we identified the two trees, node counting would have to give them the same result. We keep the syntax trees distinct. The four operations require no laws such as associativity, commutativity or identity. Integer subtraction, for example, is neither associative nor commutative.
 
 A fold can distinguish trees that evaluation gives the same value. Take the results to be finite words over the two letters `N` and `X`. Send every literal to the one-letter word `N`, every variable to `X`, and either binary node to the concatenation of its two child words in their given order. The trees $`\operatorname{add}(\operatorname{var}(x),\operatorname{lit}(7))` and $`\operatorname{add}(\operatorname{lit}(7),\operatorname{var}(x))` then give `XN` and `NX`, respectively. Integer addition gives the same value for both trees in every state.
 
@@ -70,17 +70,23 @@ At $`e=e_1-e_2`, the same child hypotheses give $`g(e_1-e_2)=M(g(e_1),g(e_2))=M(
 tag := "ch04-s3"
 %%%
 
-Now allow the state to vary. Choose $`A=\Sigma\to\mathbb Z`, where $`\Sigma` is the set of states of Session 1, Definition 1.2. A literal produces the constant function at its integer. A variable produces the function taking $`\sigma` to $`\sigma(x)`. For two functions $`q,r`, their sum takes $`\sigma` to $`q(\sigma)+r(\sigma)` and their difference takes $`\sigma` to $`q(\sigma)-r(\sigma)`. The fold now takes a tree to a function. Applying the fold of `add(var(x),lit(4))` to a state with $`\sigma(x)=3` gives $`3+4=7`. By Definition 1.3, the function sending $`e` to $`(\sigma\mapsto\mathrm{eval}(e,\sigma))` satisfies all four equations. Theorem 4.1 identifies it with this fold on every tree.
+A fixed state lets us interpret a variable by one integer. If we want the same interpretation to work at states that give $`x` the values two and five, its result must tell us which value to return at each state. A function from states to integers retains that dependence.
 
-This is compositionality for the expression language. Once we know the two functions denoted by the children of an addition node, their pointwise sum determines the meaning of the parent.
+Choose $`A=\Sigma\to\mathbb Z`, where $`\Sigma` is the set of states of Session 1, Definition 1.2. A literal gives the constant function with value $`n`, and a variable gives the lookup function $`\sigma\mapsto\sigma(x)`. For two functions $`q,r`, their pointwise sum takes $`\sigma` to $`q(\sigma)+r(\sigma)` and their pointwise difference takes $`\sigma` to $`q(\sigma)-r(\sigma)`. Thus for $`x+4` the fold gives the function $`\sigma\mapsto\sigma(x)+4`.
 
-Equip a set $`A` with the four operations of §4.1. Integers and names give elements of $`A`; each binary operation combines two elements of $`A` into one. This is an *algebra* for the expression language. The trees themselves form an algebra when we use their constructors as operations. A map from the trees to $`A` is a *homomorphism* if it respects those operations: it maps each leaf to its specified element and each binary node to the result of combining the images of its children. These are exactly the four equations of §4.1. Theorem 4.1 says there is a unique such map to each algebra. This property makes the expression trees an *initial algebra*. The unique map is the fold, also called a catamorphism. The [S1 lecture](static/slides/s1/index.html#/15) gives the general statement.
+By Definition 1.3, the denotation $`\llbracket e\rrbracket=\bigl(\sigma\mapsto\mathrm{eval}(e,\sigma)\bigr)` from [Session 1’s further reading](chapter-01/index.html#ch01-s9) satisfies the four constructor equations for these operations. Theorem 4.1 identifies $`e\mapsto\llbracket e\rrbracket` with the fold. The meanings of the two children already give everything needed to compute their parent’s meaning by pointwise sum or difference. Session 1, §1.2 called this property compositionality.
 
-Return to the fixed state of §4.1. There are now two routes from an expression to an integer. One can interpret the whole tree as a function and apply the resulting function to $`\sigma`. Alternatively, one can fold directly into the integers using lookup in $`\sigma`. To compare them, consider the map sending any function $`q` to $`q(\sigma)`. It preserves literal and variable interpretations by evaluation. Evaluating a pointwise sum at $`\sigma` gives $`q(\sigma)+r(\sigma)`, and evaluating a pointwise difference gives $`q(\sigma)-r(\sigma)`. Thus the first route satisfies the four equations for the second. Uniqueness identifies the two routes.
+The integers with the fixed-state evaluation operations of §4.1 form an *algebra* for the expression language. In general such an algebra consists of a set and the four operations of §4.1.
 
-This argument also explains when a variable can be interpreted by a fixed integer. Such a choice is legitimate if the interpretation is meant for one specified state. Suppose instead that the required result is the meaning of the variable at every state. Two states assigning respectively two and five to the same name demand distinct results. A single integer cannot answer both queries. A function can retain this dependence while still letting addition operate on the meanings of immediate subexpressions.
+The expression trees form an algebra too. Its operations are the constructors themselves. For example, its addition operation creates an addition node with the two given trees as children.
 
-Consider the tree for $`x+4` in a state with $`\sigma(x)=3`. With integers as results, the variable leaf gives $`3`, the literal leaf gives $`4`, and the root gives $`7`. Now take lists of stack instructions as results. The same leaves give $`[\mathsf{load}(x)]` and $`[\mathsf{push}(4)]`. At the root, concatenate the lists in order and append $`\mathsf{plus}`. The resulting code first copies $`3` from the state, pushes $`4`, then replaces the top two integers by their sum. The two folds have different result types. To compare them, [Session 14](chapter-14/index.html#ch14-s1) interprets the code as an operation on a stack and proves that it pushes the value of the expression onto any initial stack.
+A map between algebras is a *homomorphism* if it preserves the four operations. For example, applying the fixed-state evaluation map to a tree built by the addition constructor gives the sum of the results of applying that map to its children. For a map from the tree algebra, preserving all four operations is exactly what the four constructor equations require.
+
+Theorem 4.1 gives exactly one homomorphism from the tree algebra to each algebra for the expression language. An algebra with this property is called an *initial algebra*.
+
+In categorical terminology the unique map from the initial algebra to a given algebra is called a *catamorphism*. We use *fold* for this map throughout the chapter. The [S1 lecture](static/slides/s1/index.html#/15) gives the general statement.
+
+Fix a state $`\sigma` again. One route from a tree to an integer folds into functions and then evaluates the resulting function at $`\sigma`. The other folds directly into the integers with lookup in $`\sigma`. For $`x-4` and $`\sigma(x)=3`, both routes give $`-1`. What property of the map $`q\mapsto q(\sigma)` would let us relate the two routes for every tree? Exercise 4.2 asks you to prove a general result for maps that preserve the operations.
 
 # Exercises
 %%%
@@ -138,7 +144,7 @@ Swapping the two arguments only in the second coordinate would ask the second pr
 
 *Further reading.* The organizer’s special lecture [S1 (initial algebras)](static/slides/s1/index.html#/15) gives the categorical formulation of Theorem 4.1. For a comparison with compositional interpretation, see [Reynolds, §§1.1–1.2](https://www.cs.cmu.edu/~jcr/tpl-toc.html).
 
-In Session 14 the result set will consist of functions describing what a compiled instruction sequence does to a stack. Proving that compiled execution and expression evaluation satisfy the same four constructor equations will let us identify them by Theorem 4.1.
+*Compiler preview.* Consider the tree for $`x+4` in a state with $`\sigma(x)=3`. With integers as results, the variable leaf gives $`3`, the literal leaf gives $`4`, and the root gives $`7`. The compiler in [machine card B.6](machine-card/index.html#machine-b6) folds into lists of stack instructions. The same leaves give $`[\mathsf{load}(x)]` and $`[\mathsf{push}(4)]`. At the root, concatenate the lists in order and append $`\mathsf{plus}`. Using the instructions in [machine card B.1](machine-card/index.html#machine-b1), the code first copies $`3` from the state, pushes $`4`, then replaces the top two integers by their sum. The two folds have different result types. To compare them, [Session 14](chapter-14/index.html#ch14-s1) interprets the code as an operation on a stack and proves that it pushes the value of the expression onto any initial stack.
 
 # Sources and Formalization
 %%%
