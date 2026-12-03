@@ -22,6 +22,9 @@ PR75_STAMPS = ('79cee8f2a3791a56d0bb140b9c7fcc123a9858622a31c9d49023b99965ceaeca
 PR75_KEY = '146081b751d9b8824de3963571bb78c8b38cf5125b3c392cd350f5b83a0d1dc5'
 PR70_STAMPS = ('779b417beeba5ffd206d466e4eda6d4fd18852cef88bf6c2f454c908b692a402',
                PR75_STAMPS[1])
+TERM_PROPOSAL_BASE = 'a' * 40
+BASE_GLOSSARY = (':::table +header\n*\n  * English\n  * Korean\n  * Meaning\n  * First use\n'
+                 '*\n  * guard\n  * 가드\n  * A Boolean expression.\n  * Session 2\n:::\n')
 
 
 class ClosedDecisionTests(unittest.TestCase):
@@ -32,6 +35,7 @@ class ClosedDecisionTests(unittest.TestCase):
         self.fail_route = None
         self.calls = []
         self.timeouts = []
+        self.base_contents = {}
         self.chapter2 = intake.chapter_paths(2)[0].read_text()
         self.stamps = PR75_STAMPS
         self.original_stamps = intake.stamps
@@ -64,6 +68,8 @@ class ClosedDecisionTests(unittest.TestCase):
             size = int(query['per_page'][0])
             page = int(query.get('page', ['1'])[0])
             return self.closed[(page - 1) * size:page * size]
+        if route in self.base_contents:
+            return {'content': base64.b64encode(self.base_contents[route].encode()).decode()}
         for n, replay in self.replay.items():
             if route == f'issues/{n}/events?per_page=100':
                 return replay['events']
@@ -147,17 +153,43 @@ class ClosedDecisionTests(unittest.TestCase):
         pr['labels'].clear()
         self.assertEqual(self.selected()[0], 3)
 
-    def test_proposal_with_new_glossary_terms_uses_its_english_stamp(self):
+    def proposal_with_new_glossary_terms(self):
         replay = self.replay['75']
+        replay['pr']['base']['sha'] = TERM_PROPOSAL_BASE
         replay['files'].append({'filename': 'verso/PLBook/Glossary.lean', 'status': 'modified'})
-        english, _ = PR75_STAMPS
+        self.base_contents = {
+            f'contents/verso/PLBook/Glossary.lean?ref={TERM_PROPOSAL_BASE}': BASE_GLOSSARY,
+            f'contents/verso/term-evidence.json?ref={TERM_PROPOSAL_BASE}': '{}',
+        }
+        english = intake.digest(self.chapter2)
         header = f'-- English SHA-256: {english}\n-- Terminology SHA-256: {"1" * 64}\n'
         replay['content']['content'] = base64.b64encode(header.encode()).decode()
+        self.set_current_glossary_term('가드')
+
+    def set_current_glossary_term(self, korean):
+        vocabulary = [('guard', korean, [], False, [])]
+        self.stamps = intake.digest(self.chapter2), intake.digest(json.dumps(vocabulary, ensure_ascii=False))
+
+    def test_proposal_with_new_terms_skips_chapter_at_its_original_base(self):
+        self.proposal_with_new_glossary_terms()
         self.assertEqual(self.selected()[0], 3)
-        self.stamps = (english, '2' * 64)
-        self.assertEqual(self.selected()[0], 3)
-        self.stamps = (PR70_STAMPS[0], '2' * 64)
-        self.assertEqual(self.selected()[0], 2)
+        self.assertCountEqual([route for route in self.calls if f'ref={TERM_PROPOSAL_BASE}' in route],
+                              self.base_contents)
+
+    def test_owner_glossary_change_releases_a_proposal_that_added_terms(self):
+        self.proposal_with_new_glossary_terms()
+        self.set_current_glossary_term('조건식')
+        self.assertEqual(self.selected(), (2, intake.digest(':'.join(self.stamps))))
+
+    def test_unavailable_base_terminology_cannot_block_the_queue(self):
+        self.proposal_with_new_glossary_terms()
+        current_key = intake.digest(':'.join(self.stamps))
+        self.replay['75']['pr']['body'] = f'<!-- translation: {current_key} -->'
+        self.fail_route = 'contents/verso/term-evidence.json'
+        self.assertEqual(self.selected(), (2, current_key))
+        self.fail_route = None
+        del self.replay['75']['pr']['base']['sha']
+        self.assertEqual(self.selected(), (2, current_key))
 
     def test_owner_closed_real_bot_proposal_is_not_regenerated(self):
         self.replay['75']['events'].append({

@@ -104,7 +104,7 @@ def merged_file(path, status, ancestor, head):
     return merged
 
 
-def merged_stamps(changed_terms, ancestor, head, number, english):
+def stamps_with_terminology(number, english, term_content):
     # Only the trusted checkout supplies executable Python.
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -112,14 +112,7 @@ def merged_stamps(changed_terms, ancestor, head, number, english):
         shutil.copyfile(ROOT / 'translation.py', root / 'translation.py')
         (root / 'PLBook' / f'Ch{number:02}.lean').write_text(english)
         for path in sorted(TERM_FILES):
-            relative = Path(path).relative_to('verso')
-            target = root / relative
-            if path in changed_terms:
-                target.write_bytes(merged_file(path, changed_terms[path], ancestor, head))
-            else:
-                if (ROOT / relative).stat().st_size > MAX_INPUT_BYTES:
-                    raise ValueError('Oversize base terminology')
-                shutil.copyfile(ROOT / relative, target)
+            (root / Path(path).relative_to('verso')).write_bytes(term_content(path))
         output = subprocess.check_output([sys.executable, '-I', str(root / 'translation.py'),
                                           '--chapter', str(number)], text=True, timeout=STAMP_TIMEOUT,
                                          stderr=subprocess.PIPE)
@@ -127,6 +120,18 @@ def merged_stamps(changed_terms, ancestor, head, number, english):
         if not header:
             raise ValueError('Canonical translator returned no fingerprints')
         return header.groups()
+
+
+def merged_stamps(changed_terms, ancestor, head, number, english):
+    def term_content(path):
+        if path in changed_terms:
+            return merged_file(path, changed_terms[path], ancestor, head)
+        local = ROOT / Path(path).relative_to('verso')
+        if local.stat().st_size > MAX_INPUT_BYTES:
+            raise ValueError('Oversize base terminology')
+        return local.read_bytes()
+
+    return stamps_with_terminology(number, english, term_content)
 
 
 def fingerprint(files, pr=None):
@@ -361,28 +366,47 @@ def proposal_decisions(pr, fingerprints_by_path, read):
             or any(label['name'] == RETRY_LABEL for label in pr.get('labels', []))
             or not owner_closed(pr, read)):
         return
-    yield from DECISION_MARKER.findall(pr['body'] or '')
-    files = read(f'repos/{REPO}/pulls/{pr["number"]}/files?per_page=100')
+    legacy_keys = DECISION_MARKER.findall(pr['body'] or '')
+    try:
+        files = read(f'repos/{REPO}/pulls/{pr["number"]}/files?per_page=100')
+    except LOOKUP_ERRORS:
+        yield from legacy_keys
+        return
     changes_terms = any(file['filename'] in TERM_FILES for file in files)
+    if not changes_terms:
+        yield from legacy_keys
+    base_terms = None
     for file in files:
         filename = file['filename']
         if filename not in fingerprints_by_path or file['status'] == 'removed':
             continue
-        english_sha, key = fingerprints_by_path[filename]
+        english, english_sha, key = fingerprints_by_path[filename]
         head = pr['head']['sha']
         content = bounded_content(f'repos/{REPO}/contents/{filename}?ref={head}', read)
         header = HEADER.match(content.decode().replace('\r\n', '\n'))
-        # A proposal that edits terminology stamps its own vocabulary. Its
-        # header cannot record the vocabulary that was in the intake checkout.
-        if header and header[1] == english_sha and (changes_terms or digest(':'.join(header.groups())) == key):
+        if not header or header[1] != english_sha:
+            continue
+        proposal_stamps = header.groups()
+        if changes_terms:
+            # The header confirms the English input, while its vocabulary
+            # reflects the proposal. Recover the intake vocabulary at base.sha.
+            if base_terms is None:
+                base = pr['base'].get('sha')
+                if not base:
+                    raise ValueError('Missing translation proposal base SHA')
+                base_terms = {path: bounded_content(f'repos/{REPO}/contents/{path}?ref={base}', read)
+                              for path in sorted(TERM_FILES)}
+            number = int(Path(filename).stem[2:])
+            proposal_stamps = stamps_with_terminology(number, english, base_terms.__getitem__)
+        if digest(':'.join(proposal_stamps)) == key:
             yield key
 
 
-def closed_translation_decisions(fingerprints_by_path: dict[str, tuple[str, str]]) -> set[str]:
+def closed_translation_decisions(fingerprints_by_path: dict[str, tuple[str, str, str]]) -> set[str]:
     path = (f'repos/{REPO}/pulls?state=closed&base=curriculum-v1.2'
             f'&sort=updated&direction=desc&per_page={CLOSED_PRS_PER_PAGE}')
     decisions: set[str] = set()
-    pending_keys = {key for _, key in fingerprints_by_path.values()}
+    pending_keys = {key for _, _, key in fingerprints_by_path.values()}
     deadline = monotonic() + DECISION_LOOKUP_SECONDS
     remaining_requests = MAX_DECISION_REQUESTS
 
@@ -428,11 +452,12 @@ def available_chapters(pending):
     chapters = []
     fingerprints_by_path = {}
     for n in pending:
-        english, korean = chapter_paths(n)
-        english_sha, terminology_sha = stamps(english.read_text())
+        english_path, korean = chapter_paths(n)
+        english = english_path.read_text()
+        english_sha, terminology_sha = stamps(english)
         key = digest(f'{english_sha}:{terminology_sha}')
         chapters.append((n, key))
-        fingerprints_by_path[korean.relative_to(ROOT.parent).as_posix()] = (english_sha, key)
+        fingerprints_by_path[korean.relative_to(ROOT.parent).as_posix()] = (english, english_sha, key)
     if not chapters:
         return
     decisions = closed_translation_decisions(fingerprints_by_path)
