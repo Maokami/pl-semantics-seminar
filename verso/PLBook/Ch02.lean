@@ -83,9 +83,9 @@ Write $`W=\mathsf{while}\ b\ \mathsf{do}\ c`. The guard tests above the lines be
 $$`\frac{B(b,\sigma)=\mathsf{false}}{\sigma\vdash W\Downarrow\sigma}\qquad
 \frac{B(b,\sigma)=\mathsf{true}\quad \sigma\vdash c\Downarrow\sigma_1\quad \sigma_1\vdash W\Downarrow\sigma'}{\sigma\vdash W\Downarrow\sigma'}`
 
-Read the left loop rule as “the test already says stop, so finish here.” Read the right rule as “run the body once, then finish the remaining loop.” Start the loop from §2.1 at `x` equal to 0. After one increment `x` holds 1, so its guard `x < 2` calls for another iteration.
-
 We refer to the six rules as the skip, assignment, sequence, conditional, loop exit and loop iteration rules.
+
+Start the loop from §2.1 at `x` equal to 0. Which rule applies after the first increment? At `x` equal to 1, `x < 2` is still true, so only the loop iteration rule fits.
 
 In the loop iteration rule, executing the body supplies $`\sigma_1`. The recursive premise tests the guard anew in $`\sigma_1`. The command in that premise is syntactically identical to the command at the root. A finite derivation may therefore have several nodes labelled with the same command.
 
