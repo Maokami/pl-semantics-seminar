@@ -3,6 +3,7 @@ import base64
 import os
 import shutil
 import subprocess
+from datetime import datetime, timedelta, timezone
 from tempfile import TemporaryDirectory
 from time import monotonic
 from pathlib import Path
@@ -173,18 +174,139 @@ def translation_blocker(issue):
             and '<!-- gh-aw-workflow-id: korean-translation -->' in (issue.get('body') or ''))
 
 
-def select():
-    pending = queue()
+MAX_SUPERSEDES = 3
+SUPERSEDE_WINDOW = timedelta(hours=24)
+MARKER = re.compile(r'<!-- translation-superseded: pr=(\d+) -->')
+LOOKUP_ERRORS = (subprocess.SubprocessError, OSError, ValueError, KeyError, TypeError, RuntimeError)
+
+
+def human_activity(pr):
+    number = pr['number']
+    automation = {pr['user']['login'], 'github-actions[bot]'}
+    checks = [(f'pulls/{number}/commits', 'author', 'human-commit'),
+              (f'pulls/{number}/reviews', 'user', 'human-review'),
+              (f'pulls/{number}/comments', 'user', 'human-comment'),
+              (f'issues/{number}/comments', 'user', 'human-comment'),
+              (f'issues/{number}/events', 'actor', 'human-event')]
+    try:
+        for path, field, reason in checks:
+            rows = pages(f'repos/{REPO}/{path}')
+            if field == 'author' and (not rows or len(rows) >= 250):
+                return 'lookup-error'
+            for row in rows:
+                if field == 'actor' and row.get('event') in ('subscribed', 'unsubscribed', 'mentioned'):
+                    continue
+                if (row.get(field) or {}).get('login') not in automation:
+                    return reason
+    except LOOKUP_ERRORS:
+        return 'lookup-error'
+    return ''
+
+
+def hold_reason(trusted, draft, chapters, state, activity):
+    if state != 'stale':
+        return state
+    if not trusted:
+        return 'human-author'
+    if not draft:
+        return 'ready'
+    if chapters != 1:
+        return 'multiple-chapters'
+    return activity
+
+
+def pr_hold(pr, files, state):
+    if state != 'stale':
+        return state
+    reason = hold_reason(trusted_translation(pr), pr.get('draft') is True,
+                         sum(bool(MANUSCRIPT.fullmatch(f['filename'])) for f in files), state, '')
+    return reason or human_activity(pr)
+
+
+def recent_supersedes(candidates, now):
+    since = now - SUPERSEDE_WINDOW
+    path = f'repos/{REPO}/issues/comments?since={since.strftime("%Y-%m-%dT%H:%M:%SZ")}'
+    numbers = set()
+    for comment in pages(path):
+        if (comment['user'] or {}).get('login') != 'github-actions[bot]':
+            continue
+        marker = MARKER.match(comment['body'] or '')
+        if marker and comment['issue_url'].endswith('/issues/' + marker[1]):
+            created = datetime.fromisoformat(comment['created_at'].replace('Z', '+00:00'))
+            if created >= since:
+                numbers.add(int(marker[1]))
+    return len(numbers.difference(pr['number'] for pr in candidates))
+
+
+def open_decision(facts, recent):
+    """Return the first blocking fact, or the ordered candidates for replacement."""
+    for pr, state, reason in facts:
+        if reason:
+            return (pr, state, reason), []
+    candidates = [pr for pr, _, _ in facts]
+    if candidates and (recent is None or recent + len(candidates) > MAX_SUPERSEDES):
+        reason = 'lookup-error' if recent is None else 'supersede-limit'
+        return (candidates[0], 'stale', reason), []
+    return None, candidates
+
+
+def assess_open(opened, read_files):
+    facts = []
+    for pr in opened:
+        files = read_files(pr)
+        if not files:
+            continue
+        try:
+            state = fingerprint(files, pr)
+        except LOOKUP_ERRORS:
+            state = 'unknown'
+        reason = pr_hold(pr, files, state)
+        facts.append((pr, state, reason))
+        if reason:
+            break
+    recent = 0
+    if facts and not facts[-1][2]:
+        try:
+            recent = recent_supersedes([pr for pr, _, _ in facts], datetime.now(timezone.utc))
+        except LOOKUP_ERRORS:
+            recent = None
+    return open_decision(facts, recent)
+
+
+def supersede(pr):
+    number = pr['number']
+    path = f'repos/{REPO}/issues/{number}/comments'
+    marker = f'<!-- translation-superseded: pr={number} -->'
+    comments = pages(path)
+    if not any((c['user'] or {}).get('login') == 'github-actions[bot]' and
+               (c['body'] or '').startswith(marker) for c in comments):
+        run = f'https://github.com/{REPO}/actions/runs/{os.environ["GITHUB_RUN_ID"]}'
+        api(path, {'body': f'{marker}\n원문·용어 지문이 달라져 번역 초안을 닫습니다. '
+                           f'[번역 실행]({run})에서 대기열 순서로 다음 장을 선택합니다. 다시 열면 자동 교체를 보류합니다.'})
+    subprocess.run(['gh', 'api', '--method', 'PATCH', f'repos/{REPO}/pulls/{number}', '-f', 'state=closed'],
+                   check=True, stdout=subprocess.DEVNULL)
+
+
+def decide(pending, blocker, opened, selections):
     if not pending:
-        return None, 'All chapters are up to date.'
-    for issue in pages(f'repos/{REPO}/issues?state=open'):
-        if translation_blocker(issue):
-            return None, f'Agent reported a blocker: {issue["html_url"]}'
-    for pr in pages(f'repos/{REPO}/pulls?state=open&base=curriculum-v1.2'):
-        files = translation_files(pr)
-        if files:
-            return None, (f'Translation review in progress: {pr["html_url"]} '
-                          f'blocked_by=#{pr["number"]} state={fingerprint(files, pr)}')
+        return None, [], 'All chapters are up to date.'
+    if blocker:
+        return None, [], f'Agent reported a blocker: {blocker}'
+    blocked, candidates = opened
+    if blocked:
+        pr, state, reason = blocked
+        hold = '' if reason in ('unknown', 'current') else f' hold={reason}'
+        return None, [], (f'Translation review in progress: {pr["html_url"]}{hold} '
+                          f'blocked_by=#{pr["number"]} state={state}')
+    selection = next(iter(selections), None)
+    if selection is None:
+        return None, [], 'Remaining revisions already have closed proposals. A maintainer can reopen one.'
+    replaced = ', '.join(f'#{pr["number"]}' for pr in candidates)
+    prefix = f'Superseded {replaced}. ' if replaced else ''
+    return selection, candidates, f'{prefix}Selected chapter {selection[0]:02}.'
+
+
+def available_chapters(pending):
     # Respect a closed, unmerged proposal for exactly this source and terminology.
     closed = pages(f'repos/{REPO}/pulls?state=closed&base=curriculum-v1.2')
     decisions = {m for pr in closed if not pr['merged_at'] and trusted_translation(pr)
@@ -192,12 +314,31 @@ def select():
     for n in pending:
         key = digest(':'.join(stamps(chapter_paths(n)[0].read_text())))
         if key not in decisions:
-            return (n, key), f'Selected chapter {n:02}.'
-    return None, 'Remaining revisions already have closed proposals. A maintainer can reopen one.'
+            yield n, key
+
+
+def selection_plan():
+    pending = queue()
+    blocker = None
+    opened = (None, [])
+    if pending:
+        blocker = next((issue['html_url'] for issue in pages(f'repos/{REPO}/issues?state=open')
+                        if translation_blocker(issue)), None)
+        if not blocker:
+            prs = pages(f'repos/{REPO}/pulls?state=open&base=curriculum-v1.2')
+            opened = assess_open(prs, translation_files)
+    return decide(pending, blocker, opened, available_chapters(pending))
+
+
+def select():
+    result, _, message = selection_plan()
+    return result, message
 
 
 def main():
-    result, message = select()
+    result, candidates, message = selection_plan()
+    for pr in candidates:
+        supersede(pr)
     print(message)
     with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as stream:
         print(message, file=stream)

@@ -8,7 +8,7 @@ import subprocess
 
 from maintenance_intake import DASHBOARD_TITLE, digest, head_checks, korean_time, textbook_result
 from reader_feedback import api, discussion_comments, pages, REPO
-from translation_intake import fingerprint, queue, translation_files
+from translation_intake import fingerprint, pr_hold, queue, translation_files
 
 DASHBOARD = 27
 MARKER = '<!-- maintenance-live-status -->'
@@ -79,8 +79,10 @@ def snapshot():
                        'close_after_publication': any(l['name'] == 'close after publication' for l in item['labels'])})
     for pr in pages(f'repos/{REPO}/pulls?state=open'):
         files = translation_files(pr) if pr['base']['ref'] == 'curriculum-v1.2' else []
+        state = fingerprint(files, pr) if files else None
+        hold = pr_hold(pr, files, state) if state == 'stale' else None
         prs.append({'number': pr['number'], 'title': pr['title'], 'draft': pr['draft'], 'sha': pr['head']['sha'],
-                    'translation': fingerprint(files, pr) if files else None, 'created_at': pr['created_at'],
+                    'translation': state, 'hold': hold, 'created_at': pr['created_at'],
                     'verification': textbook_result(*head_checks(pr['head']['sha']))})
     recent = api(f'repos/{REPO}/pulls?state=closed&sort=updated&direction=desc&per_page=10')
     merged = [{'number': p['number'], 'title': p['title'], 'merged_at': p['merged_at']}
@@ -127,6 +129,10 @@ def render(data, now):
     for pr in data['prs']:
         if pr['translation']:
             state = {'current': '원문·용어 일치', 'stale': '원문·용어 변경', 'unknown': '지문 확인 필요'}[pr['translation']]
+            if pr.get('hold'):
+                state += f' · 자동 교체 보류 ({pr["hold"]})'
+            elif pr.get('hold') == '':
+                state += ' · 다음 번역 실행에서 교체 가능'
             created = korean_time(datetime.fromisoformat(pr['created_at'].replace('Z', '+00:00')))
             lines.append(f'- [PR #{pr["number"]}]({link}/pull/{pr["number"]}) · {state} · {created}부터 대기')
     lines += ['', '### 미답 질문', '| Q&A |', '| --- |']

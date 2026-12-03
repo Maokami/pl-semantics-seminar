@@ -10,7 +10,7 @@ from feedback_actions import needs_book_check, published_head
 from merge_translation import owner_approved, owner_review, verified_status
 from reader_feedback import REPO, api, iter_pages, pages, trusted_proposal
 from review_capacity import infra_start_failure
-from translation_intake import queue, translation_blocker, translation_files, trusted_translation
+from translation_intake import assess_open, queue, translation_blocker, translation_files, trusted_translation
 
 BASE = 'curriculum-v1.2'
 ROOT = f'repos/{REPO}'
@@ -92,7 +92,7 @@ def translation_path(path):
 
 
 def needs_translation(head, opened, runs):
-    if not queue() or any(translation_files(pr) for pr in opened):
+    if not queue() or assess_open(opened, translation_files)[0]:
         return False
     if not runs:
         return True
