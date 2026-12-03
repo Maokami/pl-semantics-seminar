@@ -51,7 +51,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory verso/site/html-multi
 
 `curriculum-v1.2`에는 Settings → Branches의 classic branch protection이 적용됩니다. 필수 검사 **Textbook verification**은 non-strict로 설정되어 있어 병합 전에 PR 브랜치를 기본 브랜치의 최신 상태로 갱신할 의무는 없습니다. CODEOWNERS가 지정된 파일을 수정하면 코드 소유자의 승인이 필요하고, 승인 뒤 변경 내용을 갱신하면 오래된 승인은 무효화됩니다. 관리자에게는 보호 규칙을 강제하지 않습니다(`enforce_admins=false`). 현재 head의 검사 결과를 확인한 뒤 PR 유형에 맞는 승인 절차를 따릅니다. [사람 PR과 독자 제안](feedback-maintenance.ko.md#관리자의-승인거부) · [자동 번역 PR](korean-translation.ko.md) · [GitHub 보호 브랜치](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 
-저장소의 브랜치 Rulesets 목록은 비어 있습니다. 별도의 Actions 정책 **Allow pull_request_target for trusted-base PR automation**은 지정된 워크플로에 허용할 트리거를 관리합니다.
+2026-12-03 기준 저장소의 브랜치 Rulesets 목록은 비어 있습니다. 현재 목록은 **Settings → Rules → Rulesets**에서 확인합니다. 별도의 Actions 정책 **Allow pull_request_target for trusted-base PR automation**은 지정된 워크플로에 허용할 트리거를 관리합니다.
 
 ## 자동 보정 확인
 
@@ -63,11 +63,11 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory verso/site/html-multi
 
 **Refresh repository status**를 깨우는 워크플로 완료 이벤트는 **Publish textbook**, **Reader feedback checks and decisions**, **Feedback automation tests**, **Continuous reader feedback**, **Continuous Korean translation**, **Continuous issue and PR triage**에서 옵니다. **Seminar reading brief**, **Continuous PR revision**, **Reader correction review**는 이 완료 이벤트에는 포함되지 않습니다.
 
-보정기가 실행되면 자동 모드에서 독자 의견·번역·현황 정리와 세미나의 기본 브랜치 실행 이력을 조회합니다. 자동 사건으로 현재 HEAD에서 시작한 6시간 이내 첫 시도가 인프라 준비 단계에서 실패했을 때만 전체 실행을 한 번 재시도합니다. 용량·대기열·중복 검사를 처음부터 다시 거칩니다. 사람의 수동 실행이나 개별 수정 요청은 관리자가 재시도합니다. 러너를 배정받지 못해 실패 단계 자체가 없는 경우에는 관리자가 원인을 확인합니다.
+보정기가 실행되면 자동 모드에서 독자 의견·번역·현황 정리와 세미나의 기본 브랜치 실행 이력을 조회합니다. 자동 사건으로 현재 HEAD에서 시작한 6시간 이내 첫 시도가 인프라 준비 단계에서 실패했을 때만 전체 실행을 한 번 재시도합니다. 현재 GitHub App이 요청한 triage 실행은 이 인프라 재시도 대상에서 제외됩니다. 용량·대기열·중복 검사를 처음부터 다시 거칩니다. 사람의 수동 실행이나 개별 수정 요청은 관리자가 재시도합니다. 러너를 배정받지 못해 실패 단계 자체가 없는 경우에는 관리자가 원인을 확인합니다.
 
-현재 저장소 변수 `RECONCILE_DRY_RUN`은 설정되어 있지 않습니다. 사건과 매시간 43분 예약으로 시작한 보정은 조건을 충족하면 실제로 재실행(rerun)하거나 워크플로를 요청(dispatch)합니다. **Refresh repository status → Run workflow**에서 수동 실행할 때는 `dry_run=true`가 기본이어서 보정 결정을 요약에만 기록합니다.
+2026-12-03 기준 저장소 변수 `RECONCILE_DRY_RUN`은 설정되어 있지 않습니다. 현재 값은 **Settings → Secrets and variables → Actions → Variables**에서 확인합니다. 변수가 비어 있으면 사건과 매시간 43분 예약으로 시작한 보정은 조건을 충족할 때 실제로 재실행(rerun)하거나 워크플로를 요청(dispatch)합니다. **Refresh repository status → Run workflow**에서 수동 실행할 때는 `dry_run=true`가 기본이어서 보정 결정을 요약에만 기록합니다.
 
-모든 실행을 미리보기로 전환하려면 **Settings → Secrets and variables → Actions → Variables**에서 `RECONCILE_DRY_RUN=true`를 설정합니다. 변수를 삭제하거나 `false`로 바꾸면 사건과 예약에서 실제 보정이 재개됩니다. 수동으로 실제 보정을 실행하려면 저장소 변수가 `true`가 아닌 상태에서 `dry_run=false`를 선택합니다. 사실 댓글 갱신은 별도 job이어서 보정의 미리보기 중에도 실행됩니다. 예약 실행은 지연되거나 누락될 수 있습니다.
+모든 보정을 미리보기로 전환하려면 위 저장소 변수를 `RECONCILE_DRY_RUN=true`로 설정합니다. 변수를 삭제하거나 `false`로 바꾸면 사건과 예약에서 실제 보정이 재개됩니다. 수동으로 실제 보정을 실행하려면 저장소 변수가 `true`가 아닌 상태에서 `dry_run=false`를 선택합니다. 사실 댓글 갱신은 별도 job이어서 보정의 미리보기 중에도 실행됩니다. 예약 실행은 지연되거나 누락될 수 있습니다.
 
 ## GitHub App 토큰 발급 실패
 

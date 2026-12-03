@@ -78,8 +78,10 @@ Labeled corrections trigger manuscript review after a short batching
 delay. Closing or merging a proposal checks the waiting queue. Daily review at
 09:37 KST remains as a fallback. Bot notifications do not trigger review. The AI
 prepares a bounded manuscript PR for the maintainer; it never merges its own work.
-Approve with **Merge** after the **Textbook verification** check, or leave a reason
-and use **Comment and close pull request**. Source threads link to the decision,
-and publication is reported only after a successful GitHub Pages deployment.
+Check that **Textbook verification** passed on the current commit. If the proposal
+changes `verso/PLBook/Translations/Ch*.lean`, get an **Approve** review from code
+owner `@Maokami` before merging. Use **Merge** to accept the proposal, or leave a
+reason and use **Comment and close pull request**. Source threads link to the
+decision, and publication is reported only after a successful GitHub Pages deployment.
 [Review queue](https://github.com/Maokami/programming-languages/pulls?q=is%3Apr+is%3Aopen+label%3A%22reader+proposal%22)
 · [관리자 운영 안내](docs/feedback-maintenance.ko.md)

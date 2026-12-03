@@ -23,7 +23,11 @@
 
 사람이 Issue를 만들거나 수정·재개·종료하거나 라벨을 변경할 때, Issue/PR 대화 댓글을 작성·수정·삭제할 때 실행합니다. 교재 게시나 독자 의견 후속 검사가 성공하면 최신 상태를 재확인합니다.
 
-PR 상태 변경에서는 **Queue maintenance after PR changes**가 사건을 일으킨 계정의 `sender.type`이 `User`일 때만 **Continuous issue and PR triage**를 요청합니다. 봇이나 App이 일으킨 PR 사건은 이 요청을 건너뜁니다. 현재 사람의 PR 사건은 전용 GitHub App 토큰으로 기본 브랜치의 triage를 요청합니다. triage가 끝나면 **Verify maintenance dashboard publication**이 이어지며, 같은 저장소에서 성공한 triage의 AI 작업이 실제로 실행됐으면 #27에 해당 실행의 게시 기록이 있는지 확인합니다. [PR 사건](https://github.com/Maokami/programming-languages/actions/runs/47054231838) · [App의 triage 실행](https://github.com/Maokami/programming-languages/actions/runs/47054252757) · [후속 게시 확인](https://github.com/Maokami/programming-languages/actions/runs/47055030942)
+PR 상태 변경에서는 **Queue maintenance after PR changes**가 사건을 일으킨 계정의 `sender.type`이 `User`일 때만 기본 브랜치의 **Continuous issue and PR triage**를 요청합니다. 봇이나 App이 일으킨 PR 사건은 이 요청을 건너뜁니다.
+
+2026-12-03 기준 triage 요청에는 전용 GitHub App 토큰을 사용합니다. 현재 설정은 **Settings → Secrets and variables → Actions**의 Variables에서 `TEXTBOOK_APP_CLIENT_ID`, Secrets에서 `TEXTBOOK_APP_PRIVATE_KEY`가 등록됐는지 확인합니다. App 토큰이 요청한 triage가 끝나면 **Verify maintenance dashboard publication**이 이어집니다. 같은 저장소에서 성공한 triage의 AI 작업이 실제로 실행됐으면 #27에 해당 실행의 게시 기록이 있는지 확인합니다. [PR 사건](https://github.com/Maokami/programming-languages/actions/runs/47054231838) · [App의 triage 실행](https://github.com/Maokami/programming-languages/actions/runs/47054252757) · [후속 게시 확인](https://github.com/Maokami/programming-languages/actions/runs/47055030942)
+
+App 변수나 시크릿이 빠져 있으면 기본 Actions 토큰으로 triage를 요청하며, 이 경우 triage 뒤 게시 확인은 자동으로 이어지지 않습니다.
 
 매일 **10:17 KST (01:17 UTC)**에도 확인하며, Actions에서 수동 실행할 수 있습니다. PR의 인라인 리뷰처럼 별도로 연결하지 않은 사건은 이 재확인에서 반영됩니다. 예약 실행은 지연되거나 누락될 수 있습니다.
 
