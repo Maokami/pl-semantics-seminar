@@ -264,8 +264,12 @@ def assess_open(opened, read_files):
         facts.append((pr, state, reason))
         if reason:
             break
+    return assess_facts(facts)
+
+
+def assess_facts(facts):
     recent: int | None = 0
-    if facts and not facts[-1][2]:
+    if facts and not any(reason for _, _, reason in facts):
         try:
             recent = recent_supersedes([pr for pr, _, _ in facts], datetime.now(timezone.utc))
         except LOOKUP_ERRORS:
@@ -281,10 +285,34 @@ def supersede(pr):
     if not any((c['user'] or {}).get('login') == 'github-actions[bot]' and
                (c['body'] or '').startswith(marker) for c in comments):
         run = f'https://github.com/{REPO}/actions/runs/{os.environ["GITHUB_RUN_ID"]}'
-        api(path, {'body': f'{marker}\n원문·용어 지문이 달라져 번역 초안을 닫습니다. '
+        api(path, {'body': f'{marker}\n원문·용어 지문이 달라져 번역 초안 교체를 시도합니다. '
                            f'[번역 실행]({run})에서 대기열 순서로 다음 장을 선택합니다. 다시 열면 자동 교체를 보류합니다.'})
+    # A review can arrive while intake reads history, selects a chapter or posts its receipt.
+    try:
+        latest = api(f'repos/{REPO}/pulls/{number}')
+        if (latest['state'] != 'open' or not trusted_translation(latest)
+                or latest['head']['sha'] != pr['head']['sha']):
+            return 'pr-changed'
+        if latest.get('draft') is not True:
+            return 'ready'
+        reason = human_activity(latest)
+    except LOOKUP_ERRORS:
+        return 'lookup-error'
+    if reason:
+        return reason
     subprocess.run(['gh', 'api', '--method', 'PATCH', f'repos/{REPO}/pulls/{number}', '-f', 'state=closed'],
                    check=True, stdout=subprocess.DEVNULL)
+
+
+def blocked_message(pr, state, reason):
+    hold = '' if reason in ('unknown', 'current') else f' hold={reason}'
+    return (f'Translation review in progress: {pr["html_url"]}{hold} '
+            f'blocked_by=#{pr["number"]} state={state}')
+
+
+def open_blocker():
+    return next((issue['html_url'] for issue in pages(f'repos/{REPO}/issues?state=open')
+                 if translation_blocker(issue)), None)
 
 
 def decide(pending, blocker, opened, selections):
@@ -295,9 +323,7 @@ def decide(pending, blocker, opened, selections):
     blocked, candidates = opened
     if blocked:
         pr, state, reason = blocked
-        hold = '' if reason in ('unknown', 'current') else f' hold={reason}'
-        return None, [], (f'Translation review in progress: {pr["html_url"]}{hold} '
-                          f'blocked_by=#{pr["number"]} state={state}')
+        return None, [], blocked_message(pr, state, reason)
     selection = next(iter(selections), None)
     if selection is None:
         return None, [], 'Remaining revisions already have closed proposals. A maintainer can reopen one.'
@@ -322,8 +348,7 @@ def selection_plan():
     blocker = None
     opened: tuple[tuple | None, list] = (None, [])
     if pending:
-        blocker = next((issue['html_url'] for issue in pages(f'repos/{REPO}/issues?state=open')
-                        if translation_blocker(issue)), None)
+        blocker = open_blocker()
         if not blocker:
             prs = pages(f'repos/{REPO}/pulls?state=open&base=curriculum-v1.2')
             opened = assess_open(prs, translation_files)
@@ -338,7 +363,11 @@ def select():
 def main():
     result, candidates, message = selection_plan()
     for pr in candidates:
-        supersede(pr)
+        reason = supersede(pr)
+        if reason:
+            result = None
+            message = blocked_message(pr, 'stale', reason)
+            break
     print(message)
     with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as stream:
         print(message, file=stream)

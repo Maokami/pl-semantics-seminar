@@ -35,9 +35,10 @@ class QueueTests(unittest.TestCase):
         self.pr = {'number': 75, 'draft': True, 'user': BOT, 'html_url': 'pr/75',
                    'head': {'sha': '10c8387', 'repo': {'full_name': intake.REPO}},
                    'base': {'ref': 'curriculum-v1.2'}, 'title': '[Korean translation] chapter 2',
-                   'merged_at': None, 'body': ''}
+                   'merged_at': None, 'body': '', 'state': 'open', 'created_at': '2026-12-03T01:00:00Z'}
         self.key = intake.digest(':'.join(intake.stamps(intake.chapter_paths(1)[0].read_text())))
         self.open = [self.pr]
+        self.issues = []
         self.closed = []
         self.history = []
         self.data = {'pulls/75/files': [{'filename': 'verso/PLBook/Translations/Ch02.lean'}],
@@ -56,7 +57,7 @@ class QueueTests(unittest.TestCase):
     def pages(self, path):
         route = path.split(f'repos/{intake.REPO}/')[1]
         if route == 'issues?state=open':
-            return []
+            return self.issues
         if route.startswith('pulls?state='):
             return self.open if 'state=open' in route else self.closed
         if route.startswith('issues/comments?since='):
@@ -66,7 +67,10 @@ class QueueTests(unittest.TestCase):
             raise value
         return value
 
-    def post(self, path, payload):
+    def post(self, path, payload=None):
+        if payload is None:
+            self.assertEqual(path, f'repos/{intake.REPO}/pulls/75')
+            return self.pr
         self.assertEqual(path, f'repos/{intake.REPO}/issues/75/comments')
         self.data['issues/75/comments'].append(dict(payload, user=BOT))
         self.writes.append('comment')
@@ -173,6 +177,88 @@ class QueueTests(unittest.TestCase):
                     self.fp.return_value = state
                     self.assertEqual(reconcile.needs_translation({'sha': 'new'}, self.open, [{'head_sha': 'old'}]), expected)
 
+    def test_released_hold_requests_translation(self):
+        run = {'head_sha': 'H', 'status': 'completed', 'created_at': '2026-12-03T02:00:00Z'}
+        receipt = dict(run, event='workflow_dispatch', actor=BOT, conclusion='success')
+        with patch.object(reconcile, 'queue', return_value=[1]), patch.object(reconcile, 'iter_pages', return_value=[]):
+            for age, conclusion, receipts, expected in [
+                    (25, 'success', 0, True), (25, 'failure', 0, True),
+                    (1, 'success', 0, False), (25, 'success', 2, True), (25, 'success', 3, False)]:
+                self.history = [self.marker(n, age=age) for n in (70, 71, 72)]
+                runs = [receipt] * receipts + [dict(run, conclusion=conclusion)]
+                with self.subTest(age=age, conclusion=conclusion, receipts=receipts):
+                    self.assertEqual(reconcile.needs_translation({'sha': 'H'}, self.open, runs), expected)
+            self.history = []
+            self.closed.append(dict(self.pr, body=f'<!-- translation: {self.key} -->'))
+            self.assertFalse(reconcile.needs_translation({'sha': 'H'}, self.open, []))
+
+    def test_retry_budget_uses_candidate_creation_and_base(self):
+        run = {'head_sha': 'H', 'status': 'completed', 'event': 'workflow_dispatch', 'actor': BOT,
+               'created_at': '2026-12-03T00:00:00Z'}
+        with patch.object(reconcile, 'queue', return_value=[1]):
+            old = [run, dict(run, head_sha='old', created_at='2026-12-03T02:00:00Z')] * 3
+            self.assertTrue(reconcile.needs_translation({'sha': 'H'}, self.open, old))
+            self.assertFalse(reconcile.needs_translation({'sha': 'H'}, self.open, [dict(run, status='queued')]))
+            self.issues.append({'user': BOT, 'body': '<!-- gh-aw-workflow-id: korean-translation -->', 'html_url': 'issue/6'})
+            self.assertFalse(reconcile.needs_translation({'sha': 'H'}, self.open, old))
+
+    def test_recheck_fails_closed_on_changed_head_or_unreadable_pr(self):
+        for latest, reason in [(dict(self.pr, head=dict(self.pr['head'], sha='changed')), 'pr-changed'),
+                               (ValueError(), 'lookup-error')]:
+            def read_or_post(path, payload=None):
+                if payload:
+                    return self.post(path, payload)
+                if isinstance(latest, Exception):
+                    raise latest
+                return latest
+
+            with self.subTest(reason=reason), patch.object(intake, 'api', side_effect=read_or_post):
+                intake.main()
+                self.assertNotIn('close', self.writes)
+                self.assertIn('hold=' + reason, self.summary.read_text().splitlines()[-1])
+                self.assertNotIn('chapter=', self.output.read_text())
+
+    def test_single_chapter_with_terminology(self):
+        self.data['pulls/75/files'].extend({'filename': path} for path in intake.TERM_FILES)
+        intake.main()
+        self.assertEqual(self.writes, ['comment', 'close'])
+
+    def test_other_app_and_missing_actors_hold(self):
+        other = {'login': 'chatgpt-codex-connector[bot]'}
+        for route, field, reason, actor in (
+                ('issues/75/comments', 'user', 'human-comment', other),
+                ('pulls/75/reviews', 'user', 'human-review', other),
+                ('pulls/75/reviews', 'user', 'human-review', None),
+                ('issues/75/events', 'actor', 'human-event', None)):
+            with self.subTest(route=route, actor=actor), patch.dict(self.data, {route: [{field: actor}]}):
+                self.assert_waits(reason)
+
+    def test_late_revise_keeps_marker_and_stops_selection(self):
+        def post_then_revise(path, payload=None):
+            result = self.post(path, payload)
+            if payload:
+                self.data['issues/75/comments'].append({'user': HUMAN, 'body': '/revise wording'})
+            return result
+
+        with patch.object(intake, 'api', side_effect=post_then_revise):
+            intake.main()
+            self.assertNotIn('chapter=', self.output.read_text())
+            self.assertIn('hold=human-comment', self.summary.read_text())
+            intake.main()
+        self.assertEqual(self.writes, ['comment'])
+
+    def test_ready_at_close_recheck(self):
+        def read_or_post(path, payload=None):
+            if payload is None:
+                return dict(self.pr, draft=False)
+            return self.post(path, payload)
+
+        with patch.object(intake, 'api', side_effect=read_or_post):
+            intake.main()
+        self.assertNotIn('close', self.writes)
+        self.assertNotIn('chapter=', self.output.read_text())
+        self.assertIn('hold=ready', self.summary.read_text())
+
     def test_lock_write_permissions(self):
         lock = yaml.safe_load((ROOT / '.github/workflows/korean-translation.lock.yml').read_text())
         writers = {job for job, spec in lock['jobs'].items() if spec.get('permissions', {}).get('pull-requests') == 'write'}
@@ -189,6 +275,32 @@ class QueueTests(unittest.TestCase):
             for user, phrase in [(BOT, '다음 번역 실행에서 교체'), (HUMAN, '자동 교체 보류 (human-author)')]:
                 with self.subTest(user=user), patch.dict(pr, user=user):
                     self.assertIn(phrase, status.render(status.snapshot(), 'now'))
+
+            self.history = [self.marker(n) for n in (70, 71, 72)]
+            self.assertIn('자동 교체 보류 (supersede-limit)', status.render(status.snapshot(), 'now'))
+            self.history.clear()
+            self.closed.append(dict(self.pr, body=f'<!-- translation: {self.key} -->'))
+            self.assertIn('선택할 장 없음', status.render(status.snapshot(), 'now'))
+            self.closed.clear()
+            with patch.object(status, 'queue', return_value=[]):
+                self.assertIn('선택할 장 없음', status.render(status.snapshot(), 'now'))
+            blocker = {'number': 6, 'labels': [], 'title': 'blocked', 'user': BOT,
+                       'body': '<!-- gh-aw-workflow-id: korean-translation -->'}
+
+            def with_issue(route):
+                if route.endswith('issues?state=open'):
+                    return [blocker]
+                return [pr] if route.endswith('pulls?state=open') else []
+
+            with patch.object(status, 'pages', side_effect=with_issue):
+                self.assertIn('차단 Issue #6', status.render(status.snapshot(), 'now'))
+            human_pr = dict(pr, number=76, user=HUMAN)
+            self.data['pulls/76/files'] = self.data['pulls/75/files']
+            with patch.object(status, 'pages', side_effect=lambda route: [human_pr, pr] if '/pulls?' in route else []):
+                display = status.render(status.snapshot(), 'now')
+                line = next(line for line in display.splitlines() if line.startswith('- [PR #75]'))
+                self.assertIn('자동 교체 보류 (PR #76 · human-author)', line)
+                self.assertNotIn('교체 가능', display)
 
     def test_errors_hold_queue(self):
         self.fp.side_effect = OSError()
@@ -211,9 +323,11 @@ class DecisionLaws(unittest.TestCase):
         # The oracle classifies the raw inputs independently of production hold reasons.
         raw = list(product((False, True), (False, True), (1, 2), ('current', 'stale', 'unknown'),
                            ('', 'human-review', 'lookup-error')))
+        receipts = [{'event': 'workflow_dispatch', 'actor': BOT, 'head_sha': 'H',
+                     'created_at': '2026-12-02T13:00:00Z'}] * reconcile.MAX_REQUESTS
         for size in range(3):
             for rows in product(raw, repeat=size):
-                prs = [dict(number=i, html_url=str(i)) for i in range(size)]
+                prs = [dict(number=i, html_url=str(i), created_at='2026-12-02T12:00:00Z') for i in range(size)]
                 facts = [(pr, state, intake.hold_reason(bot, draft, chapters, state, activity))
                          for pr, (bot, draft, chapters, state, activity) in zip(prs, rows)]
                 protected = [pr for pr, row in zip(prs, rows) if row != (True, True, 1, 'stale', '')]
@@ -226,6 +340,8 @@ class DecisionLaws(unittest.TestCase):
                         expected = available[0] if available and not blocker and not blocked else None
                         self.assertEqual(selection, expected)
                         self.assertEqual(close, prs if expected else [])
+                        self.assertEqual(reconcile.replacement_request(close, 'H', []), bool(expected and prs))
+                        self.assertFalse(reconcile.replacement_request(close, 'H', receipts))
                         if blocked and pending and not blocker:
                             first = blocked[0]['number']
                             self.assertIn(f'blocked_by=#{first} state={rows[first][3]}', message)

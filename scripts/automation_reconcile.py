@@ -10,7 +10,8 @@ from feedback_actions import needs_book_check, published_head
 from merge_translation import owner_approved, owner_review, verified_status
 from reader_feedback import REPO, api, iter_pages, pages, trusted_proposal
 from review_capacity import infra_start_failure
-from translation_intake import assess_open, queue, translation_blocker, translation_files, trusted_translation
+from translation_intake import (assess_open, available_chapters, decide, open_blocker, queue,
+                                translation_blocker, translation_files, trusted_translation)
 
 BASE = 'curriculum-v1.2'
 ROOT = f'repos/{REPO}'
@@ -91,9 +92,26 @@ def translation_path(path):
             or (path.startswith('verso/PLBook/Ch') and path.endswith('.lean') and path.count('/') == 2))
 
 
-def needs_translation(head, opened, runs):
-    if not queue() or assess_open(opened, translation_files)[0]:
+def replacement_request(candidates, head_sha, runs):
+    """Bound recovery for this base tip and the current set of still-open drafts."""
+    if not candidates or any(r.get('status', 'completed') != 'completed' for r in runs):
         return False
+    since = max(pr['created_at'] for pr in candidates)
+    return sum(bot_dispatch(r) and r['head_sha'] == head_sha and r['created_at'] >= since
+               for r in runs) < MAX_REQUESTS
+
+
+def needs_translation(head, opened, runs):
+    pending = queue()
+    if not pending:
+        return False
+    assessment = assess_open(opened, translation_files)
+    blocked, candidates = assessment
+    if blocked:
+        return False
+    if candidates:
+        _, replacements, _ = decide(pending, open_blocker(), assessment, available_chapters(pending))
+        return replacement_request(replacements, head['sha'], runs)
     if not runs:
         return True
     cancelled = takewhile(lambda r: r.get('conclusion') == 'cancelled', runs)
@@ -174,7 +192,7 @@ def plan(errors=None):
     translations = None
     request_translation = False
     with isolate('Translation queue', errors):
-        translations = history(TRANSLATE)
+        translations = history(TRANSLATE, since)
         if opened is not None:
             request_translation = needs_translation(head, opened, translations)
             if request_translation:

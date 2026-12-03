@@ -8,7 +8,8 @@ import subprocess
 
 from maintenance_intake import DASHBOARD_TITLE, digest, head_checks, korean_time, textbook_result
 from reader_feedback import api, discussion_comments, pages, REPO
-from translation_intake import fingerprint, pr_hold, queue, translation_files
+from translation_intake import (assess_facts, available_chapters, fingerprint, pr_hold, queue,
+                                translation_blocker, translation_files)
 
 DASHBOARD = 27
 MARKER = '<!-- maintenance-live-status -->'
@@ -59,9 +60,26 @@ def unanswered_questions():
         cursor = connection['pageInfo']['endCursor']
 
 
+def queue_hold_reason(pending, blocker, facts):
+    if not pending:
+        return '선택할 장 없음'
+    if blocker:
+        return f'차단 Issue #{blocker}'
+    blocked, _ = assess_facts(facts)
+    if blocked:
+        pr, _, reason = blocked
+        if reason in ('supersede-limit', 'lookup-error'):
+            return reason
+        return f'PR #{pr["number"]} · {reason}'
+    return '선택할 장 없음' if next(available_chapters(pending), None) is None else ''
+
+
 def snapshot():
     issues, prs = [], []
+    blocker = None
     for item in pages(f'repos/{REPO}/issues?state=open'):
+        if translation_blocker(item):
+            blocker = item['number']
         if item['number'] == DASHBOARD or 'pull_request' in item:
             continue
         linked, open_prs = {}, []
@@ -77,13 +95,22 @@ def snapshot():
                 linked[source['number']] = source['number']
         issues.append({'number': item['number'], 'title': item['title'], 'merged_prs': sorted(linked), 'open_prs': sorted(set(open_prs)),
                        'close_after_publication': any(l['name'] == 'close after publication' for l in item['labels'])})
+    pending = queue()
+    facts = []
     for pr in pages(f'repos/{REPO}/pulls?state=open'):
         files = translation_files(pr) if pr['base']['ref'] == 'curriculum-v1.2' else []
         state = fingerprint(files, pr) if files else None
         hold = pr_hold(pr, files, state) if state == 'stale' else None
+        if state:
+            facts.append((pr, state, hold if state == 'stale' else state))
         prs.append({'number': pr['number'], 'title': pr['title'], 'draft': pr['draft'], 'sha': pr['head']['sha'],
                     'translation': state, 'hold': hold, 'created_at': pr['created_at'],
                     'verification': textbook_result(*head_checks(pr['head']['sha']))})
+    if any(row['hold'] == '' for row in prs):
+        queue_hold = queue_hold_reason(pending, blocker, facts)
+        for row in prs:
+            if row['hold'] == '':
+                row['hold'] = queue_hold
     recent = api(f'repos/{REPO}/pulls?state=closed&sort=updated&direction=desc&per_page=10')
     merged = [{'number': p['number'], 'title': p['title'], 'merged_at': p['merged_at']}
               for p in recent if p.get('merged_at')]
@@ -97,7 +124,7 @@ def snapshot():
         agent = next((j for j in jobs if j['name'] == 'agent'), None)
         runs.append({'id': run['id'], 'name': run['name'], 'status': run['status'], 'conclusion': run['conclusion'],
                      'agent': (agent.get('conclusion') or agent['status']) if agent else 'not-created'})
-    return {'questions': unanswered_questions(), 'translation_queue': len(queue()), 'issues': sorted(issues, key=lambda i: i['number']),
+    return {'questions': unanswered_questions(), 'translation_queue': len(pending), 'issues': sorted(issues, key=lambda i: i['number']),
             'prs': sorted(prs, key=lambda p: p['number']), 'recent_merged': merged, 'runs': runs}
 
 
