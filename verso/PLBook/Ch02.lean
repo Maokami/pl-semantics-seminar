@@ -64,16 +64,24 @@ Read the command judgment aloud: “Start in $`\sigma`, run $`c` to completion, 
 $$`\frac{}{\sigma\vdash\mathsf{skip}\Downarrow\sigma}\qquad
 \frac{}{\sigma\vdash x:=e\Downarrow\sigma[x\mapsto\mathrm{eval}(e,\sigma)]}`
 
+Read the left rule straight across its conclusion: the two copies of $`\sigma` say that `skip` preserves every lookup. In the right rule, first find the integer in the old state, then update the destination. For `x := x + 1` with `x` initially 8, the lookup in the expression gives 8 and the lookup after the update gives 9.
+
 $$`\frac{\sigma\vdash c\Downarrow\sigma_1\quad \sigma_1\vdash d\Downarrow\sigma'}{\sigma\vdash(c;d)\Downarrow\sigma'}`
+
+Follow $`\sigma_1` across the top line. The first premise produces it and the second takes it as input. Once the two match, the bottom line can report the result of the second command as the result of the whole sequence.
 
 For $`I=\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d`, let $`k` denote $`c` when $`B(b,\sigma)` is true and $`d` otherwise. There is one conditional rule:
 
 $$`\frac{\sigma\vdash k\Downarrow\sigma'}{\sigma\vdash I\Downarrow\sigma'}`
 
+Read the conditional rule by asking which branch the test selects in the starting state. One branch execution supplies the entire result. In the example with `if x = 0` above, a starting value of 0 requires the tree for `y := 1`.
+
 Write $`W=\mathsf{while}\ b\ \mathsf{do}\ c`. The guard tests above the lines below are *side conditions*. Evaluate the Boolean function to check each equality. Only the execution judgments above a line, the rule's execution premises, require subderivations. A false guard ends the loop. A true guard requires both an execution of the body and a further execution of the loop starting in the body’s final state.
 
 $$`\frac{B(b,\sigma)=\mathsf{false}}{\sigma\vdash W\Downarrow\sigma}\qquad
 \frac{B(b,\sigma)=\mathsf{true}\quad \sigma\vdash c\Downarrow\sigma_1\quad \sigma_1\vdash W\Downarrow\sigma'}{\sigma\vdash W\Downarrow\sigma'}`
+
+Read the left loop rule as “the test already says stop, so finish here.” Read the right rule as “run the body once, then finish the remaining loop.” Start the loop from §2.1 at `x` equal to 0. After one increment `x` holds 1, so its guard `x < 2` calls for another iteration.
 
 We refer to the six rules as the skip, assignment, sequence, conditional, loop exit and loop iteration rules.
 
