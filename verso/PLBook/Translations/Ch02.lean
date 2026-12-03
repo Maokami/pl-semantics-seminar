@@ -1,4 +1,4 @@
--- English SHA-256: 779b417beeba5ffd206d466e4eda6d4fd18852cef88bf6c2f454c908b692a402
+-- English SHA-256: 79cee8f2a3791a56d0bb140b9c7fcc123a9858622a31c9d49023b99965ceaeca
 -- Terminology SHA-256: c44dd512a02e2a93f15463fc315cfe6de1a24fca9d6721bdf69206f476d97686
 import PLBook.Disclosure
 import PLBook.IMP.Determinacy
@@ -24,7 +24,7 @@ $`\mathrm{eval}(e,\sigma)`와 $`\sigma[x\mapsto n]`은 1장 정의 1.2–1.3에�
 
 $$`b ::= \mathsf{true}\mid\mathsf{false}\mid(e_1=e_2)\mid(e_1\le e_2)\mid\neg b\mid(b_1\land b_2).`
 
-그 값 $`B(b,\sigma)`는 불리언이다. 가드 안에서 $`\mathsf{true}`와 $`\mathsf{false}`는 상수식이고 $`=, \le, \neg, \land`는 언어의 기호다. 상수를 평가하면 $`B(\mathsf{true},\sigma)=\mathsf{true}`, $`B(\mathsf{false},\sigma)=\mathsf{false}`이다. 각 등식의 오른쪽에서는 같은 기호가 메타 수준의 불리언 값을 나타낸다. 예를 들어 $`B(x\le2,\sigma)=\mathsf{true}`는 정수 $`\sigma(x)`와 2가 $`\sigma(x)\le2`를 만족할 때, 그리고 그때에 한해 성립한다. 비교는 두 피연산자의 $`\sigma`에서의 정숫값을 검사한다. 부정은 참과 거짓을 맞바꾼다. 논리곱은 두 피연산자가 모두 참을 돌려줄 때, 그리고 그때에 한해 참을 돌려준다. 프로그램에서 $`e_1<e_2`는 $`\neg(e_2\le e_1)`의, $`e_1\ne e_2`는 $`\neg(e_1=e_2)`의, $`b_1\lor b_2`는 $`\neg(\neg b_1\land\neg b_2)`의 약기다.
+그 값 $`B(b,\sigma)`는 불리언이다. 가드 안에서 $`\mathsf{true}`와 $`\mathsf{false}`는 상수식이고 $`=, \le, \neg, \land`는 언어의 기호다. 상수를 평가하면 $`B(\mathsf{true},\sigma)=\mathsf{true}`, $`B(\mathsf{false},\sigma)=\mathsf{false}`이다. 이 등식들과 아래에 나오는 모든 측면 조건 $`B(b,\sigma)=\ldots`의 오른쪽에서 $`\mathsf{true}`와 $`\mathsf{false}`라는 이름은 메타 수준의 두 불리언 값을 나타낸다. 예를 들어 $`B(x\le2,\sigma)=\mathsf{true}`는 정수 $`\sigma(x)`와 2가 $`\sigma(x)\le2`를 만족할 때, 그리고 그때에 한해 성립한다. 비교는 두 피연산자의 $`\sigma`에서의 정숫값을 검사한다. 부정은 참과 거짓을 맞바꾼다. 논리곱은 두 피연산자가 모두 참을 돌려줄 때, 그리고 그때에 한해 참을 돌려준다. 프로그램에서 $`e_1<e_2`는 $`\neg(e_2\le e_1)`의, $`e_1\ne e_2`는 $`\neg(e_1=e_2)`의, $`b_1\lor b_2`는 $`\neg(\neg b_1\land\neg b_2)`의 약기다.
 
 $$`c ::= \mathsf{skip}\mid x:=e\mid(c_1;c_2)\mid
 \mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2\mid
@@ -109,7 +109,7 @@ $$`\sigma \vdash c\ \text{;}\ d \Downarrow \sigma'\Longleftrightarrow\exists \si
 tag := "ch02-s4"
 %%%
 
-$`W`를 $`\sigma(x) = 0`에서의 `while x < 1 do x := x + 1`이라 하자. [A.4](imp-card/index.html#imp-a4)에 따라 $`e_1<e_2`는 $`\neg(e_2\le e_1)`의 약기이므로, 이 가드는 $`\neg(1\le x)`를 검사한다. $`\sigma_1 = \sigma\left\lbrack {x\mapsto 1} \right\rbrack`이라 쓰자. $`\sigma`에서 가드는 참이고 본문에는 $`\sigma_1`로 끝나는 대입 유도가 있다. $`\sigma_1`에서 가드는 거짓이므로 반복 종료 규칙이 $`\sigma_1 \vdash W \Downarrow \sigma_1`을 준다. 가드를 $`b`라 쓰면 트리에서 두 검사를 모두 볼 수 있다.
+$`W`를 `while x < 1 do x := x + 1`이라 하고, $`\sigma(x) = 0`인 초기 상태 $`\sigma`를 택하자. [A.4](imp-card/index.html#imp-a4)에 따라 $`e_1<e_2`는 $`\neg(e_2\le e_1)`의 약기이므로, 이 가드는 $`\neg(1\le x)`를 검사한다. $`\sigma_1 = \sigma\left\lbrack {x\mapsto 1} \right\rbrack`이라 쓰자. $`\sigma`에서 가드는 참이고 본문에는 $`\sigma_1`로 끝나는 대입 유도가 있다. $`\sigma_1`에서 가드는 거짓이므로 반복 종료 규칙이 $`\sigma_1 \vdash W \Downarrow \sigma_1`을 준다. 가드를 $`b`라 쓰면 트리에서 두 검사를 모두 볼 수 있다.
 
 $$`\frac{B(b,\sigma)=\mathsf{true}\qquad
 \dfrac{}{\sigma\vdash x:=x+1\Downarrow\sigma_1}\qquad
