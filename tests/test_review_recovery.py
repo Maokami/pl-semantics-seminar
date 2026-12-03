@@ -82,7 +82,7 @@ class RecoveryTests(unittest.TestCase):
                    'updated_at': now.isoformat(), 'event': 'schedule', 'actor': {'login': 'maintainer'},
                    'status': 'completed', 'run_attempt': 1,
                    'conclusion': 'failure' if failure else 'success'}
-            def api(path):
+            def api(path, run=run):
                 return {'jobs': []} if '/jobs?' in path else {'workflow_runs': [run]}
             with self.subTest(run=run, startup=startup), patch.object(capacity, 'api', side_effect=api), patch.object(
                     capacity, 'infra_start_failure', return_value=startup):
