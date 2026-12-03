@@ -99,8 +99,6 @@ For the left rule the selected command is $`c`, so its given derivation supplies
 
 A rule can be read as a method for checking a proposed result. Consider `if x < y then x := y else y := x` in a state with $`(\sigma(x),\sigma(y))=(2,5)` for distinct names $`x,y`. By A.4 the guard $`x<y` abbreviates $`\neg(y\le x)`. Since $`5\le2` is false, the guard is true, so $`k` is `x := y` and the single conditional rule requires a derivation of $`\sigma\vdash x:=y\Downarrow\sigma'`. Its final state is forced by the assignment rule, with coordinates `(5,5)` and all other names preserved. This reasoning eliminates an incorrect candidate such as `(5,2)` even though that candidate contains the two original integers.
 
-Reading the rules from the bottom upwards does not always give an immediately terminating procedure. To construct a tree for a loop in a known input state, the guard determines which last rule could apply. A true guard still leaves a new loop judgment as a premise. Selecting the correct rule again and again may generate an infinite list of outstanding obligations. An execution judgment demands a finite tree in which all such branches close. By contrast, given a *completed* candidate tree, every node can be checked against its constructor and local guard conditions in a finite traversal.
-
 # Sequencing
 %%%
 tag := "ch02-s3"
@@ -145,6 +143,8 @@ $$`\frac{B(b,\sigma)=\mathsf{true}\qquad
 *Height of an execution derivation.* A derivation has height zero when its last rule has no execution premises. Otherwise it is one plus the greatest height of an immediate execution subderivation.
 
 In the example the derivations ending with the assignment and loop exit rules each have height zero. The derivation joining them by the loop iteration rule has height one. The Boolean tests are side conditions in Definition 2.1.
+
+Building the loop tree above took one iteration. What makes that search stop? To construct a tree for a loop in a known input state, the guard determines which last rule could apply. A true guard still leaves a new loop judgment as a premise. Selecting the correct rule again and again may generate an infinite list of outstanding obligations. An execution judgment demands a finite tree in which all such branches close. By contrast, given a *completed* candidate tree, every node can be checked against its constructor and local guard conditions in a finite traversal.
 
 What would the tree look like for `while true do skip`? Checking the guard says to enter the body. Executing `skip` brings us back to exactly the state where we checked it. Draw one more level and the same unfinished loop appears again. In the tree just above, reaching 1 made `x < 1` false and justified an exit leaf. Here the guard always says to continue. To turn this observation into a proof, imagine someone hands us a finished tree and look at the part that claims to finish the remaining loop.
 
