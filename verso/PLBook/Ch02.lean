@@ -9,7 +9,9 @@ tag := "ch02"
 file := "chapter-02"
 %%%
 
-A command can change the values available to a later expression. If $`x` initially holds 8, executing `x := 1; y := x + 3` leaves $`y` equal to 4. The second assignment reads an intermediate state. This chapter makes that state explicit in a derivation.
+Suppose `x` holds 8. Ask the calculator from Session 1 for the value of `x + 3` twice. It answers 11 both times. Reading `x` leaves its value alone. Now extend the calculator with an instruction for storing a value. Use `x := 1` to store 1 at `x`. Ask for the value of the very same expression again. This time the answer is 4.
+
+An arithmetic *expression* computes an integer. A *command* is an instruction to execute, and executing it can change what a variable holds. Put the two commands `x := 1; y := x + 3` together, with `x` and `y` distinct. What does the second instruction need to know about the first? It needs the value of `x` *after* the first instruction has finished. We will build a tree that shows where the second instruction gets that value.
 
 # Syntax, guards, and states
 %%%
