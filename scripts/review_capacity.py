@@ -1,13 +1,34 @@
 """Choose automated or manual review before starting a metered agent."""
-from datetime import datetime, timedelta, timezone
 import os
 import subprocess
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from reader_feedback import REPO, api, collect
 
 GUIDE = f'https://github.com/{REPO}/blob/curriculum-v1.2/docs/review-recovery.ko.md'
 FAILURE_HOLD_WINDOW = timedelta(hours=24)
+DAILY_AUTOMATIC_RUN_LIMITS = {'maintenance-triage': 12}
+# GitHub can keep an Actions run alive for up to 35 days, including queue time.
+ACTIONS_RUN_LIFETIME = timedelta(days=35)
+CLAUDE_EXECUTION_STEP = 'Execute Claude Code CLI'
+HISTORY_UNAVAILABLE = ('Actions run history is unavailable. '
+                       'Check GitHub status, API rate limits and actions:read access.')
+AGENT_CHECKS = """query($ids: [ID!]!) {
+  nodes(ids: $ids) {
+    ... on CheckSuite {
+      id
+      status
+      checkRuns(first: 1, filterBy: {checkName: "agent"}) {
+        nodes { conclusion }
+      }
+    }
+  }
+}"""
+
+
+def actions_timestamp(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace('Z', '+00:00'))
 
 
 def infra_start_failure(run_id):
@@ -28,7 +49,7 @@ def recent_failure_hold(workflow: str, head_sha: str, now: datetime) -> tuple[di
     while True:
         runs = api(f'repos/{REPO}/actions/workflows/{workflow}.lock.yml/runs?per_page=50&page={page}')['workflow_runs']
         for run in runs:
-            created = datetime.fromisoformat(run['created_at'].replace('Z', '+00:00'))
+            created = actions_timestamp(run['created_at'])
             if created < since:
                 return None
             if (run['conclusion'] == 'failure' and run['head_sha'] == head_sha
@@ -36,6 +57,93 @@ def recent_failure_hold(workflow: str, head_sha: str, now: datetime) -> tuple[di
                 return run, created + FAILURE_HOLD_WINDOW
         if len(runs) < 50:
             return None
+        page += 1
+
+
+def human_dispatch(event: str | None, actor: str) -> bool:
+    return event == 'workflow_dispatch' and human_actor(actor)
+
+
+def human_actor(actor: str) -> bool:
+    return bool(actor) and not actor.endswith('[bot]')
+
+
+def automatic_agent_attempts(run, midnight):
+    """Yield attempts that reached Claude today, including failed model steps."""
+    run_path = f'repos/{REPO}/actions/runs/{int(run["id"])}'
+    last_attempt = int(run['run_attempt'])
+    # Whole-workflow concurrency keeps an in-progress attempt from racing this gate.
+    # Earlier attempts of a re-run may still contain today's model step.
+    completed_attempts = last_attempt if run['status'] == 'completed' else last_attempt - 1
+    for attempt in range(1, completed_attempts + 1):
+        attempt_path = f'{run_path}/attempts/{attempt}'
+        if attempt == 1:
+            if human_dispatch(run['event'], run['actor']['login']):
+                continue
+        else:
+            record = api(attempt_path)
+            actor = record['triggering_actor']['login']
+            if human_actor(actor):
+                continue
+        jobs = api(f'{attempt_path}/jobs?per_page=100')['jobs']
+        if any(step['name'] == CLAUDE_EXECUTION_STEP
+               and step['conclusion'] != 'skipped'
+               and step['started_at']
+               and actions_timestamp(step['started_at']) >= midnight
+               for job in jobs if job['name'] == 'agent' for step in job['steps']):
+            yield attempt
+
+
+def runs_with_possible_agent(runs):
+    # A completed single-attempt suite can rule out pending-run cancellations
+    # and skipped agents in one request. Re-runs still need per-attempt jobs.
+    suites = {run['check_suite_node_id'] for run in runs
+              if run['run_attempt'] == 1 and run['status'] == 'completed'
+              and run.get('check_suite_node_id')}
+    without_agent = set()
+    if suites:
+        result = api('graphql', {'query': AGENT_CHECKS, 'variables': {'ids': sorted(suites)}})
+        if not result or result.get('errors'):
+            raise ValueError('Cannot read Actions check suites')
+        for suite in result['data']['nodes']:
+            if suite and suite['status'] == 'COMPLETED':
+                checks = suite['checkRuns']['nodes']
+                if not checks or checks[0]['conclusion'] == 'SKIPPED':
+                    without_agent.add(suite['id'])
+    for run in runs:
+        if run.get('check_suite_node_id') not in without_agent:
+            yield run
+
+
+def daily_limit_reached(workflow, now, limit):
+    midnight = now.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    # A run queued before midnight or re-run later can execute Claude today.
+    # Use creation time only to bound the search, not to date the execution.
+    oldest = midnight - ACTIONS_RUN_LIFETIME
+    count = 0
+    page = 1
+    seen_runs = set()
+    while True:
+        path = f'repos/{REPO}/actions/workflows/{workflow}.lock.yml/runs?per_page=100&page={page}'
+        runs = api(path)['workflow_runs']
+        candidates = []
+        for run in runs:
+            if actions_timestamp(run['created_at']) < oldest:
+                break
+            if actions_timestamp(run['updated_at']) < midnight:
+                continue
+            # New queued runs may shift an already-read run onto the next page.
+            if run['id'] in seen_runs:
+                continue
+            seen_runs.add(run['id'])
+            candidates.append(run)
+        for run in runs_with_possible_agent(candidates):
+            for _ in automatic_agent_attempts(run, midnight):
+                count += 1
+                if count >= limit:
+                    return True
+        if len(runs) < 100 or actions_timestamp(runs[-1]['created_at']) < oldest:
+            return False
         page += 1
 
 
@@ -47,15 +155,22 @@ def hold_reason(workflow, env, now):
         return 'No Claude API credential is configured.'
     if workflow == 'pr-revision':
         return None  # Each admitted request is an explicit owner retry, not a timer.
-    if env.get('GITHUB_EVENT_NAME') == 'workflow_dispatch' and not env.get('GITHUB_ACTOR', '').endswith('[bot]'):
+    limit = DAILY_AUTOMATIC_RUN_LIMITS.get(workflow)
+    if limit and int(env.get('GITHUB_RUN_ATTEMPT', '1')) > 1:
+        actor = env.get('GITHUB_TRIGGERING_ACTOR', '')
+        if human_actor(actor):
+            return None
+    elif human_dispatch(env.get('GITHUB_EVENT_NAME'), env.get('GITHUB_ACTOR', '')):
         return None
     try:
         failure = recent_failure_hold(workflow, env['GITHUB_SHA'], now)
-    except subprocess.CalledProcessError:
-        return 'Actions run history is unavailable. Check GitHub status, API rate limits and actions:read access.'
-    if failure is not None:
-        run, _ = failure
-        return f'This workflow failed on this revision during the past 24 hours ({run["html_url"]}).'
+        if failure is not None:
+            run, _ = failure
+            return f'This workflow failed on this revision during the past 24 hours ({run["html_url"]}).'
+        if limit and daily_limit_reached(workflow, now, limit):
+            return f'UTC daily automatic run limit ({limit}) reached. Automatic review can resume after 00:00 UTC.'
+    except (subprocess.CalledProcessError, KeyError, TypeError, ValueError):
+        return HISTORY_UNAVAILABLE
     return None
 
 
@@ -86,6 +201,8 @@ def main():
     with Path(os.environ['GITHUB_OUTPUT']).open('a') as out:
         print('ready=' + str(reason is None).lower(), file=out)
     if reason:
+        if workflow in DAILY_AUTOMATIC_RUN_LIMITS:
+            print(reason)
         with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as summary:
             print(f'**Manual review available** · {reason}\n\n{manual_queue(workflow)}\n\n'
                   f'[Open the queue and recovery options]({GUIDE}). Feedback remains on GitHub.', file=summary)

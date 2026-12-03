@@ -71,6 +71,10 @@ tools:
     read-only: true
     toolsets: [repos, issues, discussions, pull_requests]
 safe-outputs:
+  threat-detection:
+    engine:
+      id: claude
+      model: haiku
   max-patch-files: 8
   push-to-pull-request-branch:
     target: triggering

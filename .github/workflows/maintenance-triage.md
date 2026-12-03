@@ -75,6 +75,10 @@ tools:
     read-only: true
     toolsets: [repos, issues, pull_requests, actions]
 safe-outputs:
+  threat-detection:
+    engine:
+      id: claude
+      model: haiku
   allowed-domains: [maokami.github.io]
   update-issue:
     target: '27'
