@@ -152,7 +152,7 @@ Write $`p\to^n q` when there are configurations $`p_0,\ldots,p_n` with $`p_0=p`,
 
 Command $`c` terminates from $`\sigma` with result $`\sigma'` when $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`.
 
-An *infinite path* from $`p` is witnessed by a function $`f` from natural numbers to configurations with $`f(0)=p` and $`f(i)\to f(i+1)` for every $`i`. The coinductive presentation uses a predicate on configurations: the greatest predicate $`X`, under inclusion, satisfying $`X(p)\iff\exists q,\ p\to q\land X(q)`.
+An *infinite path* from $`p` is witnessed by a function $`f` from natural numbers to configurations with $`f(0)=p` and $`f(i)\to f(i+1)` for every $`i`. The coinductive presentation uses the greatest predicate $`X` under inclusion satisfying $`X(r)\iff\exists q,\ r\to q\land X(q)` for configurations $`r`.
 
 # Source and proof references
 %%%
