@@ -1,19 +1,36 @@
 """Build the English textbook and its navigation in site/html-multi."""
 import argparse
-from pathlib import Path
+import json
 import re
 import subprocess
+import sys
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from editions import titles, update_pages
 from korean_site import publish
-from study import finish_chapters
 from lean_sources import write_lean_sources
+from study import finish_chapters
 
 ROOT = Path(__file__).resolve().parent
 
 
+def source_commit():
+    try:
+        commit = subprocess.check_output(
+            ["git", "rev-parse", "--verify", "HEAD^{commit}"],
+            cwd=ROOT, stderr=subprocess.DEVNULL, text=True,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        commit = ""
+    if re.fullmatch(r"[0-9a-f]{40}", commit):
+        return commit
+    print("Warning: book source commit unavailable; recording unknown", file=sys.stderr)
+    return "unknown"
+
+
 def build():
+    commit = source_commit()
     site = ROOT / "site"
     site.mkdir(exist_ok=True)
     subprocess.run(["lake", "build", "+PLBook"], cwd=ROOT, check=True)
@@ -33,6 +50,13 @@ def build():
         publish(stage, out)
         finish_chapters(stage, titles())
         write_lean_sources(stage)
+        (stage / "release.json").write_text(
+            json.dumps({"source_commit": commit}) + "\n", encoding="utf-8"
+        )
+        meta = f'<meta name="book-source-commit" content="{commit}">'
+        for page in stage.rglob("*.html"):
+            html = page.read_text(encoding="utf-8")
+            page.write_text(html.replace("</head>", f"{meta}</head>", 1), encoding="utf-8")
         destination = site / "html-multi"
         if destination.exists():
             destination.rename(out / "previous")

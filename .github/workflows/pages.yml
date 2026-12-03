@@ -38,6 +38,26 @@ jobs:
     steps:
       - id: publish
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+      - name: Verify the served textbook revision
+        timeout-minutes: 11
+        env:
+          PAGE_URL: ${{ steps.publish.outputs.page_url }}
+          EXPECTED: ${{ github.sha }}
+        shell: bash
+        run: |
+          url="${PAGE_URL%/}/release.json"
+          for attempt in $(seq 1 36); do
+            if curl -fsS --max-time 8 "$url?commit=$EXPECTED" | jq -e --arg sha "$EXPECTED" '.source_commit == $sha' >/dev/null; then
+              echo "Verified served textbook revision $EXPECTED"
+              exit 0
+            fi
+            echo "Waiting for Pages ($attempt/36)"
+            if (( attempt < 36 )); then
+              sleep 10
+            fi
+          done
+          echo "Pages did not serve the expected textbook revision $EXPECTED" >&2
+          exit 1
 
   chain:
     needs: publish
