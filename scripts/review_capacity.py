@@ -3,14 +3,16 @@ import os
 import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlencode
 
 from reader_feedback import REPO, api, collect
 
 GUIDE = f'https://github.com/{REPO}/blob/curriculum-v1.2/docs/review-recovery.ko.md'
 FAILURE_HOLD_WINDOW = timedelta(hours=24)
 DAILY_AUTOMATIC_RUN_LIMITS = {'maintenance-triage': 12}
-# GitHub can keep an Actions run alive for up to 35 days, including queue time.
-ACTIONS_RUN_LIFETIME = timedelta(days=35)
+TRIAGE_HISTORY_REQUEST_LIMIT = 32
+TRIAGE_HISTORY_LOOKBACK = timedelta(days=1)
+FILTERED_RUN_RESULT_LIMIT = 1000
 CLAUDE_EXECUTION_STEP = 'Execute Claude Code CLI'
 HISTORY_UNAVAILABLE = ('Actions run history is unavailable. '
                        'Check GitHub status, API rate limits and actions:read access.')
@@ -31,8 +33,9 @@ def actions_timestamp(value: str) -> datetime:
     return datetime.fromisoformat(value.replace('Z', '+00:00'))
 
 
-def infra_start_failure(run_id):
-    jobs = api(f'repos/{REPO}/actions/runs/{int(run_id)}/jobs?per_page=100')['jobs']
+def infra_start_failure(run_id, *, read=None):
+    read = api if read is None else read
+    jobs = read(f'repos/{REPO}/actions/runs/{int(run_id)}/jobs?per_page=100')['jobs']
     failures = [(j['name'], s['name']) for j in jobs if j['conclusion'] == 'failure'
                 for s in j.get('steps', []) if s['conclusion'] == 'failure']
     startup = {('agent', 'Download container images'), ('agent', 'Set up job')}
@@ -41,19 +44,20 @@ def infra_start_failure(run_id):
             and all(j['name'] in ('agent', 'conclusion') for j in jobs if j['conclusion'] == 'failure'))
 
 
-def recent_failure_hold(workflow: str, head_sha: str, now: datetime) -> tuple[dict, datetime] | None:
+def recent_failure_hold(workflow: str, head_sha: str, now: datetime, *, read=None) -> tuple[dict, datetime] | None:
     """Return the failed run and hold expiry for this revision, or None."""
+    read = api if read is None else read
     # A skipped/noop success must not mask a failed model run.
     since = now - FAILURE_HOLD_WINDOW
     page = 1
     while True:
-        runs = api(f'repos/{REPO}/actions/workflows/{workflow}.lock.yml/runs?per_page=50&page={page}')['workflow_runs']
+        runs = read(f'repos/{REPO}/actions/workflows/{workflow}.lock.yml/runs?per_page=50&page={page}')['workflow_runs']
         for run in runs:
             created = actions_timestamp(run['created_at'])
             if created < since:
                 return None
             if (run['conclusion'] == 'failure' and run['head_sha'] == head_sha
-                    and not infra_start_failure(run['id'])):
+                    and not infra_start_failure(run['id'], read=read)):
                 return run, created + FAILURE_HOLD_WINDOW
         if len(runs) < 50:
             return None
@@ -68,7 +72,7 @@ def human_actor(actor: str) -> bool:
     return bool(actor) and not actor.endswith('[bot]')
 
 
-def automatic_agent_attempts(run, midnight):
+def automatic_agent_attempts(run, midnight, read):
     """Yield attempts that reached Claude today, including failed model steps."""
     run_path = f'repos/{REPO}/actions/runs/{int(run["id"])}'
     last_attempt = int(run['run_attempt'])
@@ -81,11 +85,11 @@ def automatic_agent_attempts(run, midnight):
             if human_dispatch(run['event'], run['actor']['login']):
                 continue
         else:
-            record = api(attempt_path)
+            record = read(attempt_path)
             actor = record['triggering_actor']['login']
             if human_actor(actor):
                 continue
-        jobs = api(f'{attempt_path}/jobs?per_page=100')['jobs']
+        jobs = read(f'{attempt_path}/jobs?per_page=100')['jobs']
         if any(step['name'] == CLAUDE_EXECUTION_STEP
                and step['conclusion'] != 'skipped'
                and step['started_at']
@@ -94,7 +98,7 @@ def automatic_agent_attempts(run, midnight):
             yield attempt
 
 
-def runs_with_possible_agent(runs):
+def runs_with_possible_agent(runs, read):
     # A completed single-attempt suite can rule out pending-run cancellations
     # and skipped agents in one request. Re-runs still need per-attempt jobs.
     suites = {run['check_suite_node_id'] for run in runs
@@ -102,8 +106,8 @@ def runs_with_possible_agent(runs):
               and run.get('check_suite_node_id')}
     without_agent = set()
     if suites:
-        result = api('graphql', {'query': AGENT_CHECKS, 'variables': {'ids': sorted(suites)}})
-        if not result or result.get('errors'):
+        result = read('graphql', {'query': AGENT_CHECKS, 'variables': {'ids': sorted(suites)}})
+        if not isinstance(result, dict) or result.get('errors'):
             raise ValueError('Cannot read Actions check suites')
         for suite in result['data']['nodes']:
             if suite and suite['status'] == 'COMPLETED':
@@ -115,21 +119,35 @@ def runs_with_possible_agent(runs):
             yield run
 
 
-def daily_limit_reached(workflow, now, limit):
-    midnight = now.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-    # A run queued before midnight or re-run later can execute Claude today.
-    # Use creation time only to bound the search, not to date the execution.
-    oldest = midnight - ACTIONS_RUN_LIFETIME
+def bounded_triage_history():
+    remaining = TRIAGE_HISTORY_REQUEST_LIMIT
+
+    def read(path, payload=None):
+        nonlocal remaining
+        if remaining == 0:
+            raise ValueError('Triage history request limit reached')
+        remaining -= 1
+        return api(path) if payload is None else api(path, payload)
+
+    return read
+
+
+def daily_limit_reached(workflow, midnight, limit, read):
+    # Include yesterday's queued runs and the reconciler's cross-midnight
+    # retries (it only requests retries of runs created within six hours).
+    oldest = midnight - TRIAGE_HISTORY_LOOKBACK
+    created = urlencode({'created': f'>={oldest:%Y-%m-%dT%H:%M:%SZ}'})
     count = 0
     page = 1
     seen_runs = set()
     while True:
-        path = f'repos/{REPO}/actions/workflows/{workflow}.lock.yml/runs?per_page=100&page={page}'
-        runs = api(path)['workflow_runs']
+        path = f'repos/{REPO}/actions/workflows/{workflow}.lock.yml/runs?per_page=100&page={page}&{created}'
+        response = read(path)
+        if not isinstance(response, dict) or response.get('total_count', 0) >= FILTERED_RUN_RESULT_LIMIT:
+            raise ValueError('Filtered Actions run history may be truncated')
+        runs = response['workflow_runs']
         candidates = []
         for run in runs:
-            if actions_timestamp(run['created_at']) < oldest:
-                break
             if actions_timestamp(run['updated_at']) < midnight:
                 continue
             # New queued runs may shift an already-read run onto the next page.
@@ -137,12 +155,12 @@ def daily_limit_reached(workflow, now, limit):
                 continue
             seen_runs.add(run['id'])
             candidates.append(run)
-        for run in runs_with_possible_agent(candidates):
-            for _ in automatic_agent_attempts(run, midnight):
+        for run in runs_with_possible_agent(candidates, read):
+            for _ in automatic_agent_attempts(run, midnight, read):
                 count += 1
                 if count >= limit:
                     return True
-        if len(runs) < 100 or actions_timestamp(runs[-1]['created_at']) < oldest:
+        if len(runs) < 100:
             return False
         page += 1
 
@@ -156,20 +174,32 @@ def hold_reason(workflow, env, now):
     if workflow == 'pr-revision':
         return None  # Each admitted request is an explicit owner retry, not a timer.
     limit = DAILY_AUTOMATIC_RUN_LIMITS.get(workflow)
-    if limit and int(env.get('GITHUB_RUN_ATTEMPT', '1')) > 1:
+    automatic_retry = limit and int(env.get('GITHUB_RUN_ATTEMPT', '1')) > 1
+    if automatic_retry:
         actor = env.get('GITHUB_TRIGGERING_ACTOR', '')
         if human_actor(actor):
             return None
     elif human_dispatch(env.get('GITHUB_EVENT_NAME'), env.get('GITHUB_ACTOR', '')):
         return None
+    read = bounded_triage_history() if limit else api
     try:
-        failure = recent_failure_hold(workflow, env['GITHUB_SHA'], now)
+        failure = recent_failure_hold(workflow, env['GITHUB_SHA'], now, read=read)
         if failure is not None:
             run, _ = failure
             return f'This workflow failed on this revision during the past 24 hours ({run["html_url"]}).'
-        if limit and daily_limit_reached(workflow, now, limit):
-            return f'UTC daily automatic run limit ({limit}) reached. Automatic review can resume after 00:00 UTC.'
-    except (subprocess.CalledProcessError, KeyError, TypeError, ValueError):
+        if limit:
+            midnight = now.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+            if automatic_retry:
+                original = read(f'repos/{REPO}/actions/runs/{int(env["GITHUB_RUN_ID"])}')
+                if actions_timestamp(original['created_at']) < midnight - TRIAGE_HISTORY_LOOKBACK:
+                    return 'The original run is outside the automatic history window. Use a manual dispatch.'
+            if daily_limit_reached(workflow, midnight, limit, read):
+                return f'UTC daily automatic run limit ({limit}) reached. Automatic review can resume after 00:00 UTC.'
+    except subprocess.CalledProcessError:
+        return HISTORY_UNAVAILABLE
+    except (KeyError, TypeError, ValueError):
+        if limit is None:
+            raise
         return HISTORY_UNAVAILABLE
     return None
 

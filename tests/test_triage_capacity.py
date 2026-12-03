@@ -8,6 +8,7 @@ from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import review_capacity as capacity
@@ -36,6 +37,8 @@ class TriageCapacityTests(unittest.TestCase):
         def api(path):
             if '/workflows/' in path:
                 return {'workflow_runs': runs}
+            if path.endswith('/actions/runs/999'):
+                return {'created_at': MIDNIGHT.isoformat()}
             parts = path.split('/')
             run_attempt = (int(parts[5]), int(parts[7].split('?')[0]))
             if '/jobs?' in path:
@@ -76,6 +79,8 @@ class TriageCapacityTests(unittest.TestCase):
         jobs = {(i, 1): [agent(yesterday)] for i in range(1, 13)}
         with self.history(runs, jobs):
             self.assertIsNone(self.hold())
+            east = timezone(timedelta(hours=9))
+            self.assertIsNone(capacity.hold_reason(WORKFLOW, ENV, NOW.astimezone(east)))
         # This offset timestamp is exactly 00:00 UTC.
         boundary = MIDNIGHT.astimezone(timezone(timedelta(hours=9)))
         with self.history(runs, {key: [agent(boundary)] for key in jobs}):
@@ -92,6 +97,8 @@ class TriageCapacityTests(unittest.TestCase):
         meta = {(11, 2): {'triggering_actor': {'login': 'maintainer'}, 'updated_at': NOW.isoformat()},
                 (12, 2): {'triggering_actor': {'login': 'app[bot]'}, 'updated_at': NOW.isoformat()}}
         jobs[(12, 1)] = []
+        with self.history(runs[:-1], jobs, meta):
+            self.assertIsNone(self.hold(), '11 automatic starts plus a human retry fit within the cap')
         with self.history(runs, jobs, meta):
             self.assertIn('12', self.hold() or '')
             self.assertIsNone(self.hold(GITHUB_RUN_ATTEMPT='2', GITHUB_TRIGGERING_ACTOR='maintainer'))
@@ -119,18 +126,20 @@ class TriageCapacityTests(unittest.TestCase):
         with self.history(runs, jobs):
             self.assertIn('12', self.hold(GITHUB_RUN_ATTEMPT='2', GITHUB_TRIGGERING_ACTOR='app[bot]') or '')
 
-    def test_history_pages_preserve_cross_midnight_and_older_reruns(self):
+    def test_history_pages_search_today_and_yesterday_for_cross_midnight_reruns(self):
         runs = [historical_run(i) | {'status': 'pending'} for i in range(100)]
-        old = MIDNIGHT - timedelta(days=30)
+        old = MIDNIGHT - timedelta(days=1)
         yesterday = '2026-12-02T23:59:59Z'
         repeated = historical_run(101, created=old, attempts=2)
         runs[-1] = repeated
         finished = [repeated,
-                    historical_run(102, created=old) | {'updated_at': yesterday},
-                    historical_run(103, created=old - timedelta(days=6))]
+                    historical_run(102, created=old) | {'updated_at': yesterday}]
         def api(path):
             if 'per_page=50&page=1' in path:
                 return {'workflow_runs': []}
+            if '/workflows/' in path:
+                query = parse_qs(urlsplit(path).query)
+                self.assertEqual(query.get('created'), ['>=2026-12-02T00:00:00Z'])
             if 'per_page=100&page=1' in path:
                 return {'workflow_runs': runs}
             if 'per_page=100&page=2' in path:
@@ -149,6 +158,31 @@ class TriageCapacityTests(unittest.TestCase):
                 self.assertIsNone(self.hold())
             with patch.dict(capacity.DAILY_AUTOMATIC_RUN_LIMITS, {WORKFLOW: 1}):
                 self.assertIn('limit (1)', self.hold() or '')
+
+    def test_stops_after_32_history_requests_even_if_no_agent_runs(self):
+        def api(path):
+            if '/workflows/' in path:
+                return {'workflow_runs': [historical_run(i) for i in range(40)]}
+            return {'jobs': []}
+        with patch.object(capacity, 'api', side_effect=api) as read:
+            self.assertIn('unavailable', self.hold() or '')
+            self.assertEqual(read.call_count, 32)
+
+    def test_incomplete_filtered_history_holds(self):
+        with patch.object(capacity, 'recent_failure_hold', return_value=None), patch.object(
+                capacity, 'api', return_value={'workflow_runs': [], 'total_count': 1000}):
+            self.assertIn('unavailable', self.hold() or '')
+
+    def test_old_automatic_retry_holds_while_human_retry_is_exempt(self):
+        def api(path):
+            if '/workflows/' in path:
+                return {'workflow_runs': []}
+            self.assertTrue(path.endswith('/actions/runs/999'), path)
+            return {'created_at': '2026-12-01T23:59:59Z'}
+        with patch.object(capacity, 'api', side_effect=api):
+            self.assertIn('history window', self.hold(
+                GITHUB_RUN_ATTEMPT='2', GITHUB_TRIGGERING_ACTOR='app[bot]') or '')
+            self.assertIsNone(self.hold(GITHUB_RUN_ATTEMPT='2', GITHUB_TRIGGERING_ACTOR='maintainer'))
 
     def test_completed_check_suites_skip_only_proven_non_agent_runs(self):
         runs = [historical_run(i) | {'check_suite_node_id': str(i)} for i in range(1, 6)]

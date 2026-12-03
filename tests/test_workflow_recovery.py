@@ -29,6 +29,15 @@ def workflow(name):
     return yaml.load((ROOT / '.github/workflows' / name).read_text(), Loader=yaml.BaseLoader)
 
 
+class DetectionModelTests(unittest.TestCase):
+    def test_ai_workflows_use_haiku_for_threat_detection(self):
+        for name in ('korean-translation', 'maintenance-triage', 'pr-revision',
+                     'reader-correction', 'reader-feedback', 'seminar-brief'):
+            with self.subTest(workflow=name):
+                steps = workflow(f'{name}.lock.yml')['jobs']['detection']['steps']
+                execute, = (step for step in steps if step.get('id') == 'detection_agentic_execution')
+                self.assertEqual(execute['env']['ANTHROPIC_MODEL'], 'haiku')
+
 APP = 'maokami-pl-textbook[bot]'
 ACTIONS = 'github-actions[bot]'
 PIN = 'actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510'
@@ -208,6 +217,14 @@ class AppTokenTests(unittest.TestCase):
 
 
 class WorkflowRecoveryTests(unittest.TestCase):
+    def test_malformed_translation_history_reaches_reconciler_error_report(self):
+        errors = []
+        env = {'HAS_KEY': 'true', 'GITHUB_SHA': 'head', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
+               'GITHUB_ACTOR': 'github-actions[bot]'}
+        with patch.object(capacity, 'api', return_value={}), reconcile.isolate('translation', errors):
+            capacity.hold_reason('korean-translation', env, datetime.now(timezone.utc))
+        self.assertEqual(errors, ['translation'])
+
     def test_merge_uses_proposed_terminology_and_current_base_chapter(self):
         # Independent base, ancestor and proposal. A real manuscript can add
         # or remove any glossary row without changing this oracle.
