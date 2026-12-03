@@ -73,7 +73,7 @@ class QueueTests(unittest.TestCase):
             raise value
         return value
 
-    def post(self, path, payload=None):
+    def post(self, path, payload=None, *, timeout=None):
         if payload is None:
             if path.startswith(f'repos/{intake.REPO}/pulls?state=closed'):
                 return self.closed
@@ -306,8 +306,8 @@ class QueueTests(unittest.TestCase):
 
     def test_recheck_closed_retargeted_or_untrusted_pr(self):
         for change in ({'state': 'closed'}, {'base': {'ref': 'other'}}, {'title': 'Human review requested'}):
-            def read_or_post(path, payload=None):
-                if payload is None:
+            def read_or_post(path, payload=None, *, timeout=None):
+                if path == f'repos/{intake.REPO}/pulls/75':
                     return dict(self.pr, **change)
                 return self.post(path, payload)
 
@@ -330,8 +330,8 @@ class QueueTests(unittest.TestCase):
     def test_recheck_fails_closed_on_changed_head_or_unreadable_pr(self):
         for latest, reason in [(dict(self.pr, head=dict(self.pr['head'], sha='changed')), 'pr-changed'),
                                (ValueError(), 'lookup-error')]:
-            def read_or_post(path, payload=None):
-                if payload:
+            def read_or_post(path, payload=None, *, timeout=None):
+                if path != f'repos/{intake.REPO}/pulls/75':
                     return self.post(path, payload)
                 if isinstance(latest, Exception):
                     raise latest
@@ -359,7 +359,7 @@ class QueueTests(unittest.TestCase):
                 self.assert_waits(reason)
 
     def test_late_revise_keeps_marker_and_stops_selection(self):
-        def post_then_revise(path, payload=None):
+        def post_then_revise(path, payload=None, *, timeout=None):
             result = self.post(path, payload)
             if payload:
                 self.data['issues/75/comments'].append({'user': HUMAN, 'body': '/revise wording'})
@@ -373,8 +373,8 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(self.writes, ['comment'])
 
     def test_ready_at_close_recheck(self):
-        def read_or_post(path, payload=None):
-            if payload is None:
+        def read_or_post(path, payload=None, *, timeout=None):
+            if path == f'repos/{intake.REPO}/pulls/75':
                 return dict(self.pr, draft=False)
             return self.post(path, payload)
 

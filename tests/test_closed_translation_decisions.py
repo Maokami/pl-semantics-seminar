@@ -1,11 +1,14 @@
 import base64
 from copy import deepcopy
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -28,6 +31,7 @@ class ClosedDecisionTests(unittest.TestCase):
         self.opened = []
         self.fail_route = None
         self.calls = []
+        self.timeouts = []
         self.chapter2 = intake.chapter_paths(2)[0].read_text()
         self.stamps = PR75_STAMPS
         self.original_stamps = intake.stamps
@@ -49,13 +53,17 @@ class ClosedDecisionTests(unittest.TestCase):
             return self.opened if '/pulls?' in path else []
         return self.api(path)
 
-    def api(self, path):
+    def api(self, path, *, timeout=None):
         route = path.removeprefix(f'repos/{intake.REPO}/')
         self.calls.append(route)
+        self.timeouts.append(timeout)
         if self.fail_route and route.startswith(self.fail_route):
             raise subprocess.CalledProcessError(1, ['gh', 'api', path])
-        if route == 'pulls?state=closed&base=curriculum-v1.2&sort=updated&direction=desc&per_page=30':
-            return self.closed
+        if route.startswith('pulls?state=closed'):
+            query = parse_qs(urlsplit(route).query)
+            size = int(query['per_page'][0])
+            page = int(query.get('page', ['1'])[0])
+            return self.closed[(page - 1) * size:page * size]
         for n, replay in self.replay.items():
             if route == f'issues/{n}/events?per_page=100':
                 return replay['events']
@@ -69,6 +77,87 @@ class ClosedDecisionTests(unittest.TestCase):
 
     def selected(self):
         return intake.select()[0]
+
+    def unrelated_closed(self, count):
+        return [dict(self.closed[0], number=1000 + index, user={'login': 'reader'})
+                for index in range(count)]
+
+    def test_owner_decision_survives_busier_closed_history(self):
+        for count in (40, 140):
+            with self.subTest(count=count):
+                self.closed = self.unrelated_closed(count) + [self.replay['75']['pr']]
+                self.assertEqual(self.selected()[0], 3)
+
+    def test_page_limit_reports_when_an_older_decision_could_not_be_read(self):
+        self.closed = self.unrelated_closed(1000) + [self.replay['75']['pr']]
+        with TemporaryDirectory() as directory:
+            summary = Path(directory) / 'summary'
+            summary.touch()
+            with patch.dict(os.environ, GITHUB_STEP_SUMMARY=str(summary)):
+                self.assertEqual(self.selected(), (2, PR75_KEY))
+            self.assertIn('page limit', summary.read_text())
+        listing = [route for route in self.calls if route.startswith('pulls?state=closed')]
+        self.assertEqual(len(listing), 10)
+
+    def test_request_limit_keeps_already_verified_decisions(self):
+        self.closed.append(dict(self.replay['75']['pr'], number=1234))
+        with TemporaryDirectory() as directory:
+            summary = Path(directory) / 'summary'
+            with (patch.dict(os.environ, GITHUB_STEP_SUMMARY=str(summary)),
+                  patch.object(intake, 'MAX_DECISION_REQUESTS', 4)):
+                self.assertEqual(self.selected()[0], 3)
+            self.assertIn('request limit', summary.read_text())
+        self.assertEqual(len(self.calls), 4)
+        self.assertTrue(all(0 < timeout <= 30 for timeout in self.timeouts))
+
+    def test_time_limit_stops_reads_and_reports_the_cutoff(self):
+        for api_timeout in (False, True):
+            with self.subTest(api_timeout=api_timeout), TemporaryDirectory() as directory:
+                summary = Path(directory) / 'summary'
+                clock = [0, 1] if api_timeout else [0, 31]
+                with (patch.dict(os.environ, GITHUB_STEP_SUMMARY=str(summary)),
+                      patch.object(intake, 'monotonic', side_effect=clock),
+                      patch.object(intake, 'api', side_effect=subprocess.TimeoutExpired('gh', 29)) as read):
+                    self.assertEqual(self.selected(), (2, PR75_KEY))
+                self.assertIn('time limit', summary.read_text())
+                if api_timeout:
+                    self.assertEqual(read.call_args.kwargs['timeout'], 29)
+                else:
+                    read.assert_not_called()
+
+    def test_current_close_matches_the_listed_timestamp_across_reopen(self):
+        pr = self.replay['75']['pr']
+        owner_close, = self.replay['75']['events']
+        earlier = '2026-12-03T04:31:00Z'
+        bot_close = dict(owner_close, created_at=earlier,
+                         actor={'login': 'github-actions[bot]', 'type': 'Bot'})
+        reopened = dict(owner_close, event='reopened', created_at='2026-12-03T04:32:00Z')
+        self.replay['75']['events'][:] = [bot_close, reopened, owner_close]
+        self.assertEqual(self.selected()[0], 3)
+        # The PR can close again between the listing and the event request.
+        pr['closed_at'] = earlier
+        self.assertEqual(self.selected(), (2, PR75_KEY))
+
+    def test_retry_label_releases_the_chapter_even_when_the_legacy_key_matches(self):
+        pr = self.replay['75']['pr']
+        pr['body'] += f'\n<!-- translation: {PR75_KEY} -->'
+        pr['labels'] = [{'name': 'translation: retry'}]
+        self.assertEqual(self.selected(), (2, PR75_KEY))
+        self.assertNotIn('issues/75/events?per_page=100', self.calls)
+        pr['labels'].clear()
+        self.assertEqual(self.selected()[0], 3)
+
+    def test_proposal_with_new_glossary_terms_uses_its_english_stamp(self):
+        replay = self.replay['75']
+        replay['files'].append({'filename': 'verso/PLBook/Glossary.lean', 'status': 'modified'})
+        english, _ = PR75_STAMPS
+        header = f'-- English SHA-256: {english}\n-- Terminology SHA-256: {"1" * 64}\n'
+        replay['content']['content'] = base64.b64encode(header.encode()).decode()
+        self.assertEqual(self.selected()[0], 3)
+        self.stamps = (english, '2' * 64)
+        self.assertEqual(self.selected()[0], 3)
+        self.stamps = (PR70_STAMPS[0], '2' * 64)
+        self.assertEqual(self.selected()[0], 2)
 
     def test_owner_closed_real_bot_proposal_is_not_regenerated(self):
         self.replay['75']['events'].append({

@@ -40,8 +40,8 @@ MAX_INPUT_BYTES = 256 * 1024
 STAMP_TIMEOUT = 10
 
 
-def bounded_content(path):
-    blob = api(path)
+def bounded_content(path, read=None):
+    blob = (read or api)(path)
     if blob.get('encoding', 'base64') != 'base64' or blob.get('size', 0) > MAX_INPUT_BYTES:
         raise ValueError('Fingerprint input unavailable or too large')
     encoded = blob['content']
@@ -326,18 +326,27 @@ def decide(pending, blocker, opened, selections):
         return None, [], blocked_message(pr, state, reason)
     selection = next(iter(selections), None)
     if selection is None:
-        return None, [], 'Remaining revisions already have closed proposals. A maintainer can reopen one.'
+        return None, [], ('Remaining revisions already have closed proposals. '
+                          f'A maintainer can reopen one or label it {RETRY_LABEL}.')
     replaced = ', '.join(f'#{pr["number"]}' for pr in candidates)
     prefix = f'Superseded {replaced}. ' if replaced else ''
     return selection, candidates, f'{prefix}Selected chapter {selection[0]:02}.'
 
 
-RECENT_CLOSED_PRS = 30
+CLOSED_PRS_PER_PAGE = 100
+MAX_CLOSED_PR_PAGES = 10
+MAX_DECISION_REQUESTS = 120
+DECISION_LOOKUP_SECONDS = 30
+RETRY_LABEL = 'translation: retry'
 DECISION_MARKER = re.compile(r'<!-- translation: ([0-9a-f]{64}) -->')
 
 
-def owner_closed(pr):
-    events = api(f'repos/{REPO}/issues/{pr["number"]}/events?per_page=100')
+class DecisionLookupLimit(Exception):
+    pass
+
+
+def owner_closed(pr, read):
+    events = read(f'repos/{REPO}/issues/{pr["number"]}/events?per_page=100')
     for event in reversed(events):
         if event['event'] == 'closed' and event['created_at'] == pr['closed_at']:
             # Supersession comments can survive an aborted close. The actor
@@ -347,48 +356,86 @@ def owner_closed(pr):
     return False
 
 
-def closed_translation_decisions(keys_by_path: dict[str, str]) -> set[str]:
-    path = (f'repos/{REPO}/pulls?state=closed&base=curriculum-v1.2'
-            f'&sort=updated&direction=desc&per_page={RECENT_CLOSED_PRS}')
-    decisions: set[str] = set()
-    try:
-        closed = api(path)
-    except LOOKUP_ERRORS:
-        return decisions
-    for pr in closed:
-        try:
-            if pr['merged_at'] or not trusted_translation(pr) or not owner_closed(pr):
-                continue
-            decisions.update(DECISION_MARKER.findall(pr['body'] or ''))
-            files = api(f'repos/{REPO}/pulls/{pr["number"]}/files?per_page=100')
-            for file in files:
-                filename = file['filename']
-                key = keys_by_path.get(filename)
-                if not key or key in decisions or file['status'] == 'removed':
-                    continue
-                head = pr['head']['sha']
-                content = bounded_content(f'repos/{REPO}/contents/{filename}?ref={head}')
-                header = HEADER.match(content.decode().replace('\r\n', '\n'))
-                if header and digest(':'.join(header.groups())) == key:
-                    decisions.add(key)
-        except LOOKUP_ERRORS:
-            # Missing history is no evidence of a decision. Keep the
-            # decisions already verified and let the queue proceed.
+def proposal_decisions(pr, fingerprints_by_path, read):
+    if (pr['merged_at'] or not trusted_translation(pr)
+            or any(label['name'] == RETRY_LABEL for label in pr.get('labels', []))
+            or not owner_closed(pr, read)):
+        return
+    yield from DECISION_MARKER.findall(pr['body'] or '')
+    files = read(f'repos/{REPO}/pulls/{pr["number"]}/files?per_page=100')
+    changes_terms = any(file['filename'] in TERM_FILES for file in files)
+    for file in files:
+        filename = file['filename']
+        if filename not in fingerprints_by_path or file['status'] == 'removed':
             continue
+        english_sha, key = fingerprints_by_path[filename]
+        head = pr['head']['sha']
+        content = bounded_content(f'repos/{REPO}/contents/{filename}?ref={head}', read)
+        header = HEADER.match(content.decode().replace('\r\n', '\n'))
+        # A proposal that edits terminology stamps its own vocabulary. Its
+        # header cannot record the vocabulary that was in the intake checkout.
+        if header and header[1] == english_sha and (changes_terms or digest(':'.join(header.groups())) == key):
+            yield key
+
+
+def closed_translation_decisions(fingerprints_by_path: dict[str, tuple[str, str]]) -> set[str]:
+    path = (f'repos/{REPO}/pulls?state=closed&base=curriculum-v1.2'
+            f'&sort=updated&direction=desc&per_page={CLOSED_PRS_PER_PAGE}')
+    decisions: set[str] = set()
+    pending_keys = {key for _, key in fingerprints_by_path.values()}
+    deadline = monotonic() + DECISION_LOOKUP_SECONDS
+    remaining_requests = MAX_DECISION_REQUESTS
+
+    def read(route):
+        nonlocal remaining_requests
+        if remaining_requests <= 0:
+            raise DecisionLookupLimit('request limit')
+        remaining_time = deadline - monotonic()
+        if remaining_time <= 0:
+            raise DecisionLookupLimit('time limit')
+        remaining_requests -= 1
+        try:
+            return api(route, timeout=remaining_time)
+        except subprocess.TimeoutExpired as exc:
+            raise DecisionLookupLimit('time limit') from exc
+
+    try:
+        for page in range(1, MAX_CLOSED_PR_PAGES + 1):
+            closed = read(f'{path}&page={page}')
+            for pr in closed:
+                try:
+                    decisions.update(proposal_decisions(pr, fingerprints_by_path, read))
+                except LOOKUP_ERRORS:
+                    # Preserve decisions verified before an incomplete read.
+                    continue
+                if pending_keys <= decisions:
+                    return decisions
+            if len(closed) < CLOSED_PRS_PER_PAGE:
+                return decisions
+        raise DecisionLookupLimit('page limit')
+    except DecisionLookupLimit as exc:
+        message = f'Closed translation decision lookup reached its {exc}. Unverified decisions were skipped.'
+        print(message, file=sys.stderr)
+        if summary := os.environ.get('GITHUB_STEP_SUMMARY'):
+            with Path(summary).open('a') as stream:
+                print(message, file=stream)
+    except LOOKUP_ERRORS:
+        pass
     return decisions
 
 
 def available_chapters(pending):
     chapters = []
-    keys_by_path = {}
+    fingerprints_by_path = {}
     for n in pending:
         english, korean = chapter_paths(n)
-        key = digest(':'.join(stamps(english.read_text())))
+        english_sha, terminology_sha = stamps(english.read_text())
+        key = digest(f'{english_sha}:{terminology_sha}')
         chapters.append((n, key))
-        keys_by_path[korean.relative_to(ROOT.parent).as_posix()] = key
+        fingerprints_by_path[korean.relative_to(ROOT.parent).as_posix()] = (english_sha, key)
     if not chapters:
         return
-    decisions = closed_translation_decisions(keys_by_path)
+    decisions = closed_translation_decisions(fingerprints_by_path)
     for n, key in chapters:
         if key not in decisions:
             yield n, key

@@ -57,12 +57,12 @@ def event_qualifies(name, event):
     return action in ('created', 'edited', 'deleted') and human(event.get('comment', {}))
 
 
-def api(path, payload=None):
+def api(path, payload=None, *, timeout=None):
     cmd = ['gh', 'api', path]
     if payload is not None:
         cmd += ['--method', 'POST', '--input', '-']
     result = subprocess.run(cmd, input=json.dumps(payload) if payload is not None else None,
-                            text=True, capture_output=True, check=True)
+                            text=True, capture_output=True, check=True, timeout=timeout)
     return json.loads(result.stdout) if result.stdout.strip() else None
 
 
