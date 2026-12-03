@@ -96,7 +96,7 @@ number := false
 
 *4.1.* Give the operations for a fold that returns the set of variable names occurring in a tree.
 
-*4.2.* Suppose $`A,B` each have four operations as in §4.1, and $`\varphi:A\to B` commutes with them. For instance, $`\varphi(P_A(a,b))=P_B(\varphi(a),\varphi(b))`, and similarly for the other three operations. Prove that composing the fold into $`A` with $`\varphi` gives the fold into $`B`.
+*4.2.* Suppose $`A,B` each have four operations as in §4.1. Let $`\varphi:A\to B` be a homomorphism, so it preserves all four operations. For instance, $`\varphi(P_A(a,b))=P_B(\varphi(a),\varphi(b))`, and similarly for the other three operations. Prove that composing the fold into $`A` with $`\varphi` gives the fold into $`B`.
 
 *4.3.* If the expression set were enlarged by a cyclic object $`q=\operatorname{add}(q,q)`, show that the node-counting equations could have no solution on that enlarged set.
 
@@ -136,7 +136,7 @@ tag := "ch04-s5"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Begin with the expression tree for x + 4 in Session 1. Assign each leaf its value in a fixed state, then assign each leaf size one. Evaluate the same tree in the two interpretations. Write the types of the four operations in each.
+*Definitions · 10 minutes.* Begin with the expression tree for x + 4 in Session 1. Assign each leaf its value in a fixed state, then assign each leaf a node count of one. Evaluate the same tree in the two interpretations. Write the types of the four operations in each.
 
 *Joint proof · 30 minutes.* Prove existence by constructing a fold into an arbitrary set with four operations. Write the same four equations for a second function. Use them to prove that the two functions agree on every tree.
 
