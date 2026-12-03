@@ -9,13 +9,17 @@ tag := "ch03"
 file := "chapter-03"
 %%%
 
-Run `x := 1; x := 2` twice, resetting every variable to its starting value between runs. Could one run finish with 2 at `x` and the other with 1? The instructions seem to settle the question. But Session 2 described execution by rules: a final state counts as an answer whenever we can build a tree for it. What keeps two trees for the same input from giving different answers?
+Can two trees for the same command and input give different final states? For expressions, [Session 1, Theorem 1.1](chapter-01/index.html#ch01-s5) tied every derivation to the value of the function $`\mathrm{eval}`. Corollary 1.2 then gave exactly one result for each expression and state. For commands we have rules for building execution trees, and some inputs have no final state at all. We must look at the rules themselves to see whether they force two trees to agree.
+
+Run `x := 1; x := 2` twice, resetting every variable to its starting value between runs. Could one run finish with 2 at `x` and the other with 1? The assignments suggest a single answer. Would we expect that of every command we could add to IMP?
 
 Imagine extending IMP with `choose c or d`. One rule lets a tree for `c` supply the result, and another lets a tree for `d` supply it. Both branches start in the same state. If they finish in different states, each of those states is an answer allowed by the rules for the very same command. Exercise 3.2 asks you to find branches that make this happen.
 
 For IMP itself we want to establish *determinacy*: whenever two executions of the same command start in the same state and both finish, they agree on every final value. We can test this claim on a sequence by placing its two trees side by side. Each tree has a place in the middle where its first command hands a state to its second. How do we know the two handoffs agree?
 
-# Induction over evidence
+This session proves determinacy by comparing two trees. We read the second tree backwards to recover its premises, then use the height of the first tree to justify induction even when the command is a loop. Keeping the final state of the second tree free to vary lets us compare the intermediate states first and the final states next. We conclude by asking what uniqueness tells us about a command that might run forever.
+
+# Inversion and induction on derivations
 %%%
 tag := "ch03-s1"
 %%%
@@ -25,6 +29,10 @@ Consider two derivations for `x := 1; x := 2` starting in the same state $`\sigm
 $$`D:\quad\frac{\dfrac{}{\sigma\vdash x:=1\Downarrow\sigma_1}\qquad\dfrac{}{\sigma_1\vdash x:=2\Downarrow\sigma'}}{\sigma\vdash(x:=1\,;\,x:=2)\Downarrow\sigma'}`
 
 $$`E:\quad\frac{\dfrac{}{\sigma\vdash x:=1\Downarrow\sigma_2}\qquad\dfrac{}{\sigma_2\vdash x:=2\Downarrow\sigma''}}{\sigma\vdash(x:=1\,;\,x:=2)\Downarrow\sigma''}`
+
+Cover the top of the second tree for `x := 1; x := 2` and look only at its conclusion. Which rule could have put the semicolon there as the outermost operation? The skip, assignment, and conditional rules each conclude with a command of their own form. Both loop rules conclude with a while command. Only the sequence rule fits the semicolon. Even with the top covered, we can say it contains a tree for `x := 1` and a tree for `x := 2`, joined at some state. Now uncover just the conclusion of its left subtree. Only assignment fits that shape, so its output must be $`\sigma[x\mapsto1]`. In Session 1 we used inversion to recover how the parts of an expression evaluated. Here it recovers the state passed from one command to the next.
+
+Inversion ([Session 1, §1.3](chapter-01/index.html#ch01-s4)) works in the opposite direction to rule application. If $`\sigma\vdash c_1;c_2\Downarrow\sigma'` is derivable, its last rule must be the sequence rule, so there is a state $`\sigma_1` with derivations of $`\sigma\vdash c_1\Downarrow\sigma_1` and $`\sigma_1\vdash c_2\Downarrow\sigma'`. As [Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3) shows, each inversion recovers an intermediate state from one particular derivation. For a conditional, [the guard selects the branch whose execution inversion recovers](chapter-02/index.html#ch02-s2).
 
 To compare the executions of the second assignment from the same state, we first need $`\sigma_1=\sigma_2`. Here both left leaves give $`\sigma[x\mapsto1]`. The right leaves give $`\sigma'=\sigma_1[x\mapsto2]` and $`\sigma''=\sigma_2[x\mapsto2]`. In §3.2 the first command can itself be a loop, so identifying the intermediate states will require an induction hypothesis.
 
@@ -43,10 +51,6 @@ For $`W=\mathsf{while}\ b\ \mathsf{do}\ c_1` with $`B(b,\sigma)=\mathsf{true}`, 
 $$`\frac{\begin{gathered}D_1:\sigma\vdash c_1\Downarrow\sigma_1\qquad D_2:\sigma_1\vdash W\Downarrow\sigma'\\P(D_1)\qquad P(D_2)\end{gathered}}{P(D)}\qquad(D:\sigma\vdash W\Downarrow\sigma')`
 
 We can justify the structural induction principle of Session 1, §1.4 by induction on height. For each natural number $`h`, prove $`P(D)` for every derivation $`D` of height $`h`, assuming $`P` already holds for every derivation of smaller height. By the definition of height, each immediate execution subderivation of $`D` has height at most $`h-1`, so this assumption supplies exactly the induction hypotheses that the last rule requires.
-
-Cover the top of the first tree for `x := 1; x := 2` and look only at its conclusion. Which rule could have put the semicolon there as the outermost operation? The skip, assignment, and conditional rules each conclude with a command of their own form. Both loop rules conclude with a while command. Only the sequence rule fits the semicolon. Even with the top covered, we can say it contains a tree for `x := 1` and a tree for `x := 2`, joined at some state. Now uncover just the conclusion of the first little tree. Only assignment fits that shape, so its output must be $`\sigma[x\mapsto1]`. In Session 1 we used inversion to recover how the parts of an expression evaluated. Here it recovers the state passed from one command to the next.
-
-Inversion ([Session 1, §1.3](chapter-01/index.html#ch01-s4)) works in the opposite direction to rule application. If $`\sigma\vdash c_1;c_2\Downarrow\sigma'` is derivable, its last rule must be the sequence rule, so there is a state $`\sigma_1` with derivations of $`\sigma\vdash c_1\Downarrow\sigma_1` and $`\sigma_1\vdash c_2\Downarrow\sigma'`. As [Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3) shows, each inversion recovers an intermediate state from one particular derivation. For $`I=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`, the [single conditional rule](chapter-02/index.html#ch02-s2) is the only defining rule with that conclusion. Inverting an execution of $`I` recovers an execution of $`k`, where $`k` is $`c_1` if the guard is true in $`\sigma` and $`c_2` otherwise. The two derived rules construct executions for the two guard values.
 
 # Comparing two derivations
 %%%
@@ -114,11 +118,13 @@ tag := "ch03-s3"
 
 Consider $`x\neq y` and the command `x := y; y := x + 1`. Take two states $`\sigma` and $`\sigma'` with $`\sigma(y)=\sigma'(y)=5`. Both executions end with 5 at $`x` and 6 at $`y`. If $`\sigma` and $`\sigma'` differ at a third variable $`z`, the final states also differ at $`z`. So "the same initial state" in Theorem 3.2 means equality of complete functions.
 
-Determinacy states that there is *at most one* final state. As [Session 1, Corollary 1.2](chapter-01/index.html#ch01-s5) called the evaluation judgment deterministic, we call a command *deterministic* when it has at most one final state from each initial state. Theorem 3.2 says that every IMP command is deterministic. For example, let $`\Omega=\mathsf{while\ true\ do\ skip}`. The least-height argument in [Session 2, §2.4](chapter-02/index.html#ch02-s4) proves that this loop has no terminating derivation. From each initial state, its set of final states is empty, so it has at most one final state. This is the distinction anticipated by Corollary 1.2: command execution is deterministic, but it is not total. In Session 1, agreement with the total function $`\mathrm{eval}` gave both properties for expressions. Here Theorem 3.2 establishes uniqueness directly from the execution rules.
+Determinacy states that there is *at most one* final state. As [Session 1, Corollary 1.2](chapter-01/index.html#ch01-s5) called the evaluation judgment deterministic, we call a command *deterministic* when it has at most one final state from each initial state. Theorem 3.2 says that every IMP command is deterministic. For example, let $`\Omega=\mathsf{while\ true\ do\ skip}`. The least-height argument in [Session 2, §2.4](chapter-02/index.html#ch02-s4) proves that this loop has no terminating derivation. From each initial state, its set of final states is empty, so it has at most one final state. This is the distinction anticipated by Corollary 1.2: command execution is deterministic, but it is not total.
 
 A *partial function* from states to states gives at most one output for each input. At some inputs it may give none. Its *graph* is the set of its input–output pairs. Fix a command $`c`. By Theorem 3.2, for each state $`\sigma` the set of states $`\sigma'` with $`\sigma\vdash c\Downarrow\sigma'` is empty or has one element. So the pairs $`(\sigma,\sigma')` with $`\sigma\vdash c\Downarrow\sigma'` form the graph of a partial function. At $`\sigma` take the unique $`\sigma'` if there is one, and leave the function undefined otherwise.
 
 Theorem 3.2 compares two terminating executions. It cannot tell us whether a terminating run rules out an infinite run from the same input. For example, with the choice rules of Exercise 3.2, `choose skip or (while true do skip)` can terminate or run forever, yet its only final state is its initial state, so the conclusion of Theorem 3.2 holds for this command. Session 5 follows a run one step at a time: a configuration records the remaining command and the current state. For IMP, [the proof of determinacy of a step](chapter-05/index.html#ch05-s6) shows that each configuration has at most one successor.
+
+To reconstruct the proof, ask three questions. Which premises does inversion recover from the second tree? Which smaller trees in the first give us induction hypotheses? Which states must those hypotheses let us choose? The last question returns when we prove that compiled code behaves as intended. In Session 15 we quantify over jump distances and code positions inside the induction property. In Session 16 we again quantify over positions there, so that each hypothesis applies where its part of the code begins.
 
 # Exercises
 %%%

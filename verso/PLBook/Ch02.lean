@@ -9,20 +9,24 @@ tag := "ch02"
 file := "chapter-02"
 %%%
 
-Suppose `x` holds 8. Ask the calculator from Session 1 for the value of `x + 3` twice. It answers 11 both times. Reading `x` leaves its value alone. Now extend the calculator with an instruction for storing a value. Use `x := 1` to store 1 at `x`. Ask for the value of the very same expression again. This time the answer is 4.
+In Session 1 we designed a small language of arithmetic expressions for a calculator. Suppose `x` holds 8. Ask the calculator for the value of `x + 3` twice. It answers 11 both times. An expression such as `(x + 4) - (y + 1)` can read several values from the state, but evaluating it leaves each value where it was.
 
-An arithmetic *expression* computes an integer. A *command* is an instruction to execute, and executing it can change what a variable holds. Put the two commands `x := 1; y := x + 3` together, with `x` and `y` distinct. What does the second instruction need to know about the first? It needs the value of `x` *after* the first instruction has finished. We will build a tree that shows where the second instruction gets that value.
+How would we add the integers from 1 through the value stored in `n` while keeping a running sum? Read `s := 0; i := 0; while i < n do (i := i + 1; s := s + i)` from left to right. Each time around the loop we store the next integer in `i`, then add it to `s`. When `n` is 3, the loop finishes with 3 at `i` and 6 at `s`. An arithmetic expression has no instruction for storing a new value or repeating a calculation. In an imperative language we can write such instructions. An instruction we execute is called a *command*.
+
+To build IMP we keep the expressions, states, state updates, and evaluation function of Session 1 (Definitions 1.1–1.3). We add tests that can tell us which branch to take or when to stop a loop, and five ways of forming commands. Extending a small language this way lets us ask which facts about the old language still hold for the new one.
+
+What should count as the result of a command? Start with 8 at `x` and run `x := 1; y := x + 3`. The second assignment reads the 1 stored by the first, so it puts 4 at `y`. It needs the state left by the first assignment. That tells us what a command should return when it finishes. A loop raises a further question: what if it never finishes?
+
+This session introduces the tests and commands of IMP and gives six rules for reading $`\sigma\vdash c\Downarrow\sigma'` as a claim that running $`c` from $`\sigma` finishes in $`\sigma'`. We build execution trees by naming the intermediate states and checking the tests. Then we read the sequence rule in both directions to show exactly how two executions fit together, and use the height of a tree to explain why one loop has no final state.
 
 # Syntax, guards, and states
 %%%
 tag := "ch02-s1"
 %%%
 
-Trace the two instructions on paper. Suppose initially `x` holds 8 and `y` holds 0. Write their values in that order. Before either instruction the pair is `(8,0)`. After `x := 1` it is `(1,0)`. The second instruction reads the 1, adds 3, and writes the sum at `y`, leaving `(1,4)`. Reading both right-hand sides at the beginning would put 11 at `y`. The pair in the middle tells us which addition the program actually performs.
+Trace `x := 1; y := x + 3` on paper, keeping track of both variables this time. Suppose `y` starts at 0, and write their values in the order `(x,y)`. Before either instruction the pair is `(8,0)`. After `x := 1` it is `(1,0)`. The second instruction reads the 1, adds 3, and writes the sum at `y`, leaving `(1,4)`. The pair in the middle tells us which addition the program actually performs.
 
-In Session 1 a state supplied the values of names throughout the evaluation of an expression. Here each command that finishes supplies a state for the next command. The three pairs above show just the two names we looked at. If a third name `z` held 9 at the start, it still holds 9 in the middle and at the end. Write $`\sigma` for the initial state. The middle state is $`\sigma[x\mapsto1]`: ask it about `x` and it gives 1, ask it about any other name and it gives the answer $`\sigma` would have given. This whole state is available to the next command.
-
-Use $`\mathrm{eval}(e,\sigma)` and $`\sigma[x\mapsto n]` as in Session 1, Definitions 1.2–1.3. For instance, the test $`x\le2` is true in a state where $`\sigma(x)=1`.
+In Session 1 a state supplied the values of names throughout the evaluation of an expression. Here each command that finishes supplies a state for the next command. The three pairs above show just the two names we looked at. If a third name `z` held 9 at the start, it still holds 9 in the middle and at the end. Write $`\sigma` for the initial state. The middle state is $`\sigma[x\mapsto1]`: ask it about `x` and it gives 1, ask it about any other name and it gives the answer $`\sigma` would have given. This whole state is available to the next command. A state records the values of *all* names. Giving only the changed coordinates specifies the final state provided the other coordinates are understood to agree with the initial state.
 
 IMP builds commands in five ways. Read each example as an instruction.
 
@@ -44,9 +48,7 @@ $$`c ::= \mathsf{skip}\mid x:=e\mid(c_1;c_2)\mid
 \mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2\mid
 \mathsf{while}\ b\ \mathsf{do}\ c.`
 
-In the command grammar, $`b` is the place for a guard. Each branch of the conditional ($`c_1` or $`c_2`) and the loop body ($`c`) can hold a whole command, including another conditional or loop.
-
-Parentheses fix the parse of nested commands. A state records the values of *all* names. Giving only the changed coordinates specifies the final state provided the other coordinates are understood to agree with the initial state.
+In the command grammar, $`b` is the place for a guard. Each branch of the conditional ($`c_1` or $`c_2`) and the loop body ($`c`) can hold a whole command, including another conditional or loop. Parentheses fix the parse of nested commands.
 
 # The execution relation
 %%%
@@ -81,9 +83,9 @@ Write $`W=\mathsf{while}\ b\ \mathsf{do}\ c`. The guard tests above the lines be
 $$`\frac{B(b,\sigma)=\mathsf{false}}{\sigma\vdash W\Downarrow\sigma}\qquad
 \frac{B(b,\sigma)=\mathsf{true}\quad \sigma\vdash c\Downarrow\sigma_1\quad \sigma_1\vdash W\Downarrow\sigma'}{\sigma\vdash W\Downarrow\sigma'}`
 
-Read the left loop rule as “the test already says stop, so finish here.” Read the right rule as “run the body once, then finish the remaining loop.” Start the loop from §2.1 at `x` equal to 0. After one increment `x` holds 1, so its guard `x < 2` calls for another iteration.
-
 We refer to the six rules as the skip, assignment, sequence, conditional, loop exit and loop iteration rules.
+
+Start the loop from §2.1 at `x` equal to 0. Which rule applies after the first increment? At `x` equal to 1, `x < 2` is still true, so only the loop iteration rule fits.
 
 In the loop iteration rule, executing the body supplies $`\sigma_1`. The recursive premise tests the guard anew in $`\sigma_1`. The command in that premise is syntactically identical to the command at the root. A finite derivation may therefore have several nodes labelled with the same command.
 
@@ -96,8 +98,6 @@ $$`\frac{B(b,\sigma)=\mathsf{true}\quad \sigma\vdash c\Downarrow\sigma'}{\sigma\
 For the left rule the selected command is $`c`, so its given derivation supplies the premise of the conditional rule. The right rule follows by the same calculation with $`d`. Conversely, the single conditional rule is the only rule whose conclusion is a conditional. Inverting a derivation of $`\sigma\vdash I\Downarrow\sigma'` therefore gives a derivation of $`\sigma\vdash k\Downarrow\sigma'` for the selected command $`k`, before we distinguish the two Boolean values.
 
 A rule can be read as a method for checking a proposed result. Consider `if x < y then x := y else y := x` in a state with $`(\sigma(x),\sigma(y))=(2,5)` for distinct names $`x,y`. By A.4 the guard $`x<y` abbreviates $`\neg(y\le x)`. Since $`5\le2` is false, the guard is true, so $`k` is `x := y` and the single conditional rule requires a derivation of $`\sigma\vdash x:=y\Downarrow\sigma'`. Its final state is forced by the assignment rule, with coordinates `(5,5)` and all other names preserved. This reasoning eliminates an incorrect candidate such as `(5,2)` even though that candidate contains the two original integers.
-
-Reading the rules from the bottom upwards does not always give an immediately terminating procedure. To construct a tree for a loop in a known input state, the guard determines which last rule could apply. A true guard still leaves a new loop judgment as a premise. Selecting the correct rule again and again may generate an infinite list of outstanding obligations. An execution judgment demands a finite tree in which all such branches close. By contrast, given a *completed* candidate tree, every node can be checked against its constructor and local guard conditions in a finite traversal.
 
 # Sequencing
 %%%
@@ -128,7 +128,7 @@ Proposition 2.2 states that every derivation of a sequence contains such a state
 
 An intermediate state is hidden by the conclusion even when it contains information absent at both endpoints. For an explicit instance, initialize `x` to zero and execute `x := 1; x := 0`. Both the initial and the final state have zero at `x`. Neither can be used as the witness required by the sequence rule: the conclusion of the first assignment forces one at that coordinate. The hidden state contains exactly the information the second premise must receive.
 
-# A finite loop derivation
+# Loop derivations and nontermination
 %%%
 tag := "ch02-s4"
 %%%
@@ -144,9 +144,13 @@ $$`\frac{B(b,\sigma)=\mathsf{true}\qquad
 
 In the example the derivations ending with the assignment and loop exit rules each have height zero. The derivation joining them by the loop iteration rule has height one. The Boolean tests are side conditions in Definition 2.1.
 
+Building the loop tree above took one iteration. What makes that search stop? To construct a tree for a loop in a known input state, the guard determines which last rule could apply. A true guard still leaves a new loop judgment as a premise. Selecting the correct rule again and again may generate an infinite list of outstanding obligations. An execution judgment demands a finite tree in which all such branches close. By contrast, given a *completed* candidate tree, every node can be checked against its constructor and local guard conditions in a finite traversal.
+
 What would the tree look like for `while true do skip`? Checking the guard says to enter the body. Executing `skip` brings us back to exactly the state where we checked it. Draw one more level and the same unfinished loop appears again. In the tree just above, reaching 1 made `x < 1` false and justified an exit leaf. Here the guard always says to continue. To turn this observation into a proof, imagine someone hands us a finished tree and look at the part that claims to finish the remaining loop.
 
-The relation gives information about terminating executions. Write $`\Omega=\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}`. No finite tree has a conclusion of the form $`\sigma\vdash\Omega\Downarrow\sigma'`. Suppose there were such a tree, and choose one of least height for those endpoints $`\sigma,\sigma'`. Only the loop exit rule and the loop iteration rule conclude a loop judgment. The loop exit rule needs $`B(\mathsf{true},\sigma)=\mathsf{false}`, but the constant has value true, so the last rule is the loop iteration rule. Its body premise is $`\sigma\vdash\mathsf{skip}\Downarrow\sigma_1` for some state $`\sigma_1`. Only the skip rule concludes a skip judgment, so inversion gives $`\sigma_1=\sigma`. Its loop premise is therefore $`\sigma\vdash\Omega\Downarrow\sigma'`, the very same judgment, and by the definition of height its subderivation has smaller height. This contradicts the choice of a tree of least height. As [Session 1, Corollary 1.2](chapter-01/index.html#ch01-s5) anticipated, execution can be deterministic without being total: this loop has no final state, and Session 3 will show that each command has at most one from any given input. Session 5 gives a positive account of the infinite path.
+The relation gives information about terminating executions. Write $`\Omega=\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}`. No finite tree has a conclusion of the form $`\sigma\vdash\Omega\Downarrow\sigma'`. Suppose there were such a tree, and choose one of least height for those endpoints $`\sigma,\sigma'`. Only the loop exit rule and the loop iteration rule conclude a loop judgment. The loop exit rule needs $`B(\mathsf{true},\sigma)=\mathsf{false}`, but the constant has value true, so the last rule is the loop iteration rule. Its body premise is $`\sigma\vdash\mathsf{skip}\Downarrow\sigma_1` for some state $`\sigma_1`. Only the skip rule concludes a skip judgment, so inversion gives $`\sigma_1=\sigma`. Its loop premise is therefore $`\sigma\vdash\Omega\Downarrow\sigma'`, the very same judgment, and by the definition of height its subderivation has smaller height. This contradicts the choice of a tree of least height.
+
+The rules let us follow a state through a terminating command. Proposition 2.2 lets us go back from a completed sequence to the state its two parts share. For `while true do skip`, there is no completed tree to read back: execution need not give a final state for every input. Session 5 will follow such a run one step at a time. First we take up the other question from [Session 1, Corollary 1.2](chapter-01/index.html#ch01-s5). If a tree does give a final state, could another tree for the same command and input give a different one?
 
 # Exercises
 %%%
