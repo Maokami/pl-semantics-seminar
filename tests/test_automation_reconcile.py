@@ -1,7 +1,7 @@
 import os
 import sys
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -58,6 +58,23 @@ class ReconcileTests(unittest.TestCase):
             self.assertTrue(reconcile.needs_translation(head, [], [run]))
             self.assertFalse(reconcile.needs_translation(head, [closed], []))
             self.assertFalse(reconcile.needs_translation(head, [], [dict(run, created_at=closed['closed_at'])]))
+
+    def test_translation_recovery_waits_for_push_after_base_changes(self):
+        committed = datetime(2026, 12, 2, 17, tzinfo=timezone.utc)
+        head = {'sha': 'new', 'commit': {'committer': {'date': committed.isoformat()}}}
+        old_run = {'head_sha': 'old', 'status': 'completed', 'conclusion': 'success',
+                   'created_at': (committed - timedelta(hours=1)).isoformat()}
+        with patch.object(reconcile, 'datetime', wraps=datetime) as clock, patch.object(
+                reconcile, 'api', return_value=head), patch.object(reconcile, 'pages', return_value=[]), patch.object(
+                reconcile, 'history') as history, patch.object(reconcile, 'published_head', return_value=head['sha']), patch.object(
+                reconcile, 'queue', return_value=[3]), patch.object(
+                reconcile, 'input_fingerprint', side_effect=lambda sha: [sha]), patch.dict(os.environ, TEXTBOOK_AI_MODE='auto'):
+            for runs in ([old_run], []):
+                history.side_effect = lambda name, *args, runs=runs: runs if name == reconcile.TRANSLATE else []
+                for age, expected in ((2, []), (10, [(reconcile.TRANSLATE, {})]), (11, [(reconcile.TRANSLATE, {})])):
+                    with self.subTest(runs=runs, age=age):
+                        clock.now.return_value = committed + timedelta(minutes=age)
+                        self.assertEqual(list(reconcile.plan()), expected)
 
     def test_pr70_status_and_followup_receipt(self):
         now = datetime(2026, 12, 2, 18, tzinfo=timezone.utc)

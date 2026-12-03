@@ -326,6 +326,29 @@ class WorkflowRecoveryTests(unittest.TestCase):
         self.assertEqual(set(matrix), {'pages.yml', 'korean-translation.lock.yml', 'maintenance-triage.lock.yml'})
         self.assertEqual(follow['jobs']['plan']['permissions']['deployments'], 'read')
 
+    def test_seminar_completion_wakes_maintenance_status(self):
+        seminar = workflow('seminar-brief.lock.yml')['name']
+        self.assertEqual(workflow('maintenance-status.yml')['on'], {
+            'discussion': {'types': ['created', 'edited', 'answered', 'unanswered', 'category_changed', 'deleted']},
+            'discussion_comment': {'types': ['created', 'edited', 'deleted']},
+            'issues': {'types': ['opened', 'edited', 'reopened', 'closed', 'labeled', 'unlabeled']},
+            'issue_comment': {'types': ['created', 'edited', 'deleted']},
+            'pull_request_target': {
+                'branches': [reconcile.BASE],
+                'types': ['opened', 'edited', 'reopened', 'closed', 'synchronize', 'ready_for_review', 'converted_to_draft'],
+            },
+            'workflow_run': {
+                'workflows': ['Publish textbook', 'Reader feedback checks and decisions', 'Feedback automation tests',
+                              'Continuous reader feedback', 'Continuous Korean translation', 'Continuous issue and PR triage',
+                              seminar],
+                'types': ['completed'],
+            },
+            'schedule': [{'cron': '43 * * * *'}],
+            'workflow_dispatch': {'inputs': {'dry_run': {
+                'description': 'Preview reconciliation decisions', 'type': 'boolean', 'default': 'true',
+            }}},
+        })
+
     def test_r4_checks_latest_run_and_repeats_intake(self):
         now = datetime.now(timezone.utc).isoformat()
         run = {'id': 46928217536, 'head_sha': 'head', 'status': 'completed', 'conclusion': 'failure', 'created_at': now,
@@ -337,6 +360,9 @@ class WorkflowRecoveryTests(unittest.TestCase):
             return {'jobs': [{'name': 'agent', 'conclusion': 'failure', 'steps': [{'name': step, 'conclusion': 'failure'}]}]}
         for mode, recent, expected in [('manual', [run], []), ('auto', [model, run], []), ('auto', [dict(run, head_sha='old')], []),
                                       ('auto', [dict(run, actor={'login': 'editor'})], []), ('auto', [dict(run, event='pull_request')], []),
+                                      ('auto', [dict(run, actor={'login': 'renovate[bot]'})], []),
+                                      ('auto', [dict(run, actor={'login': APP}, run_attempt=2)], []),
+                                      ('auto', [dict(run, actor={'login': APP})], [('rerun', run['id'])]),
                                       ('auto', [dict(run, created_at='2000-01-01T00:00:00Z')], []),
                                       ('auto', [dict(run, status='queued', conclusion=None), run], []),
                                       ('auto', [run, dict(run, id=88)], [('rerun', run['id'])])]:
@@ -393,7 +419,7 @@ class WorkflowRecoveryTests(unittest.TestCase):
             self.assertIn('failed-run', capacity.hold_reason('maintenance-triage', {'HAS_KEY': 'true', 'GITHUB_SHA': 'head'}, now) or '')
 
     def test_closed_translation_blocker_releases_only_newer_receipt(self):
-        head = {'sha': 'same'}
+        head = {'sha': 'same', 'commit': {'committer': {'date': '2026-12-02T16:00:00Z'}}}
         run = {'head_sha': 'same', 'created_at': '2026-12-02T17:00:00Z'}
         issue = {'user': {'login': 'github-actions[bot]'}, 'closed_at': '2026-12-02T17:05:00Z',
                  'body': '<!-- gh-aw-workflow-id: korean-translation -->'}
