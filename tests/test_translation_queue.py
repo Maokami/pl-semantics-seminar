@@ -64,8 +64,8 @@ class QueueTests(unittest.TestCase):
         route = path.split(f'repos/{intake.REPO}/')[1]
         if route == 'issues?state=open':
             return self.issues
-        if route.startswith('pulls?state='):
-            return self.open if 'state=open' in route else self.closed
+        if route.startswith('pulls?state=open'):
+            return self.open
         if route.startswith('issues/comments?since='):
             return self.history
         value = self.data[route]
@@ -73,8 +73,13 @@ class QueueTests(unittest.TestCase):
             raise value
         return value
 
-    def post(self, path, payload=None):
+    def post(self, path, payload=None, *, timeout=None):
         if payload is None:
+            if path.startswith(f'repos/{intake.REPO}/pulls?state=closed'):
+                return self.closed
+            route = path.removeprefix(f'repos/{intake.REPO}/').removesuffix('?per_page=100')
+            if route in self.data:
+                return self.data[route]
             self.assertEqual(path, f'repos/{intake.REPO}/pulls/75')
             return self.pr
         self.assertEqual(path, f'repos/{intake.REPO}/issues/75/comments')
@@ -87,7 +92,10 @@ class QueueTests(unittest.TestCase):
         self.assertIn('state=closed', cmd)
         if self.fail_close:
             raise subprocess.CalledProcessError(1, cmd)
-        self.closed.append(self.open.pop())
+        pr = self.open.pop()
+        self.closed.append(dict(pr, state='closed', closed_at='2026-12-03T04:33:09Z'))
+        self.data['issues/75/events'].append({'actor': dict(BOT, type='Bot'), 'event': 'closed',
+                                            'created_at': self.closed[-1]['closed_at']})
         self.writes.append('close')
 
     def test_pr75_stale_bot_pr_is_superseded(self):
@@ -199,10 +207,18 @@ class QueueTests(unittest.TestCase):
         self.queue.return_value = []
         intake.main()
         self.queue.return_value = [1]
-        self.closed.append(dict(self.pr, body=f'<!-- translation: {self.key} -->'))
+        self.record_closed_decision()
         intake.main()
         self.assertEqual(self.output.read_text(), '')
         self.assertEqual(self.writes, [])
+
+    def record_closed_decision(self):
+        closed_at = '2026-12-03T04:33:09Z'
+        self.closed.append(dict(self.pr, number=74, state='closed', closed_at=closed_at,
+                                body=f'<!-- translation: {self.key} -->'))
+        self.data['issues/74/events'] = [{'actor': dict(HUMAN, type='User'), 'event': 'closed',
+                                        'created_at': closed_at}]
+        self.data['pulls/74/files'] = []
 
     def test_r2_agrees_with_intake(self):
         with patch.object(reconcile, 'queue', return_value=[1]), patch.object(
@@ -211,6 +227,9 @@ class QueueTests(unittest.TestCase):
                 with self.subTest(state=state, author=author), patch.dict(self.pr, user=author):
                     self.fp.return_value = state
                     self.assertEqual(reconcile.needs_translation({'sha': 'new'}, self.open, [{'head_sha': 'old'}]), expected)
+            self.fp.return_value = 'stale'
+            self.record_closed_decision()
+            self.assertFalse(reconcile.needs_translation({'sha': 'new'}, self.open, []))
 
     def test_released_hold_requests_translation(self):
         run = {'head_sha': 'H', 'status': 'completed', 'created_at': '2026-12-03T02:00:00Z'}
@@ -222,7 +241,7 @@ class QueueTests(unittest.TestCase):
                 with self.subTest(age=age, receipts=receipts):
                     self.assertEqual(reconcile.needs_translation({'sha': 'H'}, self.open, runs), expected)
             self.history = []
-            self.closed.append(dict(self.pr, body=f'<!-- translation: {self.key} -->'))
+            self.record_closed_decision()
             self.assertFalse(reconcile.needs_translation({'sha': 'H'}, self.open, []))
 
         with patch.object(reconcile, 'queue', return_value=[]):
@@ -296,8 +315,8 @@ class QueueTests(unittest.TestCase):
 
     def test_recheck_closed_retargeted_or_untrusted_pr(self):
         for change in ({'state': 'closed'}, {'base': {'ref': 'other'}}, {'title': 'Human review requested'}):
-            def read_or_post(path, payload=None):
-                if payload is None:
+            def read_or_post(path, payload=None, *, timeout=None):
+                if path == f'repos/{intake.REPO}/pulls/75':
                     return dict(self.pr, **change)
                 return self.post(path, payload)
 
@@ -320,8 +339,8 @@ class QueueTests(unittest.TestCase):
     def test_recheck_fails_closed_on_changed_head_or_unreadable_pr(self):
         for latest, reason in [(dict(self.pr, head=dict(self.pr['head'], sha='changed')), 'pr-changed'),
                                (ValueError(), 'lookup-error')]:
-            def read_or_post(path, payload=None):
-                if payload:
+            def read_or_post(path, payload=None, *, timeout=None):
+                if path != f'repos/{intake.REPO}/pulls/75':
                     return self.post(path, payload)
                 if isinstance(latest, Exception):
                     raise latest
@@ -349,7 +368,7 @@ class QueueTests(unittest.TestCase):
                 self.assert_waits(reason)
 
     def test_late_revise_keeps_marker_and_stops_selection(self):
-        def post_then_revise(path, payload=None):
+        def post_then_revise(path, payload=None, *, timeout=None):
             result = self.post(path, payload)
             if payload:
                 self.data['issues/75/comments'].append({'user': HUMAN, 'body': '/revise wording'})
@@ -363,8 +382,8 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(self.writes, ['comment'])
 
     def test_ready_at_close_recheck(self):
-        def read_or_post(path, payload=None):
-            if payload is None:
+        def read_or_post(path, payload=None, *, timeout=None):
+            if path == f'repos/{intake.REPO}/pulls/75':
                 return dict(self.pr, draft=False)
             return self.post(path, payload)
 
@@ -393,7 +412,7 @@ class QueueTests(unittest.TestCase):
             self.history = [self.marker(n) for n in (70, 71, 72)]
             self.assertIn('자동 교체 보류 (24시간 교체 상한)', status.render(status.snapshot(), 'now'))
             self.history.clear()
-            self.closed.append(dict(self.pr, body=f'<!-- translation: {self.key} -->'))
+            self.record_closed_decision()
             self.assertIn('선택할 장 없음', status.render(status.snapshot(), 'now'))
             self.closed.clear()
             with patch.object(status, 'queue', return_value=[]):

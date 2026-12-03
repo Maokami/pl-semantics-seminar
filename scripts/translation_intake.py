@@ -40,8 +40,8 @@ MAX_INPUT_BYTES = 256 * 1024
 STAMP_TIMEOUT = 10
 
 
-def bounded_content(path):
-    blob = api(path)
+def bounded_content(path, read=None):
+    blob = (read or api)(path)
     if blob.get('encoding', 'base64') != 'base64' or blob.get('size', 0) > MAX_INPUT_BYTES:
         raise ValueError('Fingerprint input unavailable or too large')
     encoded = blob['content']
@@ -104,7 +104,7 @@ def merged_file(path, status, ancestor, head):
     return merged
 
 
-def merged_stamps(changed_terms, ancestor, head, number, english):
+def stamps_with_terminology(number, english, term_content):
     # Only the trusted checkout supplies executable Python.
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -112,14 +112,7 @@ def merged_stamps(changed_terms, ancestor, head, number, english):
         shutil.copyfile(ROOT / 'translation.py', root / 'translation.py')
         (root / 'PLBook' / f'Ch{number:02}.lean').write_text(english)
         for path in sorted(TERM_FILES):
-            relative = Path(path).relative_to('verso')
-            target = root / relative
-            if path in changed_terms:
-                target.write_bytes(merged_file(path, changed_terms[path], ancestor, head))
-            else:
-                if (ROOT / relative).stat().st_size > MAX_INPUT_BYTES:
-                    raise ValueError('Oversize base terminology')
-                shutil.copyfile(ROOT / relative, target)
+            (root / Path(path).relative_to('verso')).write_bytes(term_content(path))
         output = subprocess.check_output([sys.executable, '-I', str(root / 'translation.py'),
                                           '--chapter', str(number)], text=True, timeout=STAMP_TIMEOUT,
                                          stderr=subprocess.PIPE)
@@ -127,6 +120,18 @@ def merged_stamps(changed_terms, ancestor, head, number, english):
         if not header:
             raise ValueError('Canonical translator returned no fingerprints')
         return header.groups()
+
+
+def merged_stamps(changed_terms, ancestor, head, number, english):
+    def term_content(path):
+        if path in changed_terms:
+            return merged_file(path, changed_terms[path], ancestor, head)
+        local = ROOT / Path(path).relative_to('verso')
+        if local.stat().st_size > MAX_INPUT_BYTES:
+            raise ValueError('Oversize base terminology')
+        return local.read_bytes()
+
+    return stamps_with_terminology(number, english, term_content)
 
 
 def fingerprint(files, pr=None):
@@ -326,19 +331,137 @@ def decide(pending, blocker, opened, selections):
         return None, [], blocked_message(pr, state, reason)
     selection = next(iter(selections), None)
     if selection is None:
-        return None, [], 'Remaining revisions already have closed proposals. A maintainer can reopen one.'
+        return None, [], ('Remaining revisions already have closed proposals. '
+                          f'A maintainer can reopen one or label it {RETRY_LABEL}.')
     replaced = ', '.join(f'#{pr["number"]}' for pr in candidates)
     prefix = f'Superseded {replaced}. ' if replaced else ''
     return selection, candidates, f'{prefix}Selected chapter {selection[0]:02}.'
 
 
+CLOSED_PRS_PER_PAGE = 100
+MAX_CLOSED_PR_PAGES = 10
+MAX_DECISION_REQUESTS = 120
+DECISION_LOOKUP_SECONDS = 30
+RETRY_LABEL = 'translation: retry'
+DECISION_MARKER = re.compile(r'<!-- translation: ([0-9a-f]{64}) -->')
+
+
+class DecisionLookupLimit(Exception):
+    pass
+
+
+def owner_closed(pr, read):
+    events = read(f'repos/{REPO}/issues/{pr["number"]}/events?per_page=100')
+    for event in reversed(events):
+        if event['event'] == 'closed' and event['created_at'] == pr['closed_at']:
+            # Supersession comments can survive an aborted close. The actor
+            # on the current close distinguishes the owner's decision.
+            actor = event.get('actor') or {}
+            return actor.get('type') == 'User' and actor.get('login') == REPO.split('/')[0]
+    return False
+
+
+def proposal_decisions(pr, fingerprints_by_path, read):
+    if (pr['merged_at'] or not trusted_translation(pr)
+            or any(label['name'] == RETRY_LABEL for label in pr.get('labels', []))
+            or not owner_closed(pr, read)):
+        return
+    legacy_keys = DECISION_MARKER.findall(pr['body'] or '')
+    try:
+        files = read(f'repos/{REPO}/pulls/{pr["number"]}/files?per_page=100')
+    except LOOKUP_ERRORS:
+        yield from legacy_keys
+        return
+    changes_terms = any(file['filename'] in TERM_FILES for file in files)
+    if not changes_terms:
+        yield from legacy_keys
+    base_terms = None
+    for file in files:
+        filename = file['filename']
+        if filename not in fingerprints_by_path or file['status'] == 'removed':
+            continue
+        english, english_sha, key = fingerprints_by_path[filename]
+        head = pr['head']['sha']
+        content = bounded_content(f'repos/{REPO}/contents/{filename}?ref={head}', read)
+        header = HEADER.match(content.decode().replace('\r\n', '\n'))
+        if not header or header[1] != english_sha:
+            continue
+        proposal_stamps = header.groups()
+        if changes_terms:
+            # The header confirms the English input, while its vocabulary
+            # reflects the proposal. Recover the intake vocabulary at base.sha.
+            if base_terms is None:
+                base = pr['base'].get('sha')
+                if not base:
+                    raise ValueError('Missing translation proposal base SHA')
+                base_terms = {path: bounded_content(f'repos/{REPO}/contents/{path}?ref={base}', read)
+                              for path in sorted(TERM_FILES)}
+            number = int(Path(filename).stem[2:])
+            proposal_stamps = stamps_with_terminology(number, english, base_terms.__getitem__)
+        if digest(':'.join(proposal_stamps)) == key:
+            yield key
+
+
+def closed_translation_decisions(fingerprints_by_path: dict[str, tuple[str, str, str]]) -> set[str]:
+    path = (f'repos/{REPO}/pulls?state=closed&base=curriculum-v1.2'
+            f'&sort=updated&direction=desc&per_page={CLOSED_PRS_PER_PAGE}')
+    decisions: set[str] = set()
+    pending_keys = {key for _, _, key in fingerprints_by_path.values()}
+    deadline = monotonic() + DECISION_LOOKUP_SECONDS
+    remaining_requests = MAX_DECISION_REQUESTS
+
+    def read(route):
+        nonlocal remaining_requests
+        if remaining_requests <= 0:
+            raise DecisionLookupLimit('request limit')
+        remaining_time = deadline - monotonic()
+        if remaining_time <= 0:
+            raise DecisionLookupLimit('time limit')
+        remaining_requests -= 1
+        try:
+            return api(route, timeout=remaining_time)
+        except subprocess.TimeoutExpired as exc:
+            raise DecisionLookupLimit('time limit') from exc
+
+    try:
+        for page in range(1, MAX_CLOSED_PR_PAGES + 1):
+            closed = read(f'{path}&page={page}')
+            for pr in closed:
+                try:
+                    decisions.update(proposal_decisions(pr, fingerprints_by_path, read))
+                except LOOKUP_ERRORS:
+                    # Preserve decisions verified before an incomplete read.
+                    continue
+                if pending_keys <= decisions:
+                    return decisions
+            if len(closed) < CLOSED_PRS_PER_PAGE:
+                return decisions
+        raise DecisionLookupLimit('page limit')
+    except DecisionLookupLimit as exc:
+        message = f'Closed translation decision lookup reached its {exc}. Unverified decisions were skipped.'
+        print(message, file=sys.stderr)
+        if summary := os.environ.get('GITHUB_STEP_SUMMARY'):
+            with Path(summary).open('a') as stream:
+                print(message, file=stream)
+    except LOOKUP_ERRORS:
+        pass
+    return decisions
+
+
 def available_chapters(pending):
-    # Respect a closed, unmerged proposal for exactly this source and terminology.
-    closed = pages(f'repos/{REPO}/pulls?state=closed&base=curriculum-v1.2')
-    decisions = {m for pr in closed if not pr['merged_at'] and trusted_translation(pr)
-                 for m in re.findall(r'<!-- translation: ([0-9a-f]{64}) -->', pr['body'] or '')}
+    chapters = []
+    fingerprints_by_path = {}
     for n in pending:
-        key = digest(':'.join(stamps(chapter_paths(n)[0].read_text())))
+        english_path, korean = chapter_paths(n)
+        english = english_path.read_text()
+        english_sha, terminology_sha = stamps(english)
+        key = digest(f'{english_sha}:{terminology_sha}')
+        chapters.append((n, key))
+        fingerprints_by_path[korean.relative_to(ROOT.parent).as_posix()] = (english, english_sha, key)
+    if not chapters:
+        return
+    decisions = closed_translation_decisions(fingerprints_by_path)
+    for n, key in chapters:
         if key not in decisions:
             yield n, key
 

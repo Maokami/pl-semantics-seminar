@@ -1,0 +1,106 @@
+{
+  "75": {
+    "pr": {
+      "number": 75,
+      "state": "closed",
+      "title": "[Korean translation] 2장 한국어 번역을 현재 영어 원문에 맞게 갱신",
+      "closed_at": "2026-12-03T04:33:09Z",
+      "merged_at": null,
+      "html_url": "https://github.com/Maokami/programming-languages/pull/75",
+      "body": "<!-- gh-aw-workflow-id: korean-translation -->",
+      "user": {
+        "login": "github-actions[bot]",
+        "type": "Bot"
+      },
+      "head": {
+        "sha": "10c8387d01cdb8df67ec2172954ccefbb2869352",
+        "ref": "translation/ch02-ko-be0c0a9f1f76d816",
+        "repo": {
+          "full_name": "Maokami/programming-languages"
+        }
+      },
+      "base": {
+        "ref": "curriculum-v1.2"
+      }
+    },
+    "events": [
+      {
+        "event": "closed",
+        "created_at": "2026-12-03T04:33:09Z",
+        "actor": {
+          "login": "Maokami",
+          "type": "User"
+        }
+      }
+    ],
+    "files": [
+      {
+        "filename": "verso/PLBook/Translations/Ch02.lean",
+        "status": "modified",
+        "sha": "2c9d5bf737d852190e051d7a30cbf851dd50e28e"
+      }
+    ],
+    "content": {
+      "encoding": "base64",
+      "size": 24602,
+      "content": "LS0gRW5nbGlzaCBTSEEtMjU2OiA3OWNlZThmMmEzNzkxYTU2ZDBiYjE0MGI5YzdmY2MxMjNhOTg1ODYyMmEzMWM5ZDQ5MDIzYjk5OTY1Y2VhZWNhCi0tIFRlcm1pbm9sb2d5IFNIQS0yNTY6IGM0NGRkNTEyYTAyZTJhOTNmMTU0NjNmYzMxNWNmZTZkZTFhMjRmY2E5ZDY3MjFiZGY2OTIwNmY0NzZkOTc2ODYK"
+    },
+    "run_head": "64d11bd5e098a79e515f3a164e173ab07054d387"
+  },
+  "70": {
+    "pr": {
+      "number": 70,
+      "state": "closed",
+      "title": "[Korean translation] 2장 한국어 번역 갱신: 현재 영어 정본(2–3장 교정, #69) 반영",
+      "closed_at": "2026-12-03T01:15:51Z",
+      "merged_at": "2026-12-03T01:15:50Z",
+      "html_url": "https://github.com/Maokami/programming-languages/pull/70",
+      "body": "<!-- gh-aw-workflow-id: korean-translation -->",
+      "user": {
+        "login": "github-actions[bot]",
+        "type": "Bot"
+      },
+      "head": {
+        "sha": "425ef237b99738247ce646286866a673f66bfa21",
+        "ref": "translation/ch02-ko-sync-0cb5bdacbf369cde",
+        "repo": {
+          "full_name": "Maokami/programming-languages"
+        }
+      },
+      "base": {
+        "ref": "curriculum-v1.2"
+      }
+    },
+    "events": [
+      {
+        "event": "merged",
+        "created_at": "2026-12-03T01:15:50Z",
+        "actor": {
+          "login": "github-actions[bot]",
+          "type": "Bot"
+        }
+      },
+      {
+        "event": "closed",
+        "created_at": "2026-12-03T01:15:51Z",
+        "actor": {
+          "login": "github-actions[bot]",
+          "type": "Bot"
+        }
+      }
+    ],
+    "files": [
+      {
+        "filename": "verso/PLBook/Translations/Ch02.lean",
+        "status": "modified",
+        "sha": "a8d383467fa4e4ed1026b0233fbb4f35a2ed32f5"
+      }
+    ],
+    "content": {
+      "encoding": "base64",
+      "size": 24463,
+      "content": "LS0gRW5nbGlzaCBTSEEtMjU2OiA3NzliNDE3YmVlYmE1ZmZkMjA2ZDQ2NmU0ZWRhNmQ0ZmQxODg1MmNlZjg4YmY2YzJmNDU0YzkwOGI2OTJhNDAyCi0tIFRlcm1pbm9sb2d5IFNIQS0yNTY6IGM0NGRkNTEyYTAyZTJhOTNmMTU0NjNmYzMxNWNmZTZkZTFhMjRmY2E5ZDY3MjFiZGY2OTIwNmY0NzZkOTc2ODYK"
+    },
+    "run_head": "8c44c251946c8a02e0dac6e52197849e626d5dfb"
+  }
+}
