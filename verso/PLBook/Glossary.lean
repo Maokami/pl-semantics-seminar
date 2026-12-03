@@ -290,12 +290,12 @@ number := false
   * infinite path
   * 무한 경로
   * A sequence of configurations indexed by the natural numbers, with a transition at each successive pair.
-  * Session 5 · [§5.3](chapter-05/index.html#ch05-s3)
+  * Session 5 · [§5.4](chapter-05/index.html#ch05-s3)
 *
   * progress
   * 진행
   * Every configuration whose command is different from skip has a successor.
-  * Session 5 · [§5.2](chapter-05/index.html#ch05-s2)
+  * Session 5 · [§5.3](chapter-05/index.html#ch05-progress)
 *
   * residual command
   * 잔여 명령
@@ -310,7 +310,7 @@ number := false
   * coinduction
   * 공귀납법
   * To establish an infinite IMP path, exhibit a set containing its start in which each configuration has a successor in the set.
-  * Session 5 · [§5.3](chapter-05/index.html#ch05-s3)
+  * Session 5 · [§5.4](chapter-05/index.html#ch05-s3)
 *
   * transition
   * 전이
@@ -319,8 +319,8 @@ number := false
 *
   * diverge / divergence
   * 발산하다 / 발산
-  * An infinite path starts at the configuration (IMP, §5.3; the machine, B.9). For a term: no normal form is reachable under the given strategy (Definition 23.3).
-  * Session 5 · [§5.3](chapter-05/index.html#ch05-s3)
+  * An infinite path starts at the configuration (IMP, §5.4; the machine, B.9). For a term: no normal form is reachable under the given strategy (Definition 23.3).
+  * Session 5 · [§5.4](chapter-05/index.html#ch05-s3)
 *
   * path lifting
   * 경로 올리기
