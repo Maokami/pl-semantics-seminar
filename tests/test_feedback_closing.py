@@ -113,9 +113,17 @@ class ClosingIssuesTests(unittest.TestCase):
         }
         return self.blobs[key]
 
-    def expected_body(self, *numbers):
-        links = '\n'.join(f'Closes #{number}' for number in numbers)
-        return f'{self.original}\n\n{MANAGED}\n\n{START}\n{links}\n{END}'
+    def expected_body(self, *numbers, covered=(), changed=()):
+        parts = []
+        if covered:
+            parts.append('<!-- reader-closes:covered ' + ' '.join(map(str, covered)) + ' -->')
+        if numbers:
+            parts.append('<!-- reader-closes:linked ' + ' '.join(map(str, numbers)) + ' -->')
+            parts.append('\n'.join(f'Closes #{number}' for number in numbers))
+        parts.extend(f'Issue #{number}의 내용이나 댓글이 검토 뒤 바뀌어 자동 연결에서 제외했습니다. '
+                     '최신 내용을 확인하고 필요하면 PR 보완을 요청하세요.' for number in changed)
+        content = '\n\n'.join(parts)
+        return f'{self.original}\n\n{MANAGED}\n\n{START}\n{content}\n{END}'
 
     def test_creates_one_block_for_pr_85_and_replay_is_idempotent(self):
         self.run_plan()
@@ -146,20 +154,88 @@ class ClosingIssuesTests(unittest.TestCase):
         self.assertEqual(self.patches[-1], self.expected_body(82))
 
     def test_does_not_duplicate_existing_keyword_in_original_pr_body(self):
-        original_with_keyword = 'Closes #82\n\n' + self.original
-        self.pr['body'] = original_with_keyword
+        prefix = 'Closes #82\n\n'
+        self.pr['body'] = prefix + self.original
         self.run_plan()
-        self.assertEqual(self.patches, [original_with_keyword + '\n\n' + MANAGED])
-        self.pr['body'] = self.pr['body'].removeprefix('Closes #82\n\n')
+        self.assertEqual(self.patches, [prefix + self.expected_body(covered=(82,))])
+        self.pr['body'] = self.pr['body'].removeprefix(prefix)
         self.run_plan(synchronize=True)
-        self.assertEqual(self.patches, [original_with_keyword + '\n\n' + MANAGED])
+        self.assertEqual(self.patches, [prefix + self.expected_body(covered=(82,))])
 
     def test_does_not_duplicate_case_insensitive_qualified_keyword_in_prose(self):
-        self.pr['body'] = f'This FIXES: {feedback.REPO}#82.\n\n' + self.original
-        expected = self.pr['body'] + '\n\n' + MANAGED
+        prefix = f'This FIXES: {feedback.REPO}#82.\n\n'
+        self.pr['body'] = prefix + self.original
         self.run_plan()
         self.run_plan()
-        self.assertEqual(self.patches, [expected])
+        self.assertEqual(self.patches, [prefix + self.expected_body(covered=(82,))])
+
+    def test_new_eligible_issue_is_linked_even_after_owner_removes_prose_keyword(self):
+        prefix = 'Closes #82\n\n'
+        self.pr['body'] = prefix + self.original
+        other = self.add_record('issues', 9, 'no-change')
+        self.run_plan()
+        self.pr['body'] = self.pr['body'].removeprefix(prefix)
+        other['disposition'] = 'change'
+        self.run_plan(synchronize=True)
+        self.run_plan(synchronize=True)
+        self.assertEqual(self.patches, [prefix + self.expected_body(covered=(82,)),
+                                        self.expected_body(9, covered=(82,))])
+
+    def test_new_eligible_issue_is_linked_alongside_existing_prose_keyword(self):
+        prefix = 'Closes #82\n\n'
+        self.pr['body'] = prefix + self.original
+        self.run_plan()
+        self.add_record('issues', 9, 'change')
+        self.run_plan(synchronize=True)
+        self.assertEqual(self.patches, [prefix + self.expected_body(covered=(82,)),
+                                        prefix + self.expected_body(9, covered=(82,))])
+
+    def test_removing_the_whole_block_still_opts_out_with_prose_keyword_present(self):
+        prefix = 'Closes #82\n\n'
+        self.pr['body'] = prefix + self.original
+        self.add_record('issues', 9, 'change')
+        self.run_plan()
+        self.assertEqual(self.patches, [prefix + self.expected_body(9, covered=(82,))])
+        self.pr['body'] = f'{prefix}{self.original}\n\n{MANAGED}'
+        self.run_plan(synchronize=True)
+        self.assertEqual(self.patches, [prefix + self.expected_body(9, covered=(82,))])
+
+    def test_owner_can_delete_managed_link_leaving_covered_marker(self):
+        self.pr['body'] = 'Closes #82\n\n' + self.original
+        self.add_record('issues', 9, 'change')
+        self.run_plan()
+        self.pr['body'] = self.pr['body'].replace('Closes #9\n', '')
+        self.run_plan(synchronize=True)
+        self.assertEqual(len(self.patches), 1)
+
+        self.add_record('issues', 12, 'change')
+        self.run_plan(synchronize=True)
+        self.run_plan(synchronize=True)
+        self.assertEqual(len(self.patches), 2)
+        self.assertIn('Closes #12', self.patches[-1])
+        self.assertNotIn('Closes #9', self.patches[-1])
+
+    def test_owner_can_delete_managed_link_leaving_snapshot_notice(self):
+        self.add_record('issues', 9, 'change')
+        self.issues[82]['body'] += '\nMore details from the reader.'
+        self.run_plan()
+        self.assertIn('자동 연결에서 제외했습니다', self.pr['body'])
+        self.pr['body'] = self.pr['body'].replace('Closes #9\n', '')
+        self.run_plan(synchronize=True)
+        self.assertEqual(len(self.patches), 1)
+
+    def test_changed_issue_with_prose_keyword_warns_that_merge_still_closes_it(self):
+        prefix = 'Closes #82\n\n'
+        self.pr['body'] = prefix + self.original
+        self.run_plan()
+        self.issues[82]['body'] += '\nMore details from the reader.'
+        self.run_plan(synchronize=True)
+        self.run_plan(synchronize=True)
+        self.assertEqual(len(self.patches), 2)
+        self.assertTrue(self.pr['body'].startswith(prefix))
+        self.assertIn('본문의 다른 위치에 종료 키워드가 남아 있어 병합하면 이 Issue가 닫힙니다.', self.pr['body'])
+        self.assertIn('원치 않으면 그 줄을 지우세요.', self.pr['body'])
+        self.assertNotIn('자동 연결에서 제외했습니다', self.pr['body'])
 
     def test_matches_current_snapshot_of_actual_app_pr(self):
         sample = self.snapshots['91']
@@ -172,7 +248,9 @@ class ClosingIssuesTests(unittest.TestCase):
         self.pr['body'] = self.original
         self.run_plan()
         self.run_plan(synchronize=True)
-        self.assertEqual(self.patches, [live_body])
+        expected = live_body.replace(f'{START}\nCloses #87',
+                                     f'{START}\n<!-- reader-closes:linked 87 -->\n\nCloses #87')
+        self.assertEqual(self.patches, [expected])
 
     def test_excludes_an_issue_without_textbook_feedback_label(self):
         self.add_record('issues', 12, 'change')
@@ -195,17 +273,33 @@ class ClosingIssuesTests(unittest.TestCase):
         self.run_plan()
         self.issues[82]['body'] += '\nMore details from the reader.'
         self.run_plan(synchronize=True)
-        self.assertEqual(self.patches, [self.expected_body(82), self.original])
+        self.assertEqual(self.patches, [self.expected_body(82), self.expected_body(changed=(82,))])
         # The existing opt-in publication path still checks the deployed record.
         self.issues[82]['labels'].append({'name': actions.CLOSE_LABEL})
         actions.close_published_issue({'merged_at': '2026-12-03'}, 82, [self.record])
-        self.assertEqual(self.patches, [self.expected_body(82), self.original])
+        self.assertEqual(self.patches, [self.expected_body(82), self.expected_body(changed=(82,))])
+
+    def test_human_comment_replaces_link_with_one_stable_notice(self):
+        self.add_record('issues', 9, 'change')
+        self.run_plan()
+        self.comments[82].append({
+            'id': 42, 'user': {'login': 'Maokami', 'type': 'User'}, 'body': 'PR 확인 중입니다.',
+        })
+        self.run_plan(synchronize=True)
+        self.run_plan(synchronize=True)
+        self.assertEqual(self.patches, [self.expected_body(9, 82), self.expected_body(9, changed=(82,))])
+        self.comments[82].pop()
+        self.run_plan(synchronize=True)
+        self.assertEqual(self.patches[-1], self.expected_body(9, 82))
 
     def test_skips_issue_when_lookup_fails(self):
         self.add_record('issues', 12, 'change')
         self.failed_routes.add('issues/12')
         self.run_plan()
         self.assertEqual(self.patches, [self.expected_body(82)])
+        self.failed_routes.clear()
+        self.run_plan(synchronize=True)
+        self.assertEqual(self.patches, [self.expected_body(82), self.expected_body(12, 82)])
 
     def test_excludes_issue_when_comment_lookup_fails(self):
         self.run_plan()
@@ -240,7 +334,7 @@ class ClosingIssuesTests(unittest.TestCase):
     def test_creates_block_in_empty_body(self):
         self.pr['body'] = None
         self.run_plan()
-        self.assertEqual(self.patches, [f'{MANAGED}\n\n{START}\nCloses #82\n{END}'])
+        self.assertEqual(self.patches, [f'{MANAGED}\n\n{START}\n<!-- reader-closes:linked 82 -->\n\nCloses #82\n{END}'])
 
     def test_does_not_overwrite_a_newer_body_or_use_records_from_an_old_head(self):
         for changes in ({'body': 'new text'}, {'head': {**self.pr['head'], 'sha': 'later'}},

@@ -18,6 +18,8 @@ CLOSES_BLOCK = re.compile(
     rf'(?:\r?\n\r?\n|\A){CLOSES_MANAGED}\r?\n\r?\n{CLOSES_START}\r?\n'
     rf'(?P<links>.*?)^{CLOSES_END}(?=\r?$)', re.M | re.S,
 )
+CLOSES_TRACKED = re.compile(r'^<!-- reader-closes:(covered|linked) ([1-9][0-9]*(?: [1-9][0-9]*)*) -->\r?$', re.M)
+CLOSES_LINE = re.compile(r'^Closes #([1-9][0-9]*)[ \t]*\r?$', re.M)
 CLOSING_KEYWORD = re.compile(
     r'(?<![\w/])(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):?[ \t]+'
     rf'(?:{re.escape(REPO)})?#([1-9][0-9]*)\b', re.I,
@@ -30,7 +32,7 @@ NON_PROSE = re.compile(
 
 
 def closing_refs(pr, records):
-    """Return eligible issue numbers, or None when the PR body is out of scope."""
+    """Return eligible and changed issue numbers, or None for an out-of-scope PR."""
     if (not automation_author(pr) or not trusted_proposal(pr)
             or pr['state'] != 'open' or pr['base']['ref'] != 'curriculum-v1.2'
             or (pr['head'].get('repo') or {}).get('full_name') != REPO):
@@ -39,27 +41,45 @@ def closing_refs(pr, records):
     for record in records:
         if record['kind'] == 'issue':
             by_issue[int(record['number'])].append(record)
-    return sorted(number for number, reviews in by_issue.items()
-                  if all(review['disposition'] == 'change' for review in reviews)
-                  and matches_open_feedback_issue(number, reviews))
+    eligible, changed = [], []
+    for number in sorted(by_issue):
+        reviews = by_issue[number]
+        if any(review['disposition'] != 'change' for review in reviews):
+            continue
+        current = open_feedback_issue_key(number)
+        if current is None:
+            continue
+        if any(review['key'] == current for review in reviews):
+            eligible.append(number)
+        else:
+            changed.append(number)
+    return eligible, changed
 
 
-def matches_open_feedback_issue(number, reviews):
+def open_feedback_issue_key(number):
     path = f'repos/{REPO}/issues/{number}'
     try:
         issue = api(path)
         if (not issue or 'pull_request' in issue or issue.get('state') != 'open'
                 or not any(label.get('name') == 'textbook feedback' for label in issue.get('labels', []))):
-            return False
+            return None
         comments = pages(f'{path}/comments')
     except (subprocess.CalledProcessError, ValueError, RuntimeError):
         print(f'Skipping closing link for issue #{number}: issue or comments could not be read.')
-        return False
-    current = snapshot('issue', issue, comments)['key']
-    return any(review['key'] == current for review in reviews)
+        return None
+    return snapshot('issue', issue, comments)['key']
 
 
-def sync_closing_block(pr, numbers):
+def closing_notice(number, prose_linked):
+    reason = f'Issue #{number}의 내용이나 댓글이 검토 뒤'
+    if prose_linked:
+        return (f'{reason} 바뀌었습니다. 본문의 다른 위치에 종료 키워드가 남아 있어 병합하면 이 Issue가 닫힙니다. '
+                '원치 않으면 그 줄을 지우세요.')
+    return (f'{reason} 바뀌어 자동 연결에서 제외했습니다. '
+            '최신 내용을 확인하고 필요하면 PR 보완을 요청하세요.')
+
+
+def sync_closing_block(pr, numbers, changed):
     body = pr.get('body') or ''
     block = CLOSES_BLOCK.search(body)
     # The marker survives a maintainer removing the block or its closing lines.
@@ -67,13 +87,34 @@ def sync_closing_block(pr, numbers):
         return
     outside = CLOSES_BLOCK.sub('', body, count=1)
     existing = {int(number) for number in CLOSING_KEYWORD.findall(NON_PROSE.sub(' ', outside))}
-    links = '\n'.join(f'Closes #{number}' for number in numbers if number not in existing)
+    previous_content = block['links'] if block else ''
+    tracked = {kind: {int(number) for number in ids.split()}
+               for kind, ids in CLOSES_TRACKED.findall(previous_content)}
+    visible_links = {int(number) for number in CLOSES_LINE.findall(previous_content)}
+    # A tracked link missing from the body was removed by the maintainer. Keep
+    # remembering it, but drop links the automation itself no longer selects.
+    removed = tracked.get('linked', set()) - visible_links
+    covered = tracked.get('covered', set())
+    # Remember which links came from prose even if the maintainer deletes their keywords.
+    covered.update(existing.intersection(numbers))
+    links = set(numbers) - covered - removed
+    parts = []
+    for kind, ids in (('covered', covered), ('linked', links | removed)):
+        if ids:
+            parts.append(f'<!-- reader-closes:{kind} ' + ' '.join(map(str, sorted(ids))) + ' -->')
+    if links:
+        parts.append('\n'.join(f'Closes #{number}' for number in sorted(links)))
+    parts.extend(closing_notice(number, number in existing) for number in changed)
     updated = outside
-    if numbers:
+    if parts:
         separator = '\n\n' if outside else ''
-        updated += separator + CLOSES_MANAGED
-        if links:
-            updated += f'\n\n{CLOSES_START}\n{links}\n{CLOSES_END}'
+        content = '\n\n'.join(parts)
+        # Removing a link line can leave blank lines. Preserve that edit when
+        # the remaining block already expresses the desired state.
+        if [line for line in previous_content.splitlines() if line.strip()] == [
+                line for line in content.splitlines() if line.strip()]:
+            return
+        updated += f'{separator}{CLOSES_MANAGED}\n\n{CLOSES_START}\n{content}\n{CLOSES_END}'
     if updated.replace('\r\n', '\n') == body.replace('\r\n', '\n'):
         return
     path = f'repos/{REPO}/pulls/{pr["number"]}'
@@ -215,9 +256,9 @@ def notify(pr, published=False, revision=None):
     records = proposal_records(pr)
     if not published:
         # Reconcile links before the separate notification lookups can fail.
-        numbers = closing_refs(pr, records)
-        if numbers is not None:
-            sync_closing_block(pr, numbers)
+        refs = closing_refs(pr, records)
+        if refs is not None:
+            sync_closing_block(pr, *refs)
     by_source, deployed_records = {}, []
     for record in records:
         if published:
