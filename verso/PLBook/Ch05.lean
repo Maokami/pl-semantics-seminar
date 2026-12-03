@@ -46,15 +46,28 @@ The assignment and two applications of lifting justify one step of the whole com
 tag := "ch05-s2"
 %%%
 
-A finite path $`p\to^*q` either takes zero steps with $`p=q`, or has a first step $`p\to r` and a finite tail $`r\to^*q`. Write $`p\to^n q` when there are configurations $`p_0,\ldots,p_n` with $`p_0=p`, $`p_n=q` and $`p_i\to p_{i+1}` for every $`0\le i<n`. The natural number $`n` counts edges.
-
-Length zero gives reflexivity. Concatenation adds path lengths and gives transitivity. Termination from $`\langle c,\sigma\rangle` with result $`\sigma'` means $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`.
-
 *Example 5.2.* Let $`a` abbreviate `x := 2`, $`d` abbreviate `y := x`, with $`x \neq y`, and put $`\sigma_1 = \sigma\left\lbrack {x\mapsto 2} \right\rbrack`, $`\sigma' = \sigma_1\left\lbrack {y\mapsto 2} \right\rbrack`. The complete path is
 
 $$`\left\langle {a\ \text{;}\ d,\sigma} \right\rangle\rightarrow\left\langle {\mathsf{skip}\text{;}\ d,\sigma_1} \right\rangle\rightarrow\left\langle {d,\sigma_1} \right\rangle\rightarrow\left\langle {\mathsf{skip},\sigma'} \right\rangle.`
 
-The middle step changes the remaining syntax and leaves the state unchanged. A finite prefix that stops at $`\left\langle {d,\sigma_1} \right\rangle` has yet to execute the second assignment.
+The first edge lifts the assignment step of $`a`. The second discards skip without changing the state. The third executes $`d`, which reads 2 from $`x`. The big-step tree for the same command has two assignment leaves and one sequence root.
+
+Each arrow in the example is an *edge* of the path. We can describe a finite path either by its construction or by counting its edges. The following rules define $`p\to^*q`: stay at $`p`, or take a first step and follow a finite path from its successor.
+
+$$`\frac{}{p\to^*p}\qquad\frac{p\to r\quad r\to^*q}{p\to^*q}`
+
+Write $`p\to^n q` when there are configurations $`p_0,\ldots,p_n` with $`p_0=p`, $`p_n=q` and $`p_i\to p_{i+1}` for every $`0\le i<n`. Thus $`n` counts edges and the list contains $`n+1` configurations.
+
+*Lemma 5.4 (Length of a finite path).* For all configurations $`p,q`, $`p\to^*q\iff\exists n\in\mathbb N,\ p\to^n q`.
+
+*Proof.* The two directions use different induction hypotheses.
+
+1. Given a derivation $`D:p\to^*q`, prove $`\exists n,\ p\to^n q` by induction on $`D`. The zero-step rule gives the one-entry list $`p` of length zero in edges. For the other rule the tail hypothesis supplies a list from $`r` to $`q` with $`j` edges. Prepending $`p\to r` gives $`j+1` edges.
+2. Given a length, induct on $`n` with property $`\forall p,q,\ p\to^n q\Rightarrow p\to^*q`. At zero the endpoints agree, so use the zero-step rule. At $`j+1` remove $`p\to r`. The hypothesis quantifies over the starting point precisely so that we can apply it at $`r`. It gives $`r\to^*q` from the remaining $`j` edges. Reattach the first step with the second rule. $`\square`
+
+*Definition 5.2a (Termination).* Command $`c` terminates from $`\sigma` with result $`\sigma'` when $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`. Example 5.2 reaches skip after three steps. Stopping after two would give a finite path, but its residual command $`d` still has work to do.
+
+The zero-step rule makes $`\to^*` reflexive. Joining paths at a common configuration makes it transitive and adds their lengths. For example, `if true then (x := 2; y := x) else skip` selects its then branch in one step. At that point both the command and the state match the start of Example 5.2. Joining the paths gives four edges and five configurations. Cutting after the second edge instead leaves $`\langle\mathsf{skip};d,\sigma_1\rangle` at the cut.
 
 *Lemma 5.3 (Progress of commands).* For every command and state, either the command is skip or the configuration can step. In particular, a non-skip command always has a successor.
 
@@ -71,16 +84,6 @@ For skip the equality in the first alternative holds. An assignment can step by 
 An irreducible configuration has no successor. An irreducible configuration with a residual command other than skip would be *stuck*. The lemma excludes stuck configurations for this grammar.
 
 Progress gives a successor. Determinacy of a step says that there is at most one successor. Command determinacy in [Theorem 3.2](chapter-03/index.html#ch03-s2) compares the final states of complete executions. The loop in §5.3 always has exactly one next step. It therefore satisfies progress and step determinacy, and the absence of a final state is consistent with command determinacy. Extending the language with a partial expression such as integer division would require a decision about division by zero and a new progress argument.
-
-For a one-edge example, an assignment steps directly to skip. Its two endpoint configurations form a sequence with two entries. The following lemma relates the two path notations even when no length is given.
-
-*Lemma 5.4 (Length of a finite path).* For all configurations $`p,q`, $`p\to^*q\iff\exists n\in\mathbb N,\ p\to^n q`.
-
-*Proof.* For the forward implication induct on the finite-path derivation $`D:p\to^*q`, with $`P(D)\coloneqq\exists n,\ p\to^n q`. In the zero-step case take $`n=0`. In the step case the tail hypothesis gives $`r\to^j q` for some $`j`. Put the first edge $`p\to r` before that sequence to obtain $`p\to^{j+1}q`. For the converse, induct on $`n` with property $`Q(n)\coloneqq\forall p,q,\ (p\to^n q)\Rightarrow(p\to^*q)`. At zero the endpoints agree. At $`j+1` remove the first edge. Apply $`Q(j)` to the remaining sequence from $`r` to $`q` and reattach $`p\to r` by the finite-path step rule. $`\square`
-
-There are two different closures in common use. Allowing zero steps means that skip terminates from every state even though it has no successor. Requiring at least one step would omit precisely such zero-length runs. A nonempty path may also return to its starting point if the transition system has a cycle. Therefore testing whether endpoints differ cannot decide which closure a given piece of evidence inhabits. One must retain the length or at least a first edge.
-
-For a concrete use of concatenation, suppose a path takes a conditional with a true guard to its then branch in one step, and a second path runs that branch to skip in three steps. Their join is valid only when the first state and residual at the cut match the starting state and residual of the second path. Removing one of the two copies of the cut configuration leaves five configurations and four edges. Cutting the resulting path after its second edge is equally legitimate, but the new cut point might fall *inside* an assignment sequence. Path decomposition is determined by a chosen position; decomposing a big-step derivation instead follows its last rule.
 
 # Infinite paths
 %%%
