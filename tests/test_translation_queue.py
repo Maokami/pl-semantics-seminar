@@ -529,7 +529,12 @@ class QueueTests(unittest.TestCase):
                     os.environ, GITHUB_ACTOR='maintainer', GITHUB_EVENT_NAME='workflow_dispatch', GITHUB_SHA='dashboard'):
                 board_clock.now.return_value = reconcile_clock.now.return_value = now
                 display = status.render(status.snapshot(), 'now')
-                self.assertEqual(reconcile.needs_translation({'sha': 'H'}, self.open, [run]), requested)
+                admitted = False
+                errors = []
+                with reconcile.isolate('Translation queue', errors):
+                    admitted = reconcile.needs_translation({'sha': 'H'}, self.open, [run])
+                self.assertEqual(admitted, requested)
+                self.assertEqual(errors, ['Translation queue'] if outage else [])
                 self.assertIn(expected, display)
                 self.assertEqual(available in display, requested)
 
