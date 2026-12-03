@@ -9,11 +9,15 @@ tag := "ch03"
 file := "chapter-03"
 %%%
 
-Run `x := 1; x := 2` twice, resetting every variable to its starting value between runs. Could one run finish with 2 at `x` and the other with 1? The instructions seem to settle the question. But Session 2 described execution by rules: a final state counts as an answer whenever we can build a tree for it. What keeps two trees for the same input from giving different answers?
+Can two trees for the same command and input give different final states? For expressions, [Session 1, Theorem 1.1](chapter-01/index.html#ch01-s5) tied every derivation to the value of the function $`\mathrm{eval}`. Corollary 1.2 then gave exactly one result for each expression and state. For commands we have rules for building execution trees, and some inputs have no final state at all. We must look at the rules themselves to see whether they force two trees to agree.
+
+Run `x := 1; x := 2` twice, resetting every variable to its starting value between runs. Could one run finish with 2 at `x` and the other with 1? The assignments suggest a single answer. Would we expect that of every command we could add to IMP?
 
 Imagine extending IMP with `choose c or d`. One rule lets a tree for `c` supply the result, and another lets a tree for `d` supply it. Both branches start in the same state. If they finish in different states, each of those states is an answer allowed by the rules for the very same command. Exercise 3.2 asks you to find branches that make this happen.
 
 For IMP itself we want to establish *determinacy*: whenever two executions of the same command start in the same state and both finish, they agree on every final value. We can test this claim on a sequence by placing its two trees side by side. Each tree has a place in the middle where its first command hands a state to its second. How do we know the two handoffs agree?
+
+This session proves determinacy by comparing two trees. We read the second tree backwards to recover its premises, then use the height of the first tree to justify induction even when the command is a loop. Keeping the final state of the second tree free to vary lets us compare the intermediate states first and the final states next. We conclude by asking what uniqueness tells us about a command that might run forever.
 
 # Induction over evidence
 %%%
@@ -114,7 +118,7 @@ tag := "ch03-s3"
 
 Consider $`x\neq y` and the command `x := y; y := x + 1`. Take two states $`\sigma` and $`\sigma'` with $`\sigma(y)=\sigma'(y)=5`. Both executions end with 5 at $`x` and 6 at $`y`. If $`\sigma` and $`\sigma'` differ at a third variable $`z`, the final states also differ at $`z`. So "the same initial state" in Theorem 3.2 means equality of complete functions.
 
-Determinacy states that there is *at most one* final state. As [Session 1, Corollary 1.2](chapter-01/index.html#ch01-s5) called the evaluation judgment deterministic, we call a command *deterministic* when it has at most one final state from each initial state. Theorem 3.2 says that every IMP command is deterministic. For example, let $`\Omega=\mathsf{while\ true\ do\ skip}`. The least-height argument in [Session 2, §2.4](chapter-02/index.html#ch02-s4) proves that this loop has no terminating derivation. From each initial state, its set of final states is empty, so it has at most one final state. This is the distinction anticipated by Corollary 1.2: command execution is deterministic, but it is not total. In Session 1, agreement with the total function $`\mathrm{eval}` gave both properties for expressions. Here Theorem 3.2 establishes uniqueness directly from the execution rules.
+Determinacy states that there is *at most one* final state. As [Session 1, Corollary 1.2](chapter-01/index.html#ch01-s5) called the evaluation judgment deterministic, we call a command *deterministic* when it has at most one final state from each initial state. Theorem 3.2 says that every IMP command is deterministic. For example, let $`\Omega=\mathsf{while\ true\ do\ skip}`. The least-height argument in [Session 2, §2.4](chapter-02/index.html#ch02-s4) proves that this loop has no terminating derivation. From each initial state, its set of final states is empty, so it has at most one final state. This is the distinction anticipated by Corollary 1.2: command execution is deterministic, but it is not total.
 
 A *partial function* from states to states gives at most one output for each input. At some inputs it may give none. Its *graph* is the set of its input–output pairs. Fix a command $`c`. By Theorem 3.2, for each state $`\sigma` the set of states $`\sigma'` with $`\sigma\vdash c\Downarrow\sigma'` is empty or has one element. So the pairs $`(\sigma,\sigma')` with $`\sigma\vdash c\Downarrow\sigma'` form the graph of a partial function. At $`\sigma` take the unique $`\sigma'` if there is one, and leave the function undefined otherwise.
 
