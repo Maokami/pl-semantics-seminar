@@ -65,7 +65,7 @@ Write $`p\to^n q` when there are configurations $`p_0,\ldots,p_n` with $`p_0=p`,
 1. Given a derivation $`D:p\to^*q`, prove $`\exists n,\ p\to^n q` by induction on $`D`. The zero-step rule gives the one-entry list $`p` of length zero in edges. For the other rule the tail hypothesis supplies a list from $`r` to $`q` with $`j` edges. Prepending $`p\to r` gives $`j+1` edges.
 2. Given a length, induct on $`n` with property $`\forall p,q,\ p\to^n q\Rightarrow p\to^*q`. At zero the endpoints agree, so use the zero-step rule. At $`j+1` remove $`p\to r`. The hypothesis quantifies over the starting point precisely so that we can apply it at $`r`. It gives $`r\to^*q` from the remaining $`j` edges. Reattach the first step with the second rule. $`\square`
 
-*Definition 5.2a (Termination).* Command $`c` terminates from $`\sigma` with result $`\sigma'` when $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`. Example 5.2 reaches skip after three steps. Stopping after two would give a finite path, but its residual command $`d` still has work to do.
+*Definition 5.6 (Termination).* Command $`c` terminates from $`\sigma` with result $`\sigma'` when $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`. Example 5.2 reaches skip after three steps. Stopping after two would give a finite path, but its residual command $`d` still has work to do.
 
 The zero-step rule makes $`\to^*` reflexive. Joining paths at a common configuration makes it transitive and adds their lengths. For example, `if true then (x := 2; y := x) else skip` selects its then branch in one step. At that point both the command and the state match the start of Example 5.2. Joining the paths gives four edges and five configurations. Cutting after the second edge instead leaves $`\langle\mathsf{skip};d,\sigma_1\rangle` at the cut.
 
@@ -88,11 +88,11 @@ $$`P(c)\coloneqq\forall \sigma,\quad c=\mathsf{skip}\ \lor\ \exists d,\sigma',\ 
 
 For skip the equality in the first alternative holds. An assignment can step by the first rule. For a conditional, the single rule steps to the selected branch. For a loop, evaluation of the guard gives either the exit edge or the edge exposing the body. This completes the cases. $`\square`
 
-*Lemma 5.3a (Determinacy of a step).* If $`p\to q` and $`p\to r`, then $`q=r`.
+*Lemma 5.7 (Determinacy of a step).* If $`p\to q` and $`p\to r`, then $`q=r`.
 
 *Proof.* Induct on the command in $`p`, allowing any starting state and any two successors. Skip has no step to compare. For an assignment both steps use the same update. For a conditional the guard selects the same branch, and for a loop the same Boolean value forces either exit or iteration. In a sequence with left operand skip, both steps must discard it. If the left operand is any other command, both steps must lift. Apply the induction hypothesis to their premises: the two steps of the left operand give the same residual command and state. Appending the unchanged right operand gives equal successors of the sequence. $`\square`
 
-Progress supplies a successor for every non-skip command. Lemma 5.3a makes that successor unique. [Theorem 3.2](chapter-03/index.html#ch03-s2) instead compares final states: it applies only when we have two completed executions.
+Progress supplies a successor for every non-skip command. Lemma 5.7 makes that successor unique. [Theorem 3.2](chapter-03/index.html#ch03-s2) instead compares final states: it applies only when we have two completed executions.
 
 # Infinite paths
 %%%
@@ -188,7 +188,7 @@ number := false
 The progress lemma fails already at `⟨abort,σ⟩`, which is neither at skip nor able to step. There is no infinite path from the displayed starting configuration: the first two edges are forced and a third is impossible. Thus failure to reach skip is compatible with a finite stuck execution in the extended transition system. One alternative design makes abort a designated exceptional outcome. That design would require separate definitions of successful and exceptional termination and a corresponding reformulation of progress.
 
 
-*Further reading · Termination and divergence.* By [Lemma 5.3a](chapter-05/index.html#ch05-progress), each IMP configuration has at most one successor.
+*Further reading · Termination and divergence.* By [Lemma 5.7](chapter-05/index.html#ch05-progress), each IMP configuration has at most one successor.
 
 For deterministic IMP we can strengthen the connection between the two observations. Suppose there is no finite path from a given configuration to skip. Its command cannot be skip, since a path of length zero would suffice. Progress supplies its next configuration. A finite path to skip from the successor would extend backwards across the chosen edge to give one from the initial configuration. Hence the same absence property holds at the successor. Iterating this argument defines the configuration at each natural index. Uniqueness of the successor makes the resulting infinite sequence independent of any selection among alternatives.
 
@@ -207,6 +207,6 @@ number := false
 The six transition rules and progress statement are from Leroy’s IMP. In _Concrete Semantics_ a configuration has no successor exactly when its command is skip. [Source and proof references](imp-card/index.html#imp-sources) · [Concrete Semantics, §7.3](https://concrete-semantics.org/concrete-semantics.pdf)
 
 * *Lemma 5.3.* Source: Leroy’s IMP, progress for commands. Corresponds to CS Lemma 7.17. Checked in Lean ([`progress`](lean/Paths.html#progress) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 5.3a.* Proved on paper in §5.3 by structural induction on commands.
+* *Lemma 5.7.* Formulated in this book. Paper proof only ([§5.3](chapter-05/index.html#ch05-progress)).
 * *Lemma 5.4.* Formulated in this book. Checked in Lean ([`finiteIffLength`](lean/Paths.html#finiteIffLength) · [IMP card references](imp-card/index.html#imp-sources)).
 * *Example 5.5.* Formulated in this book. Checked in Lean ([`skipLoopInfinite`](lean/Paths.html#skipLoopInfinite) · [IMP card references](imp-card/index.html#imp-sources)).
