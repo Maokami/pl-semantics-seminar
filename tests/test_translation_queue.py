@@ -255,7 +255,7 @@ class QueueTests(unittest.TestCase):
 
         for event in ('workflow_dispatch', 'push'):
             failure = dict(dispatch, event=event, id=75, html_url='run/75', conclusion='failure',
-                           created_at=start.isoformat())
+                           created_at=start.isoformat(), updated_at=start.isoformat())
             history = [failure]
             opened = [self.pr]
             requests, admitted = [], []
@@ -479,14 +479,16 @@ class QueueTests(unittest.TestCase):
                 (1, 'H', failed_job, 'jobs', unavailable, False)):
             run = {'created_at': (now - timedelta(hours=hours)).isoformat(), 'head_sha': sha,
                    'id': 75, 'html_url': 'run/75', 'event': 'push', 'actor': HUMAN,
-                   'status': 'completed', 'conclusion': 'failure'}
+                   'status': 'completed', 'conclusion': 'failure', 'run_attempt': 1,
+                   'updated_at': (now - timedelta(hours=hours)).isoformat()}
 
             def actions(path, run=run, job=job, outage=outage):
                 if '/actions/workflows/korean-translation.lock.yml/runs?' in path:
                     if outage == 'runs':
                         raise subprocess.CalledProcessError(1, 'gh api')
                     return {'workflow_runs': [run]}
-                self.assertIn('/actions/runs/75/jobs?', path)
+                self.assertTrue('/actions/runs/75/jobs?' in path
+                                or '/actions/runs/75/attempts/1/jobs?' in path, path)
                 if outage == 'jobs':
                     raise subprocess.CalledProcessError(1, 'gh api')
                 return {'jobs': [job]}

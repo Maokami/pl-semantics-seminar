@@ -59,6 +59,32 @@ class TriageCapacityTests(unittest.TestCase):
             self.assertIn('12', self.hold(GITHUB_ACTOR='maintainer', GITHUB_EVENT_NAME='issues') or '')
             self.assertIsNone(self.hold(GITHUB_ACTOR='maintainer'))
 
+    def test_daily_limit_is_scoped_to_the_workflow(self):
+        runs = {
+            'korean-translation': [historical_run(i) for i in range(1, 6)],
+            'reader-feedback': [historical_run(i) for i in range(6, 12)],
+            WORKFLOW: [historical_run(i) for i in range(12, 24)],
+        }
+
+        def api(path):
+            if '/workflows/' in path:
+                workflow_file = path.split('/')[5]
+                return {'workflow_runs': runs[workflow_file.removesuffix('.lock.yml')]}
+            return {'jobs': [agent()]}
+
+        with patch.object(capacity, 'api', side_effect=api) as read:
+            self.assertIsNone(capacity.hold_reason('korean-translation', ENV, NOW))
+            for workflow, limit in (('reader-feedback', 6), (WORKFLOW, 12)):
+                with self.subTest(workflow=workflow):
+                    self.assertIn(f'limit ({limit})', capacity.hold_reason(workflow, ENV, NOW) or '')
+            runs['korean-translation'].append(historical_run(24))
+            self.assertIn('limit (6)', capacity.hold_reason('korean-translation', ENV, NOW) or '')
+            read.reset_mock()
+            manual = ENV | {'GITHUB_ACTOR': 'maintainer'}
+            for workflow in runs:
+                self.assertIsNone(capacity.hold_reason(workflow, manual, NOW))
+            read.assert_not_called()
+
     def test_only_automatic_attempts_that_reach_ai_count(self):
         runs = [historical_run(i) for i in range(1, 12)]
         jobs = {(i, 1): [agent()] for i in range(1, 12)}
@@ -111,7 +137,7 @@ class TriageCapacityTests(unittest.TestCase):
             api.reset_mock()
             self.assertIn('manual', self.hold(TEXTBOOK_AI_MODE='manual') or '')
             self.assertIn('credential', self.hold(HAS_KEY='false') or '')
-            self.assertIsNone(capacity.hold_reason('reader-feedback', ENV, NOW))
+            self.assertIsNone(capacity.hold_reason('seminar-brief', ENV, NOW))
             api.assert_not_called()
 
     def test_failure_hold_precedes_daily_limit(self):
@@ -139,7 +165,7 @@ class TriageCapacityTests(unittest.TestCase):
                 return {'workflow_runs': []}
             if '/workflows/' in path:
                 query = parse_qs(urlsplit(path).query)
-                self.assertEqual(query.get('created'), ['>=2026-12-02T00:00:00Z'])
+                self.assertEqual(set(query), {'per_page', 'page'})
             if 'per_page=100&page=1' in path:
                 return {'workflow_runs': runs}
             if 'per_page=100&page=2' in path:
@@ -159,6 +185,14 @@ class TriageCapacityTests(unittest.TestCase):
             with patch.dict(capacity.DAILY_AUTOMATIC_RUN_LIMITS, {WORKFLOW: 1}):
                 self.assertIn('limit (1)', self.hold() or '')
 
+    def test_history_stops_after_the_lookup_window(self):
+        old = MIDNIGHT - timedelta(days=1, seconds=1)
+        runs = [historical_run(i, created=old) for i in range(100)]
+        with patch.object(capacity, 'api', side_effect=[
+                {'workflow_runs': []}, {'workflow_runs': runs}, {'workflow_runs': []}]) as read:
+            self.assertIsNone(self.hold())
+            self.assertEqual(read.call_count, 2)
+
     def test_stops_after_32_history_requests_even_if_no_agent_runs(self):
         def api(path):
             if '/workflows/' in path:
@@ -168,10 +202,10 @@ class TriageCapacityTests(unittest.TestCase):
             self.assertIn('unavailable', self.hold() or '')
             self.assertEqual(read.call_count, 32)
 
-    def test_incomplete_filtered_history_holds(self):
+    def test_unfiltered_history_has_no_search_result_cap(self):
         with patch.object(capacity, 'recent_failure_hold', return_value=None), patch.object(
                 capacity, 'api', return_value={'workflow_runs': [], 'total_count': 1000}):
-            self.assertIn('unavailable', self.hold() or '')
+            self.assertIsNone(self.hold())
 
     def test_old_automatic_retry_holds_while_human_retry_is_exempt(self):
         def api(path):
