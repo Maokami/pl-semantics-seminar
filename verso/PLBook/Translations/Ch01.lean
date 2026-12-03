@@ -1,5 +1,5 @@
--- English SHA-256: 33a1f0f7bf23a60665de3858f3ea4a29ecf28e209912ccadef32620cc0e41712
--- Terminology SHA-256: 93a9744c028b9b3b44a4dd1231e067d6e476cb557d9164ef34b28799ddbe4937
+-- English SHA-256: ed05d2f028194a87c0eb15ab8ba327ab092cfc22d0a215b090d521f4b705d902
+-- Terminology SHA-256: 9bc1dad255eb7133511c3fac9e270729505ade5b07f00779a176a1dde4bc9e9d
 import PLBook.Disclosure
 import PLBook.IMP.Arithmetic
 
@@ -65,19 +65,15 @@ tag := "ch01-s2"
 *정의 1.3 (평가).* 평가 함수 $`\mathrm{eval}`은 식과 상태를 받아 정수를 돌려준다. 이 함수는 아래 네 등식으로 정의한다. 각 등식은 생성자 하나에 대응한다. 정수 리터럴의 값은 그 리터럴이 나타내는 정수이고, 변수의 값은 상태에서 그 이름에 대응하는 정수다. 덧셈식과 뺄셈식에서는 같은 상태에서 양쪽 식의 값을 각각 구한다. 덧셈식이면 두 값을 더하고, 뺄셈식이면 왼쪽 값에서 오른쪽 값을 뺀다.
 
 $$`\begin{aligned}
-\mathrm{eval}(\operatorname{lit}(n),\sigma)&=n\\
-\mathrm{eval}(\operatorname{var}(x),\sigma)&=\sigma(x)\\
-\mathrm{eval}(\operatorname{add}(e_1,e_2),\sigma)&=\mathrm{eval}(e_1,\sigma)+\mathrm{eval}(e_2,\sigma)\\
-\mathrm{eval}(\operatorname{sub}(e_1,e_2),\sigma)&=\mathrm{eval}(e_1,\sigma)-\mathrm{eval}(e_2,\sigma).
+\mathrm{eval}(n,\sigma)&=n\\
+\mathrm{eval}(x,\sigma)&=\sigma(x)\\
+\mathrm{eval}(e_1+e_2,\sigma)&=\mathrm{eval}(e_1,\sigma)+\mathrm{eval}(e_2,\sigma)\\
+\mathrm{eval}(e_1-e_2,\sigma)&=\mathrm{eval}(e_1,\sigma)-\mathrm{eval}(e_2,\sigma).
 \end{aligned}`
 
-여기서 $`\mathrm{eval}:E\times\Sigma\to\mathbb Z`이다. 구문과 값을 구별할 수 있도록 생성자를 드러내어 썼다. $`\operatorname{lit}(n)`은 식 트리이고, 오른쪽의 $`n`은 정수다. 덧셈을 정의하는 등식에서 $`\operatorname{add}:E\times E\to E`는 트리를 만들고, 오른쪽의 $`+:\mathbb Z\times\mathbb Z\to\mathbb Z`는 두 정수 값을 더한다. 뺄셈을 정의하는 등식도 같은 방식으로 구별된다.
+여기서 $`\mathrm{eval}:E\times\Sigma\to\mathbb Z`이다. 첫 번째 인자는 연구 대상인 언어, 곧 *대상 언어*(object language)의 구체 구문으로 쓴 트리다. 등식 자체는 *메타언어*(metalanguage), 곧 그 언어를 설명하는 데 쓰는 수학으로 쓴 것이다. 왼쪽 첫 번째 인자의 $`n`, $`x`, $`e_1+e_2`는 §1.1의 트리 $`\operatorname{lit}(n)`, $`\operatorname{var}(x)`, $`\operatorname{add}(e_1,e_2)`이며, Lean 형식화에서도 같은 생성자를 쓴다. 오른쪽에서 $`n`은 정수이고, $`\sigma(x)`의 $`x`는 이름이며, $`+`는 두 정수를 더한다.
 
 앞 절에서는 어떤 식을 만들 수 있는지 정의했다. 이제 평가로 각 식의 의미를 정의한다. 식 하나의 의미는 상태를 받아 정수를 돌려주는 함수로 볼 수 있다. 덧셈식의 의미는 두 부분 식의 의미로부터 정해지며, 뺄셈식도 마찬가지다. 이 성질을 *합성성*(compositionality)이라고 한다. 이처럼 구문을 수학적 대상으로 합성적으로 해석하는 것은 *표시적 의미론*(denotational semantics)의 한 예다. 평가 함수는 그런 해석의 하나이며, 표시적 의미론 전체를 가리키는 다른 이름이 아니다. 표시 $`\llbracket e\rrbracket`의 표기와 자세한 설명은 더 읽을거리 「구문과 의미」에 있다.
-
-*대상 언어*(object language)는 이 트리들이 식으로 나타내는 언어다. *메타언어*(metalanguage)는 대상 언어를 설명하는 데 쓰는 언어이며, 여기서는 트리·함수·정수를 다루는 수학이다. 평가 등식 전체는 메타언어로 쓴 명제이고, 평가 함수의 첫 번째 인자가 대상 언어의 식을 나타낸다.
-
-아래에서는 $`\operatorname{lit}(n)`, $`\operatorname{var}(x)`, $`\operatorname{add}(e_1,e_2)`, $`\operatorname{sub}(e_1,e_2)`를 계속 $`n`, $`x`, $`e_1+e_2`, $`e_1-e_2`로 줄여 쓴다. 표기만 줄였을 뿐 같은 식을 가리킨다. Lean 형식화에서도 식의 생성자와 그 값에 대한 연산을 구분한다.
 
 각 등식은 식이 만들어진 방식을 따른다. 덧셈식과 뺄셈식에서 $`\mathrm{eval}`은 뿌리 바로 아래에 있는 두 부분 트리, 곧 *직접 자식*에 대해 자기 자신을 호출한다. 잎에서는 재귀 호출 없이 값을 돌려준다. 이렇게 함수를 정의하는 방법을 *구조적 재귀*(structural recursion)라고 한다. 호출할 때마다 트리가 작아지므로 유한한 식을 계산하다 보면 결국 값이 정해진 잎에 이른다. 따라서 네 등식은 유일한 전함수를 정한다.
 
@@ -86,12 +82,12 @@ $$`\begin{aligned}
 *예 1.1.* $`\sigma(x) = 3`이면 다음과 같다.
 
 $$`\begin{aligned}
-\mathrm{eval}(\operatorname{add}(\operatorname{var}(x),\operatorname{lit}(4)),\sigma)
-&=\mathrm{eval}(\operatorname{var}(x),\sigma)+\mathrm{eval}(\operatorname{lit}(4),\sigma)&&\text{by the addition equation}\\
+\mathrm{eval}(x+4,\sigma)
+&=\mathrm{eval}(x,\sigma)+\mathrm{eval}(4,\sigma)&&\text{by the addition equation}\\
 &=3+4=7&&\text{by the variable and literal equations.}
 \end{aligned}`
 
-$`\sigma[x\mapsto8]`에서는 $`\operatorname{var}(x)`에서 조회하는 값만 달라져 결과가 $`8+4=12`가 된다.
+$`\sigma[x\mapsto8]`에서는 $`x`에서 조회하는 값만 달라져 결과가 $`8+4=12`가 된다.
 
 # 평가 판단
 %%%
@@ -113,25 +109,25 @@ $$`\frac{}{\sigma\vdash n\Downarrow n}\qquad\frac{}{\sigma\vdash x\Downarrow\sig
 $$`\frac{\sigma\vdash e_1\Downarrow n_1\quad \sigma\vdash e_2\Downarrow n_2}{\sigma\vdash e_1+e_2\Downarrow n_1+n_2}
 \qquad\frac{\sigma\vdash e_1\Downarrow n_1\quad \sigma\vdash e_2\Downarrow n_2}{\sigma\vdash e_1-e_2\Downarrow n_1-n_2}`
 
-이 네 규칙을 리터럴 공리, 변수 공리, 덧셈 규칙, 뺄셈 규칙이라 부른다. 문법에서와 마찬가지로 규칙 속 글자는 메타변수다. 글자마다 특정 대상을 하나 정해 그 글자가 나타나는 모든 곳에 대입하면 규칙의 한 사례를 얻는다. 상태 $`\sigma`와 특정 이름 $`x`에 변수 공리를 적용한 사례가 $`\sigma\vdash \operatorname{var}(x)\Downarrow \sigma(x)`, 즉 $`\sigma\vdash \operatorname{var}(x)\Downarrow3`이다.
+이 네 규칙을 리터럴 공리, 변수 공리, 덧셈 규칙, 뺄셈 규칙이라 부른다. 문법에서와 마찬가지로 규칙 속 글자는 메타변수다. 글자마다 특정 대상을 하나 정해 그 글자가 나타나는 모든 곳에 대입하면 규칙의 한 사례를 얻는다. 상태 $`\sigma`와 특정 이름 $`x`에 변수 공리를 적용한 사례가 $`\sigma\vdash x\Downarrow \sigma(x)`, 즉 $`\sigma\vdash x\Downarrow3`이다.
 
 *예 1.2.* $`\sigma(x) = 3`라고 하자. 세 단계로 $`\sigma\vdash x+4\Downarrow7`을 정당화한다.
 
-1. 변수 공리에서 $`\sigma \vdash \operatorname{var}(x) \Downarrow 3`을 얻는다.
-2. $`n:=4`를 택한 리터럴 공리에서 $`\sigma \vdash \operatorname{lit}(4) \Downarrow 4`를 얻는다. 여기서 $`\operatorname{lit}(4)`는 트리이고 맨 끝의 $`4`는 정수다. 마찬가지로 공리 $`\sigma\vdash n\Downarrow n`의 첫 $`n`은 트리 $`\operatorname{lit}(n)`을 나타낸다.
-3. 덧셈 규칙에 $`e_1:=\operatorname{var}(x)`, $`e_2:=\operatorname{lit}(4)`, $`n_1:=3`, $`n_2:=4`를 대입하면 이 두 판단이 전제가 된다. 결론은 $`\sigma\vdash x+4\Downarrow 3+4`, 곧 $`\sigma\vdash x+4\Downarrow7`이다.
+1. 변수 공리에서 $`\sigma \vdash x \Downarrow 3`을 얻는다.
+2. $`n:=4`를 택한 리터럴 공리에서 $`\sigma \vdash 4 \Downarrow 4`를 얻는다.
+3. 덧셈 규칙에 $`e_1:=x`, $`e_2:=4`, $`n_1:=3`, $`n_2:=4`를 대입하면 이 두 판단이 전제가 된다. 결론은 $`\sigma\vdash x+4\Downarrow 3+4`, 곧 $`\sigma\vdash x+4\Downarrow7`이다.
 
 각 규칙의 전제를 정당화한 판단들 아래에 그 규칙의 결론을 적으면 트리가 된다. 정수 $`7`은 뿌리에서 합 $`n_1+n_2`으로 처음 나타난다.
 
-$$`\dfrac{\dfrac{\vphantom{\sigma}}{\sigma \vdash \operatorname{var}(x) \Downarrow 3}\qquad\dfrac{\vphantom{\sigma}}{\sigma \vdash \operatorname{lit}(4) \Downarrow 4}}{\sigma \vdash \operatorname{add}\left( {\operatorname{var}(x),\operatorname{lit}(4)} \right) \Downarrow 7}`
+$$`\dfrac{\dfrac{\vphantom{\sigma}}{\sigma \vdash x \Downarrow 3}\qquad\dfrac{\vphantom{\sigma}}{\sigma \vdash 4 \Downarrow 4}}{\sigma \vdash x+4 \Downarrow 7}`
 
-이처럼 프로그램의 실행을 규칙으로 기술하는 의미론을 *운영적 의미론*(operational semantics)이라고 한다. 여기서는 네 추론 규칙으로 정의한 평가 관계가 산술식의 운영적 의미론이다. 평가 판단은 개별 주장이고, 추론 규칙은 판단을 유도하는 방법이며, 운영적 의미론은 그 규칙들이 정의하는 관계다. 각 판단은 $`x+4`에 대한 뿌리 판단처럼 실행의 한 단계가 아니라 식 전체의 평가 결과를 나타내므로, 이 형식을 *큰걸음 운영적 의미론*(big-step operational semantics)이라고 한다. [5장](chapter-05/index.html#ch05-s1)에서는 명령이 한 걸음 실행되는 규칙을 다룬다.
+*운영적 의미론*(operational semantics)은 실행이 어떻게 진행되는지를 기술한다. 여기서는 네 추론 규칙으로 평가 관계를 정의한다. 각 판단은 $`x+4`의 뿌리 판단처럼 식 전체의 결과를 나타내므로 이 형식을 *큰걸음 운영적 의미론*(big-step operational semantics)이라고 한다. [5장](chapter-05/index.html#ch05-s1)에서는 명령이 한 걸음 실행되는 규칙을 다룬다. 운영적 의미론과 표시적 의미론은 모두 함수나 관계를 쓸 수 있으며, 더 읽을거리 「구문과 의미」에서 이를 예시한다.
 
 $`8`도 정당화할 수 있을까? 트리를 만드는 과정을 거꾸로 읽어 보자. 이런 방식으로 만들어진 어떤 트리의 결론이 $`\sigma\vdash x+4\Downarrow n`라고 하자.
 
-1. 공리의 결론은 잎에 관한 판단이고 뺄셈 규칙의 결론은 뺄셈에 관한 판단이다. 그러므로 뿌리에는 덧셈 규칙이 있다. 어떤 정수 $`n_1,n_2`에 대해 그 전제는 $`\sigma\vdash\operatorname{var}(x)\Downarrow n_1`과 $`\sigma\vdash\operatorname{lit}(4)\Downarrow n_2`이고, $`n=n_1+n_2`이다.
+1. 공리의 결론은 잎에 관한 판단이고 뺄셈 규칙의 결론은 뺄셈에 관한 판단이다. 그러므로 뿌리에는 덧셈 규칙이 있다. 어떤 정수 $`n_1,n_2`에 대해 그 전제는 $`\sigma\vdash x\Downarrow n_1`과 $`\sigma\vdash 4\Downarrow n_2`이고, $`n=n_1+n_2`이다.
 2. 변수에 관한 판단을 결론으로 삼는 것은 변수 공리뿐이며 그 결과는 $`\sigma(x)`이다. 따라서 $`n_1=3`이다.
-3. $`\operatorname{lit}(4)`에 관한 판단을 결론으로 삼는 것은 리터럴 공리뿐이다. 따라서 $`n_2=4`이다.
+3. 리터럴 $`4`에 관한 판단을 결론으로 삼는 것은 리터럴 공리뿐이다. 따라서 $`n_2=4`이다.
 4. 그러므로 $`n=7`이다. $`\sigma\vdash x+4\Downarrow 8`을 결론으로 갖는 이런 트리는 없다.
 
 트리를 만들고 거꾸로 읽는 두 활동에는 각각 이름이 있다. *유도*는 규칙 적용으로 이루어진 유한 트리다. 뿌리는 증명한 판단이고, 자식들은 각 전제 판단의 유도다. 예 1.2의 트리가 유도의 한 예다. $`D`가 판단 $`J`를 뿌리로 하는 유도라면 $`D:J`라고 쓰고 $`D`가 $`J`를 유도한다고 읽는다. 유도의 *마지막 규칙*은 뿌리에 적용한 규칙이다. *역전*은 유도의 마지막 규칙으로 가능한 것과 그 결론이 강제하는 전제 및 등식을 복원하는 추론이다. 1–4단계에서 거꾸로 읽은 것이 역전이다.
@@ -143,7 +139,7 @@ $`8`도 정당화할 수 있을까? 트리를 만드는 과정을 거꾸로 읽�
 :::disclosure
 왜 가장 작은 닫힌 집합을 택하는가?
 
-판단 $`\sigma\vdash e\Downarrow n`을 세쌍 $`(\sigma,e,n)\in\Sigma\times E\times\mathbb Z`와 동일시하자. 어떤 규칙의 전제가 모두 집합에 속할 때마다 그 결론도 집합에 속하면, 이 집합은 *규칙에 대해 닫혀 있다*고 한다. 모든 세쌍의 집합은 닫혀 있지만 여기에는 $`\sigma \vdash \operatorname{lit}(4) \Downarrow 9`까지 들어 있다. 하지만 역전을 적용하면 이 판단에는 유도가 없음을 알 수 있다. 마지막 규칙이 될 수 있는 것은 리터럴 공리뿐인데, 이 공리가 주는 값은 $`4`다.
+판단 $`\sigma\vdash e\Downarrow n`을 세쌍 $`(\sigma,e,n)\in\Sigma\times E\times\mathbb Z`와 동일시하자. 어떤 규칙의 전제가 모두 집합에 속할 때마다 그 결론도 집합에 속하면, 이 집합은 *규칙에 대해 닫혀 있다*고 한다. 모든 세쌍의 집합은 닫혀 있지만 여기에는 $`\sigma \vdash 4 \Downarrow 9`까지 들어 있다. 하지만 역전을 적용하면 이 판단에는 유도가 없음을 알 수 있다. 마지막 규칙이 될 수 있는 것은 리터럴 공리뿐인데, 이 공리가 주는 값은 $`4`다.
 
 유도가 있는 세쌍들은 규칙들에 대해 닫혀 있다. 전제를 유도하는 트리 아래에 규칙을 놓으면 결론의 유도가 되기 때문이다. 또한 모든 닫힌 부분집합은 이 세쌍들을 포함한다. 유도의 잎에서는 각 공리의 결론이 그 집합에 들어가고, 아래로 내려갈 때마다 다음 결론이 들어가 뿌리까지 이른다. 따라서 이 세쌍들이 가장 작은 닫힌 부분집합을 이룬다.
 :::
@@ -199,6 +195,8 @@ $$`Q(e)\coloneqq \sigma\vdash e\Downarrow\mathrm{eval}(e,\sigma).`
 *따름정리 1.2 (평가 결과의 존재성과 유일성).* 모든 $`e\in E`와 $`\sigma\in\Sigma`에 대해 $`\sigma\vdash e\Downarrow n`을 만족하는 정수 $`n`이 있고, $`\sigma\vdash e\Downarrow m`도 성립한다면 $`n=m`이다. 즉 평가 판단은 *전체성*(totality)과 *결정성*(determinacy)을 갖는다. 모든 상태에서 모든 식의 결과가 존재하고, 그 결과는 많아야 하나다. 두 성질은 서로 다르다. 이후 명령의 의미론에서는 결정성은 성립해도 전체성은 성립하지 않을 수 있다.
 
 *증명.* $`n=\mathrm{eval}(e,\sigma)`으로 놓는다. 정리 1.1의 역방향에서 $`\sigma\vdash e\Downarrow n`을 얻는다. $`\sigma\vdash e\Downarrow m`이면 정방향에서 $`\mathrm{eval}(e,\sigma)=m`을 얻으므로 $`n=m`이다. $`\square`
+
+전함수 $`\mathrm{eval}`은 모든 식과 상태에 정수를 정확히 하나 준다. 규칙에 대해서는 결과가 존재하고 유일함을 증명해야 했다. 여기서 두 의미론이 일치함을 증명했으므로, 명령에서는 어떤 성질이 여전히 성립하는지 물을 준비가 되었다. [2장](chapter-02/index.html#ch02-s4)에서 `while true do skip`에는 최종 상태가 없다. 반복 규칙에서 다음 반복에 관한 전제는 본문이 만든 상태에서 같은 반복문 전체를 사용한다. 그 전제의 명령 트리는 크기가 줄지 않으므로 정의 1.3에 쓴 구조적 재귀로는 모든 명령과 상태에 최종 상태를 돌려주는 평가 함수를 만들 수 없다. [연습문제 3.2](chapter-03/index.html#ch03-s4)에서는 `choose`를 추가하면 하나의 초기 상태에서 서로 다른 두 최종 상태가 나올 수 있다.
 
 # 자유 변수와 일치 보조정리
 %%%
@@ -377,9 +375,11 @@ $$`\frac{\sigma \vdash e \Downarrow n_1}{\sigma \vdash \operatorname{neg}(e) \Do
 
 *합성적 해석.* Reynolds는 §§1.1–1.2에서 술어 논리의 생성자를 그 구성 요소의 의미에 대한 연산으로 해석한다. 식 $`x+4`는 상태에 따라 값이 달라진다. 일반적으로 식 $`e`의 *표시*(denotation)는 각 상태를 그 상태에서의 $`e`의 값으로 보내는 함수 $`\llbracket e\rrbracket:\Sigma\to\mathbb Z`다. $`\llbracket e\rrbracket(\sigma) = \operatorname{eval}\left( {e,\sigma} \right)`라고 쓰자. 리터럴의 의미는 값이 $`n`인 상수 함수다. 변수는 그 이름의 값을 조회하는 함수를 나타낸다. 덧셈을 해석하려면 그런 함수 $`f,g:\Sigma\rightarrow{\mathbb{Z}}` 둘을 받아 점별로 합한다. 즉 $`\sigma`를 $`f(\sigma) + g(\sigma)`로 보내는 함수를 만든다. 그러면 다음이 성립한다.
 
-$$`\llbracket \operatorname{add}\left( {e_{1},e_{2}} \right)\rrbracket(\sigma) = \llbracket e_{1}\rrbracket(\sigma) + \llbracket e_{2}\rrbracket(\sigma).`
+$$`\llbracket e_1+e_2\rrbracket(\sigma) = \llbracket e_{1}\rrbracket(\sigma) + \llbracket e_{2}\rrbracket(\sigma).`
 
-이것이 바로 세 번째 평가 등식이다. 두 함수 $`\llbracket e_{1}\rrbracket`과 $`\llbracket e_{2}\rrbracket`에 그 합을 해석하는 데 필요한 정보가 모두 담겨 있으므로 이 정의는 *합성적*(compositional)이다. 이처럼 식에 수학적 의미를 부여하는 방식은 *표시적 의미론*(denotational semantics)의 한 예다. [8장](chapter-08/index.html#ch08-s1)에서는 이 방식으로 명령의 의미를 정의한다. 덧셈 등식에 따르면 $`\operatorname{var}(x)`와 $`\operatorname{add}\left( {\operatorname{var}(x),\operatorname{lit}(0)} \right)`은 구문 트리는 달라도 의미는 같다. 모든 $`\sigma`에서 이 등식을 적용하면 두 번째 값이 $`\sigma(x) + 0 = \sigma(x)`로 정리된다. 의미가 같으려면 모든 상태에서 값이 같아야 한다. 계산 한 번에서의 일치만으로는 다른 상태에서 어떤지 알 수 없다. 마찬가지로 $`x+y`와 $`y+x`도 트리는 다르지만 뿌리에서 정수 덧셈의 교환법칙을 한 번 적용하면 의미가 같다.
+이것이 덧셈의 평가 등식이다. 두 함수 $`\llbracket e_{1}\rrbracket`과 $`\llbracket e_{2}\rrbracket`에 그 합을 해석하는 데 필요한 정보가 모두 담겨 있으므로 이 정의는 *합성적*(compositional)이다. 이처럼 식에 수학적 의미를 부여하는 방식은 *표시적 의미론*(denotational semantics)의 한 예다. [8장](chapter-08/index.html#ch08-s1)에서는 이 방식으로 명령의 의미를 정의한다. 덧셈 등식의 결과로 $`x`와 $`x+0`은 서로 다른 구문 트리이지만 의미는 같다. 모든 $`\sigma`에서 이 등식을 적용하면 두 번째 값이 $`\sigma(x) + 0 = \sigma(x)`로 정리된다. 의미가 같으려면 모든 상태에서 값이 같아야 한다. 계산 한 번에서의 일치만으로는 다른 상태에서 어떤지 알 수 없다. 마찬가지로 $`x+y`와 $`y+x`도 뿌리에서 정수 덧셈의 교환법칙을 한 번 적용하면 의미가 같지만 두 트리는 여전히 서로 다르다.
+
+*함수와 관계.* 운영적 설명에는 환원 의미론, 정의적 해석기, 그리고 [스택 기계](machine-card/index.html#machine-b4) 같은 추상 기계가 있다. 예를 들어 결정적 기계의 다음 구성을 (있으면) 계산하는 함수는 운영적 기술이 된다. 추론 규칙은 그 유도 트리가 역전과 귀납을 지원하므로 여기서 편리하다. 관계도 표시가 될 수 있다. 예를 들어 비결정적 명령은 초기 상태와 가능한 최종 상태의 쌍으로 이루어진 집합 $`\llbracket c\rrbracket\subseteq\Sigma\times\Sigma`를 표시할 수 있다. 선택에 대한 합성적 절은 두 분기의 관계의 합집합을 취한다.
 
 *더 읽을거리 · 자유 변수.*
 
