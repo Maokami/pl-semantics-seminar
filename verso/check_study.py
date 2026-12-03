@@ -4,6 +4,8 @@ from urllib.parse import urlsplit
 from pathlib import Path
 from html.parser import HTMLParser
 
+from translation import state
+
 ROOT = Path(__file__).resolve().parent / "site/html-multi"
 
 
@@ -78,8 +80,15 @@ for asset in ("study.js", "study-math.js", "composer.js", "composer.css", "workb
     assert (ROOT / "static" / asset).is_file(), asset
 
 # Old reader bookmarks must still select the same result in both languages.
+first_translation = state(1)
 for edition, theorem in (("", "Theorem 1.1 (Correspondence)"), ("ko", "정리 1.1 (대응)")):
     page = (ROOT / edition / "chapter-01/index.html").read_text()
+    if edition == "ko" and first_translation == "stale":
+        assert '<title>번역 갱신 대기</title>' in page
+        assert 'id="original" href="../../chapter-01/index.html"' in page
+        assert 'href="../index.html">한국어판 목차</a>' in page
+        assert 'document.querySelector("#original").hash=location.hash' in page
+        continue
     for anchor, result in (
         ("ch01-s5-p-theorem-1-3", theorem),
         ("ch01-notes-p-corollary-1-2", "Arithmetic.html#updateIrrelevant"),
@@ -88,8 +97,6 @@ for edition, theorem in (("", "Theorem 1.1 (Correspondence)"), ("ko", "정리 1.
         paragraph = page.split(f'id="{anchor}"', 1)[1].split("</p>", 1)[0]
         assert result in paragraph, (edition, anchor, result)
 print("38 chapters checked, including the three Lean exercises and discussion threads.")
-
-from translation import state
 
 for number in range(1, 39):
     slug = f'chapter-{number:02}'
