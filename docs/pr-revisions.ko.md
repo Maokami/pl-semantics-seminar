@@ -28,7 +28,7 @@ PR의 **Conversation**에 아래처럼 새 댓글을 작성합니다. 첫 줄을
 | 접수 | 작성자, 열린 PR, 같은 저장소의 봇 브랜치, 지원하는 PR 종류 확인 | 구체적인 수정 요청 제출 |
 | 수정 | 관련 원고·리뷰를 읽고 같은 PR에 커밋, 수행한 검사와 남은 문제를 댓글로 설명 | 추가 요청이 없다면 기다림 |
 | 검사 | AI 실행 뒤 **Reader feedback checks and decisions**가 최신 커밋의 **Textbook verification** 실행 | 초록색과 최신 커밋을 확인 |
-| 독자 제안 승인 | 자동 병합 없음 | 수정 내용을 읽고 **Merge pull request** |
+| 독자 제안 승인 | 자동 병합 없음 | `verso/PLBook/Translations/Ch*.lean`을 바꾸면 먼저 코드 소유자 `@Maokami`의 **Approve**를 받습니다. 검토를 마치면 **Merge pull request**를 누릅니다. [관리자 승인 절차](feedback-maintenance.ko.md#관리자의-승인거부) |
 | 번역 승인 | 최신 커밋 승인과 검사 성공을 확인해 자동 squash 병합 | 초안이면 **Ready for review**, 이후 **Approve → Submit review** |
 | 게시 | 병합 후 **Publish textbook**이 Pages에 배포 | 게시 성공 및 해당 문단 확인 |
 | 거부 | 원래 의견과 결정 이력 보존 | 이유를 댓글로 쓰고 PR을 Close |
