@@ -28,6 +28,10 @@ class BuildSiteReleaseTests(unittest.TestCase):
             chapter = stage / "ko" / "chapter-01"
             chapter.mkdir(parents=True)
             (chapter / "index.html").write_text("<html><head></head><body></body></html>")
+            (chapter / "waiting.html").write_text(
+                '<!doctype html><html lang="ko"><meta charset="utf-8"><title>Waiting</title>'
+                '<h1>Waiting</h1></html>'
+            )
 
         for has_commit in (True, False):
             with self.subTest(has_commit=has_commit), TemporaryDirectory() as directory:
@@ -66,6 +70,11 @@ class BuildSiteReleaseTests(unittest.TestCase):
                         f'<meta name="book-source-commit" content="{expected}"></head>',
                         page.read_text(),
                     )
+                self.assertIn(
+                    f'<meta charset="utf-8"><meta name="book-source-commit" content="{expected}">'
+                    '<title>Waiting</title>',
+                    (site / "ko/chapter-01/waiting.html").read_text(),
+                )
                 if has_commit:
                     self.assertEqual(warnings.getvalue(), "")
                 else:

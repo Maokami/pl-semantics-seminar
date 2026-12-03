@@ -56,7 +56,12 @@ def build():
         meta = f'<meta name="book-source-commit" content="{commit}">'
         for page in stage.rglob("*.html"):
             html = page.read_text(encoding="utf-8")
-            page.write_text(html.replace("</head>", f"{meta}</head>", 1), encoding="utf-8")
+            if "</head>" in html:
+                html = html.replace("</head>", f"{meta}</head>", 1)
+            else:
+                # Korean translation waiting pages omit the head tags.
+                html = html.replace("<title>", f"{meta}<title>", 1)
+            page.write_text(html, encoding="utf-8")
         destination = site / "html-multi"
         if destination.exists():
             destination.rename(out / "previous")
