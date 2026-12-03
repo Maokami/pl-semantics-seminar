@@ -8,7 +8,7 @@ from pathlib import Path
 
 from feedback_actions import needs_book_check, published_head
 from merge_translation import owner_approved, owner_review, verified_status
-from reader_feedback import automation_author, REPO, api, iter_pages, pages, trusted_proposal
+from reader_feedback import AUTOMATION_LOGINS, REPO, api, automation_author, iter_pages, pages, trusted_proposal
 from review_capacity import hold_reason as capacity_hold_reason, infra_start_failure
 from translation_intake import (assess_open, available_chapters, decide, open_blocker, queue,
                                 translation_blocker, translation_files, trusted_translation)
@@ -25,6 +25,7 @@ RECOVERY_TITLE = 'Recover missing textbook verification'
 
 
 def bot_dispatch(run):
+    """Recognize workflow dispatches by github-actions[bot] as receipts."""
     return run.get('event') == 'workflow_dispatch' and (run.get('actor') or {}).get('login') == 'github-actions[bot]'
 
 
@@ -117,8 +118,10 @@ def needs_translation(head, opened, runs):
         dispatch_env = os.environ | {'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_ACTOR': 'github-actions[bot]',
                                      'GITHUB_SHA': head['sha']}
         return capacity_hold_reason('korean-translation', dispatch_env, datetime.now(timezone.utc)) is None
+    # Wait for a push run when history is missing or translation inputs changed.
+    within_grace = datetime.now(timezone.utc) - timestamp(head['commit']['committer']['date']) < GRACE
     if not runs:
-        return True
+        return not within_grace
     cancelled = takewhile(lambda r: r.get('conclusion') == 'cancelled', runs)
     if sum(r['head_sha'] == head['sha'] and bot_dispatch(r) for r in cancelled) >= MAX_REQUESTS:
         return False
@@ -127,7 +130,7 @@ def needs_translation(head, opened, runs):
     if latest is None:
         return True
     if latest['head_sha'] != head['sha'] and input_fingerprint(latest['head_sha']) != input_fingerprint(head['sha']):
-        return True
+        return not within_grace
     since = latest['created_at']
     issues = iter_pages(f'{ROOT}/issues?state=closed&sort=updated&direction=desc&since={since}')
     if any(translation_blocker(issue) and issue['closed_at'] > since for issue in issues):
@@ -235,7 +238,9 @@ def plan(errors=None):
             if not recent:
                 continue
             run = recent[0]
-            automated = run.get('event') in ('push', 'schedule', 'issues', 'issue_comment', 'workflow_run') or bot_dispatch(run)
+            event = run.get('event')
+            automated = event in ('push', 'schedule', 'issues', 'issue_comment', 'workflow_run') or (
+                event == 'workflow_dispatch' and (run.get('actor') or {}).get('login') in AUTOMATION_LOGINS)
             if (automated and run['head_sha'] == head['sha'] and run['status'] == 'completed'
                     and run['conclusion'] == 'failure' and run['run_attempt'] == 1
                     and now - timestamp(run['created_at']) <= timedelta(hours=6)

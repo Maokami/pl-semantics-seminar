@@ -266,6 +266,15 @@ class QueueTests(unittest.TestCase):
                 self.assertEqual(requests, [False] * 5 + [True])
                 self.assertEqual(admitted, [25])
 
+    def test_released_hold_requests_replacement_during_base_grace(self):
+        now = datetime(2026, 12, 3, 2, tzinfo=timezone.utc)
+        head = {'sha': 'H', 'commit': {'committer': {'date': (now - timedelta(minutes=2)).isoformat()}}}
+        self.history = [self.marker(n, age=25) for n in (70, 71, 72)]
+        with patch.object(reconcile, 'datetime', wraps=datetime) as clock, patch.object(
+                reconcile, 'queue', return_value=[1]):
+            clock.now.return_value = now
+            self.assertTrue(reconcile.needs_translation(head, self.open, []))
+
     def test_capacity_unavailable_withholds_replacement_request(self):
         with patch.object(reconcile, 'queue', return_value=[1]), patch.object(
                 capacity, 'api', side_effect=subprocess.CalledProcessError(1, 'gh api')):
