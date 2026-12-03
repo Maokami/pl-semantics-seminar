@@ -15,10 +15,13 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import automation_reconcile as reconcile
+from reader_feedback import AUTOMATION_LOGINS
 import review_capacity as capacity
 import translation_intake as intake
 
 BOT = {'login': 'github-actions[bot]'}
+APP_LOGIN, = AUTOMATION_LOGINS - {BOT['login']}
+APP = {'login': APP_LOGIN}
 HUMAN = {'login': 'Maokami'}
 
 
@@ -87,9 +90,7 @@ class QueueTests(unittest.TestCase):
         self.writes.append('close')
 
     def test_pr75_stale_bot_pr_is_superseded(self):
-        intake.main()
-        self.assertEqual(self.output.read_text(), f'chapter=01\nkey={self.key}\n')
-        self.assertEqual(self.writes, ['comment', 'close'])
+        self.assert_replaced()
         self.assertIn('<!-- translation-superseded: pr=75 -->', self.data['issues/75/comments'][0]['body'])
 
     def assert_waits(self, hold=None):
@@ -108,6 +109,37 @@ class QueueTests(unittest.TestCase):
     def test_unknown_fingerprint_waits(self):
         self.fp.return_value = 'unknown'
         self.assert_waits()
+
+    def app_draft(self):
+        self.pr['user'] = APP
+        self.data['pulls/75/commits'] = [{'author': APP}]
+        self.data['issues/75/events'] = [{'actor': APP, 'event': 'labeled'}]
+
+    def assert_replaced(self):
+        intake.main()
+        self.assertEqual(self.writes, ['comment', 'close'])
+        self.assertEqual(self.output.read_text(), f'chapter=01\nkey={self.key}\n')
+
+    def test_stale_app_draft_with_app_activity_is_replaced(self):
+        self.app_draft()
+        self.assert_replaced()
+
+    def test_actions_revision_on_app_draft_is_replaced(self):
+        self.app_draft()
+        self.data['pulls/75/commits'].append({'author': BOT})
+        self.assert_replaced()
+
+    def test_human_activity_protects_app_draft(self):
+        self.app_draft()
+        for route, rows, reason in [
+                ('issues/75/comments', [{'user': HUMAN, 'body': 'Please keep this draft.'}], 'human-comment'),
+                ('pulls/75/commits', [{'author': APP}, {'author': HUMAN}], 'human-commit')]:
+            with self.subTest(reason=reason), patch.dict(self.data, {route: rows}):
+                self.assert_waits(reason)
+
+    def test_app_label_protects_actions_draft(self):
+        self.data['issues/75/events'] = [{'actor': APP, 'event': 'labeled'}]
+        self.assert_waits('human-event')
 
     def test_human_protection_cases(self):
         for route, item, hold in [
