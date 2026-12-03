@@ -18,7 +18,8 @@ CLOSES_BLOCK = re.compile(
     rf'(?:\r?\n\r?\n|\A){CLOSES_MANAGED}\r?\n\r?\n{CLOSES_START}\r?\n'
     rf'(?P<links>.*?)^{CLOSES_END}(?=\r?$)', re.M | re.S,
 )
-CLOSES_COVERED = re.compile(r'^<!-- reader-closes:covered ([1-9][0-9]*(?: [1-9][0-9]*)*) -->\r?$', re.M)
+CLOSES_TRACKED = re.compile(r'^<!-- reader-closes:(covered|linked) ([1-9][0-9]*(?: [1-9][0-9]*)*) -->\r?$', re.M)
+CLOSES_LINE = re.compile(r'^Closes #([1-9][0-9]*)[ \t]*\r?$', re.M)
 CLOSING_KEYWORD = re.compile(
     r'(?<![\w/])(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):?[ \t]+'
     rf'(?:{re.escape(REPO)})?#([1-9][0-9]*)\b', re.I,
@@ -69,6 +70,15 @@ def open_feedback_issue_key(number):
     return snapshot('issue', issue, comments)['key']
 
 
+def closing_notice(number, prose_linked):
+    reason = f'Issue #{number}의 내용이나 댓글이 검토 뒤'
+    if prose_linked:
+        return (f'{reason} 바뀌었습니다. 본문의 다른 위치에 종료 키워드가 남아 있어 병합하면 이 Issue가 닫힙니다. '
+                '원치 않으면 그 줄을 지우세요.')
+    return (f'{reason} 바뀌어 자동 연결에서 제외했습니다. '
+            '최신 내용을 확인하고 필요하면 PR 보완을 요청하세요.')
+
+
 def sync_closing_block(pr, numbers, changed):
     body = pr.get('body') or ''
     block = CLOSES_BLOCK.search(body)
@@ -77,22 +87,33 @@ def sync_closing_block(pr, numbers, changed):
         return
     outside = CLOSES_BLOCK.sub('', body, count=1)
     existing = {int(number) for number in CLOSING_KEYWORD.findall(NON_PROSE.sub(' ', outside))}
-    previous = CLOSES_COVERED.search(block['links']) if block else None
-    covered = {int(number) for number in previous[1].split()} if previous else set()
+    previous_content = block['links'] if block else ''
+    tracked = {kind: {int(number) for number in ids.split()}
+               for kind, ids in CLOSES_TRACKED.findall(previous_content)}
+    visible_links = {int(number) for number in CLOSES_LINE.findall(previous_content)}
+    # A tracked link missing from the body was removed by the maintainer. Keep
+    # remembering it, but drop links the automation itself no longer selects.
+    removed = tracked.get('linked', set()) - visible_links
+    covered = tracked.get('covered', set())
     # Remember which links came from prose even if the maintainer deletes their keywords.
     covered.update(existing.intersection(numbers))
-    links = '\n'.join(f'Closes #{number}' for number in numbers if number not in covered)
+    links = set(numbers) - covered - removed
     parts = []
-    if covered:
-        parts.append('<!-- reader-closes:covered ' + ' '.join(map(str, sorted(covered))) + ' -->')
+    for kind, ids in (('covered', covered), ('linked', links | removed)):
+        if ids:
+            parts.append(f'<!-- reader-closes:{kind} ' + ' '.join(map(str, sorted(ids))) + ' -->')
     if links:
-        parts.append(links)
-    parts.extend(f'Issue #{number}의 내용이나 댓글이 검토 뒤 바뀌어 자동 연결에서 제외했습니다. '
-                 '최신 내용을 확인하고 필요하면 PR 보완을 요청하세요.' for number in changed)
+        parts.append('\n'.join(f'Closes #{number}' for number in sorted(links)))
+    parts.extend(closing_notice(number, number in existing) for number in changed)
     updated = outside
     if parts:
         separator = '\n\n' if outside else ''
         content = '\n\n'.join(parts)
+        # Removing a link line can leave blank lines. Preserve that edit when
+        # the remaining block already expresses the desired state.
+        if [line for line in previous_content.splitlines() if line.strip()] == [
+                line for line in content.splitlines() if line.strip()]:
+            return
         updated += f'{separator}{CLOSES_MANAGED}\n\n{CLOSES_START}\n{content}\n{CLOSES_END}'
     if updated.replace('\r\n', '\n') == body.replace('\r\n', '\n'):
         return
