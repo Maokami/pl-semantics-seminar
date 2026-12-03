@@ -9,9 +9,15 @@ tag := "ch02"
 file := "chapter-02"
 %%%
 
-Suppose `x` holds 8. Ask the calculator from Session 1 for the value of `x + 3` twice. It answers 11 both times. Reading `x` leaves its value alone. Now extend the calculator with an instruction for storing a value. Use `x := 1` to store 1 at `x`. Ask for the value of the very same expression again. This time the answer is 4.
+In Session 1 we designed a small language of arithmetic expressions for a calculator. Suppose `x` holds 8. Ask the calculator for the value of `x + 3` twice. It answers 11 both times. An expression such as `(x + 4) - (y + 1)` can read several values from the state, but evaluating it leaves each value where it was.
 
-An arithmetic *expression* computes an integer. A *command* is an instruction to execute, and executing it can change what a variable holds. Put the two commands `x := 1; y := x + 3` together, with `x` and `y` distinct. What does the second instruction need to know about the first? It needs the value of `x` *after* the first instruction has finished. We will build a tree that shows where the second instruction gets that value.
+How would we add the integers from 1 through the value stored in `n` while keeping a running sum? Read `s := 0; i := 0; while i < n do (i := i + 1; s := s + i)` from left to right. Each time around the loop we store the next integer in `i`, then add it to `s`. When `n` is 3, the loop finishes with 3 at `i` and 6 at `s`. An arithmetic expression has no instruction for storing a new value or repeating a calculation. In an imperative language we can write such instructions. An instruction we execute is called a *command*.
+
+To build IMP we keep the expressions, states, state updates, and evaluation function of Session 1 (Definitions 1.1–1.3). We add tests that can tell us which branch to take or when to stop a loop, and five ways of forming commands. Extending a small language this way lets us ask which facts about the old language still hold for the new one.
+
+What should count as the result of a command? Start with 8 at `x` and run `x := 1; y := x + 3`. The second assignment reads the 1 stored by the first, so it puts 4 at `y`. It needs the state left by the first assignment. That tells us what a command should return when it finishes. A loop raises a further question: what if it never finishes?
+
+This session introduces the tests and commands of IMP and gives six rules for reading $`\sigma\vdash c\Downarrow\sigma'` as a claim that running $`c` from $`\sigma` finishes in $`\sigma'`. We build execution trees by naming the intermediate states and checking the tests. Then we read the sequence rule in both directions to show exactly how two executions fit together, and use the height of a tree to explain why one loop has no final state.
 
 # Syntax, guards, and states
 %%%
