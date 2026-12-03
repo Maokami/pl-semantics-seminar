@@ -71,6 +71,10 @@ class ClosedDecisionTests(unittest.TestCase):
         return intake.select()[0]
 
     def test_owner_closed_real_bot_proposal_is_not_regenerated(self):
+        self.replay['75']['events'].append({
+            'event': 'labeled', 'created_at': '2026-12-03T04:34:00Z',
+            'actor': {'login': 'github-actions[bot]', 'type': 'Bot'},
+        })
         self.assertEqual(self.selected()[0], 3)
         self.assertEqual(status.queue_hold_reason([2], None, []), '선택할 장 없음')
 
