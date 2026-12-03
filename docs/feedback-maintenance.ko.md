@@ -81,3 +81,21 @@ PR 생성 권한이 없으면 gh-aw 1.2.2는 `fallback-as-issue: false`에도 �
 ## PR 보완 요청
 
 관리자 PR 댓글의 `/revise 수정할 내용` 또는 현재 커밋에 대한 **Request changes**로 AI에게 같은 PR의 보완을 맡길 수 있습니다. 일반 PR 댓글을 독자 의견으로 수집하는 경로와 별개입니다. 지원 PR·실행 조건·실패 시 처리·승인과 게시의 구분은 [PR 보완 안내](pr-revisions.ko.md)를 따릅니다.
+
+## GitHub App 설정
+
+1. 관리자 계정에 전용 GitHub App을 만들고 Webhook을 끕니다. 아래 권한을 지정하고 **Only select repositories**로 이 저장소 하나에 설치합니다.
+2. App 설정 URL 끝의 slug에 `[bot]`을 붙여 저장소가 신뢰하는 로그인 `maokami-pl-textbook[bot]`과 대조합니다. 다르면 실제 slug로 신뢰 목록과 병합·dispatch 검사를 고친 PR을 먼저 기본 브랜치에 병합합니다.
+3. 기본 브랜치가 실제 App을 신뢰하는지 확인한 뒤 저장소 **Settings → Secrets and variables → Actions**에서 repository variable `TEXTBOOK_APP_CLIENT_ID`에 Client ID를, repository secret `TEXTBOOK_APP_PRIVATE_KEY`에 PEM 키 전체를 줄바꿈과 함께 등록합니다.
+
+| 저장소 권한 | 수준 | 사용처 |
+|---|---|---|
+| Contents | 읽기·쓰기 | 번역·독자 의견 PR 생성, 번역 병합 |
+| Pull requests | 읽기·쓰기 | PR 생성과 라벨 |
+| Actions | 읽기·쓰기 | 사람 PR 사건의 triage 요청 |
+| Metadata | 읽기(자동) | 저장소 식별 |
+| Workflows 및 기타 권한 | 접근 없음 | 추가 권한 불필요 |
+
+둘 중 하나라도 비면 발급 단계를 건너뛰고 `github-actions[bot]`이 PR을 만듭니다. 둘 다 등록했는데 발급이 실패하면 해당 job이 실패하고 PR 생성·병합·triage 요청이 중단됩니다. 발급된 App의 slug가 다르면 번역 병합과 triage 요청은 **Verify GitHub App identity**에서 중단됩니다. PR 생성 경로에는 이 검사가 없어 다른 App이 연 PR에 교재 검증이 붙지 않을 수 있습니다. 다음 독자 의견 처리 때 같은 의견으로 PR을 다시 만들 수도 있습니다.
+
+설정 후 위 smoke 시험에서는 App 작성 PR의 `pull_request` 검사와 후속 교재 검사가 자동 시작되는지 봅니다. 키를 교체할 때는 새 키 생성 → repository secret 교체 → 다음 App 발급 성공 확인 → App 설정에서 이전 키 삭제 순으로 진행합니다.

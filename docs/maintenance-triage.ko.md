@@ -41,4 +41,4 @@ AI 작업은 읽기 전용 GitHub 도구로 근거를 확인하며 PR 코드를 
 
 사람이 직접 시작하거나 예약으로 시작해 AI가 실행된 경우에는 별도의 **Verify maintenance dashboard publication** 작업이 현황 본문의 **검토 기록** 링크에 해당 실행과 스냅샷이 기록됐는지도 확인합니다. 갱신이 생략되면 원래 AI 실행이 초록색이어도 이 검사는 실패합니다. 같은 목록이라 AI를 생략한 실행에는 게시를 요구하지 않습니다.
 
-PR 사건에서 봇이 dispatch한 triage에는 후속 Verify 작업이 생성되지 않습니다. 이 경로의 게시 여부는 #27 본문의 검토 기록 링크에서 확인하세요.
+사람의 PR 사건으로 App이 triage를 요청하면 완료 후 **Verify maintenance dashboard publication**이 게시를 확인합니다. App 설정이 빠져 기본 Actions 토큰으로 요청하면 후속 검사가 생략됩니다. 이때는 #27 본문의 검토 기록 링크에서 게시 여부를 확인하세요.

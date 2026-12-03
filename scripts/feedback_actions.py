@@ -6,7 +6,7 @@ import re
 import subprocess
 import hashlib
 from translation_intake import trusted_translation
-from reader_feedback import api, iter_pages, pages, snapshot, trusted_proposal, blocked_proposals, proposal_records, discussion_comments, SOURCE, REPO
+from reader_feedback import automation_author, api, iter_pages, pages, snapshot, trusted_proposal, blocked_proposals, proposal_records, discussion_comments, SOURCE, REPO
 
 CONTEXT = 'Textbook verification'
 CLOSE_LABEL = 'close after publication'
@@ -73,7 +73,7 @@ def sources(pr, records=None):
     if records is None:
         records = proposal_records(pr)
     result = {(r['kind'], r['number']) for r in records}
-    if pr.get('user', {}).get('login') == 'github-actions[bot]':
+    if automation_author(pr):
         result.update(SOURCE.findall(pr.get('body') or ''))
     return sorted(result)
 
@@ -250,7 +250,7 @@ def main():
         if not translation:
             notify(pr)
         wake_queue = wake_queue or decision_releases_queue(event_name, event, pr)
-        if pr.get('user', {}).get('login') != 'github-actions[bot]' or pr['state'] != 'open' or (pr['head'].get('repo') or {}).get('full_name') != REPO:
+        if not automation_author(pr) or pr['state'] != 'open' or (pr['head'].get('repo') or {}).get('full_name') != REPO:
             continue
         statuses = api(f'repos/{REPO}/commits/{pr["head"]["sha"]}/status')['statuses']
         existing = next((s for s in statuses if s['context'] == CONTEXT), None)

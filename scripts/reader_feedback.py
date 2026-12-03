@@ -28,6 +28,11 @@ def current_source_url(url):
 MARKER = re.compile(r'<!-- reader-feedback: ([a-f0-9]{64}) -->')
 SOURCE = re.compile(r'<!-- reader-source: (issue|discussion):(\d+) -->')
 LABEL = 'reader proposal'
+AUTOMATION_LOGINS = frozenset({'github-actions[bot]', 'maokami-pl-textbook[bot]'})
+
+
+def automation_author(item):
+    return (item.get('user') or {}).get('login') in AUTOMATION_LOGINS
 
 
 def event_qualifies(name, event):
@@ -101,7 +106,7 @@ def trusted_proposal(pr):
     labeled = any(label['name'] == LABEL for label in pr.get('labels', []))
     if not labeled:
         return False
-    if pr.get('user', {}).get('login') == 'github-actions[bot]':
+    if automation_author(pr):
         return True
     # External contributions become authoritative after a maintainer merges them.
     return bool(pr.get('merged_at') or (
@@ -150,7 +155,7 @@ def pending(candidates, proposals):
     seen = {path.stem for path in directory.glob('*.json') if re.fullmatch('[a-f0-9]{64}', path.stem)}
     for pr in proposals:
         if trusted_proposal(pr):
-            if pr.get('user', {}).get('login') == 'github-actions[bot]':
+            if automation_author(pr):
                 keys = MARKER.findall(pr.get('body') or '')
                 if keys:
                     seen.update(keys)

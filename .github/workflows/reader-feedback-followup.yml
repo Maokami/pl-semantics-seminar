@@ -26,7 +26,7 @@ jobs:
     if: >-
       (github.event_name != 'pull_request_target' ||
         contains(github.event.pull_request.labels.*.name, 'reader proposal') ||
-        (github.event.pull_request.user.login == 'github-actions[bot]' && startsWith(github.event.pull_request.title, '[Korean translation]'))) &&
+        ((github.event.pull_request.user.login == 'github-actions[bot]' || github.event.pull_request.user.login == 'maokami-pl-textbook[bot]') && startsWith(github.event.pull_request.title, '[Korean translation]'))) &&
       (github.event_name != 'workflow_run' || github.event.workflow_run.name == 'Continuous reader feedback' || github.event.workflow_run.name == 'Continuous PR revision' || github.event.workflow_run.conclusion == 'success') &&
       (github.event_name != 'workflow_run' ||
         (github.event.workflow_run.head_repository.full_name == github.repository &&

@@ -1,7 +1,7 @@
 ---
 name: Continuous Korean translation
 on:
-  bots: ["github-actions[bot]"]
+  bots: ["github-actions[bot]", "maokami-pl-textbook[bot]"]
   push:
     branches: [curriculum-v1.2]
     paths: ['verso/PLBook/Ch*.lean', 'verso/PLBook/Translations/**', 'verso/PLBook/Glossary.lean', 'verso/term-evidence.json']
@@ -58,6 +58,10 @@ tools:
   bash: [":*"]
 safe-outputs:
   create-pull-request:
+    github-app:
+      client-id: ${{ vars.TEXTBOOK_APP_CLIENT_ID }}
+      private-key: ${{ secrets.TEXTBOOK_APP_PRIVATE_KEY }}
+      ignore-if-missing: true
     max: 1
     draft: true
     title-prefix: "[Korean translation] "

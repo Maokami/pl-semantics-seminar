@@ -8,7 +8,7 @@ from pathlib import Path
 
 from feedback_actions import needs_book_check, published_head
 from merge_translation import owner_approved, owner_review, verified_status
-from reader_feedback import REPO, api, iter_pages, pages, trusted_proposal
+from reader_feedback import automation_author, REPO, api, iter_pages, pages, trusted_proposal
 from review_capacity import hold_reason as capacity_hold_reason, infra_start_failure
 from translation_intake import (assess_open, available_chapters, decide, open_blocker, queue,
                                 translation_blocker, translation_files, trusted_translation)
@@ -150,7 +150,7 @@ def needs_followup(opened, runs, now, base_sha, errors=None):
         return False
     for pr in opened:
         with isolate(f'Followup PR #{pr.get("number", "?")}', errors):
-            if ((pr.get('user') or {}).get('login') != 'github-actions[bot]' or (pr['head'].get('repo') or {}).get('full_name') != REPO
+            if (not automation_author(pr) or (pr['head'].get('repo') or {}).get('full_name') != REPO
                     or not (trusted_translation(pr) or trusted_proposal(pr))
                     or now - timestamp(pr['updated_at']) < GRACE):
                 continue
@@ -207,7 +207,7 @@ def plan(errors=None):
     start = since
     for pr in opened or []:
         with isolate(f'Open PR #{pr.get("number", "?")}', errors):
-            if (pr.get('user') or {}).get('login') != 'github-actions[bot]':
+            if not automation_author(pr):
                 continue
             start = min(start, pr['updated_at'])
             bots.append(pr)
