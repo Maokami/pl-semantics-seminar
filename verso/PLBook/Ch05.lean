@@ -149,6 +149,12 @@ Conclusion
 
 In the first case discard skip to reach $`\langle c_2,\sigma\rangle`. In the second lift the premise to reach $`\langle d;c_2,\tau\rangle`. Each case gives a successor of the whole sequence.
 :::
+
+:::disclosure
+Proof outline
+
+Use structural induction on the command with the property $`P(c)` from Lemma 5.3. Fix the input state $`\sigma` for the sequence. Applying $`P(c_1)` at $`\sigma` gives exactly the two cases above. In each case the rule already supplies a successor, so the proof needs only the left induction hypothesis.
+:::
 ::::
 
 # Reading for the Seminar
