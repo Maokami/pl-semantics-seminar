@@ -2,10 +2,16 @@
 
 Link the issue or discussion comment, the affected passage, and its manuscript revision.
 
-For a fully resolved infrastructure issue, use `Closes #number`; for a partial
-change, use `Refs #number`. Textbook corrections should use `Refs #number` and a
-review record. A maintainer can label the source issue `close after publication`
-to close it only after the approved correction is successfully published on Pages.
+Use `Closes #number` for a fully resolved infrastructure issue and `Refs #number`
+for a partial change. Include a review record for textbook corrections. Use
+`Refs #number` in human-authored textbook PRs.
+
+For automated textbook PRs, the follow-up job adds a closing block from the
+review records. Linked issues close at merge, and Pages publication follows.
+For a partial correction, remove the entire closing block and keep the separate
+`<!-- reader-closes:managed -->` marker. If publication fails and the correction
+is still unavailable, reopen the source issue. Use the `close after publication`
+label when an open issue should close only after a successful Pages deployment.
 
 ## Verification
 
