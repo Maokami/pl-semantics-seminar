@@ -27,7 +27,7 @@
 
 1. PR의 원래 의견 링크, 판단 근거, **Files changed**를 확인합니다.
 2. **Textbook verification** 검사가 초록색인지 확인합니다. 전체 Lean/Verso 빌드와 학습 링크를 검사하며, Actions artifact `reader-preview-N`에 생성 HTML을 제공합니다. 실패하면 merge하지 말고 수정 요청을 남깁니다.
-3. **승인:** **Merge pull request** (또는 Squash and merge) 후 확인 버튼을 누릅니다. PR의 **Approve** 리뷰만으로는 게시되지 않습니다. 관리자가 merge해야 GitHub Pages 빌드·게시가 시작됩니다.
+3. 사람 PR과 독자 제안 PR은 관리자가 **Merge pull request** 또는 **Squash and merge**를 선택해 병합합니다. `verso/PLBook/Translations/Ch*.lean`을 변경하는 PR에는 [CODEOWNERS](../.github/CODEOWNERS)에 지정된 `@Maokami`의 **Approve**가 필요합니다. 변경 내용을 갱신해 기존 승인이 무효화되면 다시 승인합니다. `@Maokami`가 직접 연 PR은 자신이 승인할 수 없으므로, 현재 규칙에서는 **Textbook verification** 성공을 확인한 뒤 관리자 예외(admin bypass)로 병합합니다. GitHub Pages 빌드·게시는 병합 뒤 시작됩니다. [GitHub의 필수 리뷰와 관리자 예외](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews)
 4. **거부:** PR 댓글에 이유를 쓰고 **Comment and close pull request**를 누릅니다. 사유 없이 Close만 해도 거부되지만 이유를 권장합니다. 원래 Issue/Discussion에는 결정 기록 링크가 갱신됩니다. 원래 독자의 글은 자동으로 닫거나 삭제하지 않습니다.
 5. **다시 논의:** 거부한 PR을 Reopen하거나 원래 의견에 새로운 설명을 추가합니다. 새로운 사람의 댓글/본문 변경은 다음 자동 검토 대상입니다.
 
@@ -43,7 +43,7 @@ GitHub가 기존 Discussion 댓글의 수정을 권한 오류로 거절하면 �
 
 AI가 PR 본문의 연결 표식을 빠뜨린 경우에도, 변경된 `feedback/reviews/<key>.json`을 데이터로 읽어 원래 의견과 연결하고 중복 검토를 막습니다. 파일명과 키가 같은지, 출처가 이 저장소의 Issue/Discussion인지 검증하며 PR 코드를 실행하지 않습니다.
 
-자동 생성 PR의 일반 `pull_request` CI는 자동 실행되지 않거나 별도의 실행 승인을 기다릴 수 있습니다. 따라서 **Reader feedback checks and decisions**가 AI 실행 완료 뒤 **Textbook verification**으로 해당 PR 커밋을 검사하며, 사람의 PR 업데이트에도 다시 검사합니다. CI 실행 승인은 교재 변경의 Merge 승인과 별개입니다. 다른 검사가 승인 대기 중이면 이름과 대상을 확인하고, 동일 변경에 대한 검증 없이 생략하지 마세요. PR 코드는 읽기 전용 빌드 작업에서만 실행하고, 알림/검사 상태 쓰기는 신뢰된 기본 브랜치의 별도 작업에서 수행합니다.
+전용 GitHub App이 연 PR에는 일반 `pull_request` CI가 자동으로 시작됩니다. App 설정이 빠져 기본 Actions 토큰으로 연 PR의 일반 CI는 실행 승인을 기다릴 수 있습니다. **Reader feedback checks and decisions**는 AI 실행 완료 뒤 **Textbook verification**으로 해당 PR 커밋을 검사하며, 사람의 PR 업데이트에도 다시 검사합니다. CI 실행 승인과 교재 변경의 Merge 승인은 별개의 절차입니다. 다른 검사가 승인 대기 중이면 이름과 대상을 확인하고, 동일 변경에 대한 검증 없이 생략하지 마세요. PR 코드는 읽기 전용 빌드 작업에서만 실행하고, 알림/검사 상태 쓰기는 신뢰된 기본 브랜치의 별도 작업에서 수행합니다.
 
 동일 커밋의 빌드가 실행 중이면 중복 빌드를 만들지 않습니다. 실패한 빌드는 새 독자 댓글만으로 반복 재시도하지 않습니다. 수정 커밋을 올리거나, **Reader feedback checks and decisions → Run workflow**로 재시도할 수 있습니다.
 
@@ -55,13 +55,13 @@ AI가 PR 본문의 연결 표식을 빠뜨린 경우에도, 변경된 `feedback/
 
 Issue·PR의 해결 후보, 중복, 승인 대기와 운영 장애는 별도의 [정리 현황 #27](https://github.com/Maokami/programming-languages/issues/27)에서 확인합니다. 이 자동화는 원고 수정이나 항목 종료를 수행하지 않습니다. [실행 조건과 관리자 결정 방법](maintenance-triage.ko.md)을 참고하세요.
 
-필수 기존 Secret: `ANTHROPIC_API_KEY`. PR 생성은 저장소의 **Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests** 설정이 허용해야 합니다. 개인 토큰을 원고나 사이트에 넣지 않습니다.
+AI 실행에는 저장소 secret `ANTHROPIC_API_KEY`가 필요합니다. PR 생성은 [전용 GitHub App 설정](#github-app-설정)의 설치 권한을 사용합니다. 기본 Actions 토큰을 사용하는 경로에는 **Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests** 설정이 필요합니다. 개인 토큰을 원고나 사이트에 넣지 않습니다.
 
 AI 실행 상한은 20분, 35턴, 주 세션 USD 2입니다. gh-aw의 별도 위협 검사 비용과 GitHub Actions 사용량까지 포함한 총비용 상한은 아닙니다. 의견이 없거나 검토 대기 PR이 있으면 AI를 호출하지 않습니다. 워크플로 파일을 변경할 때는 `gh aw` v1.2.2로 다시 컴파일합니다.
 
 정상 운영 확인은 **Continuous reader feedback → Run workflow → smoke_test=true**로 할 수 있습니다. 교재 대신 검사용 JSON 하나만 담은 `[Smoke test]` PR을 만듭니다. `Textbook verification` 성공을 확인하고 **merge하지 말고 Close**합니다. 이 검사는 실제 독자 글에 알림을 쓰지 않습니다.
 
-PR 생성 권한이 없으면 gh-aw 1.2.2는 `fallback-as-issue: false`에도 대체 Issue를 만들고 실행을 초록색으로 끝낼 수 있습니다. 따라서 후속 검사는 이를 실패로 표시하고, 열린 대체 Issue가 있는 동안 일반 AI 검토를 멈춰 중복 비용과 알림을 방지합니다. 위 권한 설정을 켠 뒤 `smoke_test=true`로 재검증하고 기존 대체 Issue를 닫아야 일반 검토가 재개됩니다. 시험용 제안은 병합하지 않습니다.
+PR 생성 권한이 없으면 gh-aw 1.2.2는 `fallback-as-issue: false`에도 대체 Issue를 만들고 실행을 초록색으로 끝낼 수 있습니다. 따라서 후속 검사는 이를 실패로 표시하고, 열린 대체 Issue가 있는 동안 일반 AI 검토를 멈춰 중복 비용과 알림을 방지합니다. 해당 토큰의 PR 생성 권한을 복구한 뒤 `smoke_test=true`로 재검증하고 기존 대체 Issue를 닫아야 일반 검토가 재개됩니다. 시험용 제안은 병합하지 않습니다.
 
 실패한 AI 실행은 성공한 검토로 처리하지 않으므로 실패 대기 시간 뒤 재시도합니다. 빌드가 실패한 PR은 검사 로그를 보고 수정합니다. API 실패는 빈 의견 목록으로 숨기지 않고 실패로 표시합니다. 기존 원고 수정 검토의 초록색 결과만 보고 AI가 실행됐다고 판단하지 말고 `agent` 작업이 실제 실행됐는지 확인합니다.
 
