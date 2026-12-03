@@ -57,6 +57,8 @@ The execution rules give an operational semantics for commands. We first describ
 
 Session 1 wrote $`\sigma\vdash e\Downarrow n` for evaluation. For a command $`c`, the *execution judgment* $`\sigma\vdash c\Downarrow\sigma'` asserts that $`c`, started in state $`\sigma`, terminates in state $`\sigma'`.
 
+Read the command judgment aloud: “Start in $`\sigma`, run $`c` to completion, and finish in $`\sigma'`.” Compare the answers for `x + 3` and `y := x + 3` when `x` holds 1. For the expression we write 4 to the right of the arrow. For the assignment we write $`\sigma[y\mapsto4]` there. If the next command asks about `x`, that state can still answer it. The prime marks the state we finish in, even when its values happen to agree with all the starting values.
+
 *Definition 2.1 (Execution judgment).* In a *big-step semantics*, a judgment relates an entire computation to its result. The following six rules define $`\sigma\vdash c\Downarrow\sigma'`. The judgment holds precisely when it has a finite derivation. Skip leaves the state unchanged. Assignment evaluates the right-hand side in the initial state using the function $`\mathrm{eval}` of Definition 1.3. By Theorem 1.1, requiring an expression derivation for the assigned value would give exactly the same update. The rules likewise compute guards with $`B`. *Sequencing* runs the second command from the final state of the first: the sequence rule binds its two premises through the intermediate state $`\sigma_1`.
 
 $$`\frac{}{\sigma\vdash\mathsf{skip}\Downarrow\sigma}\qquad
