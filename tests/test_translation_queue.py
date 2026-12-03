@@ -192,6 +192,9 @@ class QueueTests(unittest.TestCase):
             self.closed.append(dict(self.pr, body=f'<!-- translation: {self.key} -->'))
             self.assertFalse(reconcile.needs_translation({'sha': 'H'}, self.open, []))
 
+        with patch.object(reconcile, 'queue', return_value=[]):
+            self.assertFalse(reconcile.needs_translation({'sha': 'H'}, self.open, []))
+
     def test_retry_budget_uses_candidate_creation_and_base(self):
         run = {'head_sha': 'H', 'status': 'completed', 'event': 'workflow_dispatch', 'actor': BOT,
                'created_at': '2026-12-03T00:00:00Z'}
@@ -296,7 +299,8 @@ class QueueTests(unittest.TestCase):
                 self.assertIn('차단 Issue #6', status.render(status.snapshot(), 'now'))
             human_pr = dict(pr, number=76, user=HUMAN)
             self.data['pulls/76/files'] = self.data['pulls/75/files']
-            with patch.object(status, 'pages', side_effect=lambda route: [human_pr, pr] if '/pulls?' in route else []):
+            unrelated = dict(pr, number=80, base={'ref': 'other'})
+            with patch.object(status, 'pages', side_effect=lambda route: [human_pr, pr, unrelated] if '/pulls?' in route else []):
                 display = status.render(status.snapshot(), 'now')
                 line = next(line for line in display.splitlines() if line.startswith('- [PR #75]'))
                 self.assertIn('자동 교체 보류 (PR #76 · human-author)', line)
