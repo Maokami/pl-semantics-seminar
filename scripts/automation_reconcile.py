@@ -19,7 +19,7 @@ TRANSLATE = 'korean-translation.lock.yml'
 FOLLOWUP = 'reader-feedback-followup.yml'
 PRODUCERS = (TRANSLATE, 'maintenance-triage.lock.yml', 'reader-feedback.lock.yml', 'seminar-brief.lock.yml')
 GRACE = timedelta(minutes=10)
-MAX_REQUESTS = 3
+MAX_REQUESTS = 3  # 같은 기준 커밋에서 봇이 보내는 dispatch 수 상한
 MERGE = 'translation-merge.yml'
 RECOVERY_TITLE = 'Recover missing textbook verification'
 
