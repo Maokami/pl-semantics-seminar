@@ -149,6 +149,13 @@ class QueueTests(unittest.TestCase):
         intake.main()
         self.assertEqual(self.writes, ['comment', 'close'])
 
+    def test_recent_supersedes_counts_only_automation_markers(self):
+        self.history = [self.marker(n) for n in (69, 69, 70, 71, 75)]
+        self.history.extend([self.marker(1, user=HUMAN), self.marker(2, age=25),
+                             dict(self.marker(3), body='ordinary automation comment'),
+                             dict(self.marker(4), issue_url='https://api.github.com/issues/5')])
+        self.assertEqual(intake.recent_supersedes([self.pr], datetime.now(timezone.utc)), 3)
+
     def test_no_close_without_replacement(self):
         self.queue.return_value = []
         intake.main()

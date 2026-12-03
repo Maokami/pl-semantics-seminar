@@ -264,7 +264,7 @@ def assess_open(opened, read_files):
         facts.append((pr, state, reason))
         if reason:
             break
-    recent = 0
+    recent: int | None = 0
     if facts and not facts[-1][2]:
         try:
             recent = recent_supersedes([pr for pr, _, _ in facts], datetime.now(timezone.utc))
@@ -320,7 +320,7 @@ def available_chapters(pending):
 def selection_plan():
     pending = queue()
     blocker = None
-    opened = (None, [])
+    opened: tuple[tuple | None, list] = (None, [])
     if pending:
         blocker = next((issue['html_url'] for issue in pages(f'repos/{REPO}/issues?state=open')
                         if translation_blocker(issue)), None)
