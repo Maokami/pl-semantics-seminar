@@ -124,6 +124,8 @@ A *partial function* from states to states gives at most one output for each inp
 
 Theorem 3.2 compares two terminating executions. It cannot tell us whether a terminating run rules out an infinite run from the same input. For example, with the choice rules of Exercise 3.2, `choose skip or (while true do skip)` can terminate or run forever, yet its only final state is its initial state, so the conclusion of Theorem 3.2 holds for this command. Session 5 follows a run one step at a time: a configuration records the remaining command and the current state. For IMP, [the proof of determinacy of a step](chapter-05/index.html#ch05-s6) shows that each configuration has at most one successor.
 
+To reconstruct the proof, ask three questions. Which premises does inversion recover from the second tree? Which smaller trees in the first give us induction hypotheses? Which states must those hypotheses let us choose? The last question returns when we prove that compiled code behaves as intended. In Session 15 we quantify over jump distances and code positions inside the induction property. In Session 16 we again quantify over positions there, so that each hypothesis applies where its part of the code begins.
+
 # Exercises
 %%%
 tag := "ch03-s4"
