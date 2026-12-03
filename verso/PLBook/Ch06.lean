@@ -46,14 +46,14 @@ At skip take a zero-edge path. At assignment take one update step. At a conditio
 *Sequence case.*
 
 1. We must show $`P(D):\langle c_1;c_2,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`. The last rule of $`D:\sigma\vdash(c_1;c_2)\Downarrow\sigma'` supplies $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash c_2\Downarrow\sigma'`. The hypotheses are $`P(D_1):\langle c_1,\sigma\rangle\to^*\langle\mathsf{skip},\sigma_1\rangle` and $`P(D_2):\langle c_2,\sigma_1\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`.
-2. By Session 5, Lemma 5.4 choose lengths $`i,j` for these paths. Apply Lemma 6.1 to the first path with suffix $`c_2`. This reaches $`\langle\mathsf{skip};c_2,\sigma_1\rangle` in $`i` steps.
+2. By Session 5, Lemma 5.3 choose lengths $`i,j` for these paths. Apply Lemma 6.1 to the first path with suffix $`c_2`. This reaches $`\langle\mathsf{skip};c_2,\sigma_1\rangle` in $`i` steps.
 3. Discard the leading skip. This takes one step to $`\langle c_2,\sigma_1\rangle`, the precise starting configuration of the second hypothesis.
 4. Append the second path. The resulting path is
 
 $$`\langle c_1;c_2,\sigma\rangle\to^i\langle\mathsf{skip};c_2,\sigma_1\rangle
 \to\langle c_2,\sigma_1\rangle\to^j\langle\mathsf{skip},\sigma'\rangle.`
 
-Its length is $`i+1+j`. Lemma 5.4 gives the required finite path. If $`c_1` is already skip, $`i=0` and the edge discarding skip remains necessary.
+Its length is $`i+1+j`. Lemma 5.3 gives the required finite path. If $`c_1` is already skip, $`i=0` and the edge discarding skip remains necessary.
 
 *Loop cases.* For a false guard take the exit edge to skip. For a true guard, write $`W` for the loop, $`a` for its body, and $`\sigma_1` for the body’s result. The small-step loop iteration rule first goes to $`\left\langle {a\ \text{;}\ W,\sigma} \right\rangle`. Lift the body hypothesis to that context, discard skip at $`\sigma_1`, then append the recursive loop hypothesis from $`\sigma_1`. The two hypotheses are $`\langle a,\sigma\rangle\to^*\langle\mathsf{skip},\sigma_1\rangle` and $`\langle W,\sigma_1\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`. Induction is legitimate because both hypotheses concern child derivations. This proves the forward direction.
 
@@ -67,7 +67,7 @@ $$`\langle W,\sigma\rangle\to\langle a;W,\sigma\rangle\to\langle\mathsf{skip};W,
 tag := "ch06-s3"
 %%%
 
-For the reverse direction, induct on path length. By Session 5, Lemma 5.4, each finite path has some length $`j`. The induction property is
+For the reverse direction, induct on path length. By Session 5, Lemma 5.3, each finite path has some length $`j`. The induction property is
 
 $$`Q(j)\coloneqq\forall c,\sigma,\sigma',\quad
 \langle c,\sigma\rangle\to^j\langle\mathsf{skip},\sigma'\rangle\ \Longrightarrow\ \sigma\vdash c\Downarrow\sigma'.`

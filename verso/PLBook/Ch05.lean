@@ -58,14 +58,14 @@ $$`\frac{}{p\to^*p}\qquad\frac{p\to r\quad r\to^*q}{p\to^*q}`
 
 Write $`p\to^n q` when there are configurations $`p_0,\ldots,p_n` with $`p_0=p`, $`p_n=q` and $`p_i\to p_{i+1}` for every $`0\le i<n`. Thus $`n` counts edges and the list contains $`n+1` configurations.
 
-*Lemma 5.4 (Length of a finite path).* For all configurations $`p,q`, $`p\to^*q\iff\exists n\in\mathbb N,\ p\to^n q`.
+*Lemma 5.3 (Length of a finite path).* For all configurations $`p,q`, $`p\to^*q\iff\exists n\in\mathbb N,\ p\to^n q`.
 
 *Proof.* The two directions use different induction hypotheses.
 
 1. Given a derivation $`D:p\to^*q`, prove $`\exists n,\ p\to^n q` by induction on $`D`. The zero-step rule gives the one-entry list $`p` of length zero in edges. For the other rule the tail hypothesis supplies a list from $`r` to $`q` with $`j` edges. Prepending $`p\to r` gives $`j+1` edges.
 2. Given a length, induct on $`n` with property $`\forall p,q,\ p\to^n q\Rightarrow p\to^*q`. At zero the endpoints agree, so use the zero-step rule. At $`j+1` remove $`p\to r`. The hypothesis quantifies over the starting point precisely so that we can apply it at $`r`. It gives $`r\to^*q` from the remaining $`j` edges. Reattach the first step with the second rule. $`\square`
 
-*Definition 5.6 (Termination).* Command $`c` terminates from $`\sigma` with result $`\sigma'` when $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`. Example 5.2 reaches skip after three steps. Stopping after two would give a finite path, but its residual command $`d` still has work to do.
+*Definition 5.4 (Termination).* Command $`c` terminates from $`\sigma` with result $`\sigma'` when $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`. Example 5.2 reaches skip after three steps. Stopping after two would give a finite path, but its residual command $`d` still has work to do.
 
 The zero-step rule makes $`\to^*` reflexive. Joining paths at a common configuration makes it transitive and adds their lengths. For example, `if true then (x := 2; y := x) else skip` selects its then branch in one step. At that point both the command and the state match the start of Example 5.2. Joining the paths gives four edges and five configurations. Cutting after the second edge instead leaves $`\langle\mathsf{skip};d,\sigma_1\rangle` at the cut.
 
@@ -76,7 +76,7 @@ tag := "ch05-progress"
 
 A configuration is *irreducible* if it has no successor. It is *stuck* if it is irreducible and its command is not skip. Can an unfinished IMP command get stuck?
 
-*Lemma 5.3 (Progress of commands).* For every command and state, either the command is skip or the configuration can step. In particular, a non-skip command always has a successor.
+*Lemma 5.5 (Progress of commands).* For every command and state, either the command is skip or the configuration can step. In particular, a non-skip command always has a successor.
 
 *Proof.* Only lifting requires a premise about a step, and that premise concerns the left child. Use structural induction on the command with the property
 
@@ -88,11 +88,11 @@ $$`P(c)\coloneqq\forall \sigma,\quad c=\mathsf{skip}\ \lor\ \exists d,\sigma',\ 
 
 For skip the equality in the first alternative holds. An assignment can step by the first rule. For a conditional, the single rule steps to the selected branch. For a loop, evaluation of the guard gives either the exit edge or the edge exposing the body. This completes the cases. $`\square`
 
-*Lemma 5.7 (Determinacy of a step).* If $`p\to q` and $`p\to r`, then $`q=r`.
+*Lemma 5.6 (Determinacy of a step).* If $`p\to q` and $`p\to r`, then $`q=r`.
 
 *Proof.* Induct on the command in $`p`, allowing any starting state and any two successors. Skip has no step to compare. For an assignment both steps use the same update. For a conditional the guard selects the same branch, and for a loop the same Boolean value forces either exit or iteration. In a sequence with left operand skip, both steps must discard it. If the left operand is any other command, both steps must lift. Apply the induction hypothesis to their premises: the two steps of the left operand give the same residual command and state. Appending the unchanged right operand gives equal successors of the sequence. $`\square`
 
-Progress supplies a successor for every non-skip command. Lemma 5.7 makes that successor unique. [Theorem 3.2](chapter-03/index.html#ch03-s2) instead compares final states: it applies only when we have two completed executions.
+Progress supplies a successor for every non-skip command. Lemma 5.6 makes that successor unique. [Theorem 3.2](chapter-03/index.html#ch03-s2) instead compares final states: it applies only when we have two completed executions.
 
 # Infinite paths
 %%%
@@ -101,7 +101,7 @@ tag := "ch05-s3"
 
 An *infinite path* from $`p` is witnessed by a function $`f` from natural numbers to configurations with $`f(0)=p` and $`f(i)\to f(i+1)` for every $`i`. A configuration *diverges* when an infinite path starts there.
 
-*Example 5.5 (An infinite path indexed by the natural numbers).* Fix any state $`\sigma` and let $`\Omega` be `while true do skip`. Session 2 proved that this loop has no big-step tree. We can now follow its run. Put $`p=\langle \Omega,\sigma\rangle` and $`p'=\langle\mathsf{skip};\Omega,\sigma\rangle`. The small-step loop iteration rule gives $`p\to p'`. The skip-discarding rule gives $`p'\to p`. Set $`f(2i)=p` and $`f(2i+1)=p'`. At an even index the required edge is $`p\to p'`; at an odd index the next index is $`2(i+1)`, giving $`p'\to p`. Thus the function supplies every required edge, starting at $`p`. By Lemma 5.7 each step from $`p` or $`p'` is forced, so every run from $`p` stays within this pair. Neither residual command is skip, so no run from $`p` terminates.
+*Example 5.7 (An infinite path indexed by the natural numbers).* Fix any state $`\sigma` and let $`\Omega` be `while true do skip`. Session 2 proved that this loop has no big-step tree. We can now follow its run. Put $`p=\langle \Omega,\sigma\rangle` and $`p'=\langle\mathsf{skip};\Omega,\sigma\rangle`. The small-step loop iteration rule gives $`p\to p'`. The skip-discarding rule gives $`p'\to p`. Set $`f(2i)=p` and $`f(2i+1)=p'`. At an even index the required edge is $`p\to p'`; at an odd index the next index is $`2(i+1)`, giving $`p'\to p`. Thus the function supplies every required edge, starting at $`p`. By Lemma 5.6 each step from $`p` or $`p'` is forced, so every run from $`p` stays within this pair. Neither residual command is skip, so no run from $`p` terminates.
 
 Look at the set $`\{p,p'\}` of configurations visited by this function. Each member can step to a member of the set. The same holds for the range of any infinite path $`f`: at $`f(i)` take the step to $`f(i+1)`. The successor may even be the same configuration.
 
@@ -123,7 +123,7 @@ number := false
 
 *5.4.* Derive the second step of $`(a;c);d` from §5.1. Give the premise and conclusion of lifting. How many times do you apply a rule in this derivation, and how many steps of the whole command does it justify?
 
-*5.5.* Call the four configurations in Example 5.2 $`p_0,p_1,p_2,p_3`. Construct a derivation of $`p_0\to^*p_3` from the three edges. Follow the forward proof of Lemma 5.4 back up from its zero-step case. Which lengths does it produce?
+*5.5.* Call the four configurations in Example 5.2 $`p_0,p_1,p_2,p_3`. Construct a derivation of $`p_0\to^*p_3` from the three edges. Follow the forward proof of Lemma 5.3 back up from its zero-step case. Which lengths does it produce?
 
 *5.6.* Suppose two steps start at $`\langle c;d,\sigma\rangle`. Can one discard skip while the other lifts? Use your answer and determinacy for $`c` to prove that both successors agree.
 
@@ -153,7 +153,7 @@ In the first case discard skip to reach $`\langle c_2,\sigma\rangle`. In the sec
 :::disclosure
 Proof outline
 
-Use structural induction on the command with the property $`P(c)` from Lemma 5.3. Fix the input state $`\sigma` for the sequence. Applying $`P(c_1)` at $`\sigma` gives exactly the two cases above. In each case the rule already supplies a successor, so the proof needs only the left induction hypothesis.
+Use structural induction on the command with the property $`P(c)` from Lemma 5.5. Fix the input state $`\sigma` for the sequence. Applying $`P(c_1)` at $`\sigma` gives exactly the two cases above. In each case the rule already supplies a successor, so the proof needs only the left induction hypothesis.
 :::
 ::::
 
@@ -185,7 +185,7 @@ number := false
 
 *5.4.* The skip-discarding axiom gives $`\langle\mathsf{skip};c,\tau\rangle\to\langle c,\tau\rangle`. Put this above the lifting line. Below it write $`\langle(\mathsf{skip};c);d,\tau\rangle\to\langle c;d,\tau\rangle`. These two rule applications justify one step of the whole command. The state stays $`\tau`.
 
-*5.5.* Start with $`p_3\to^*p_3` by the zero-step rule. Prepend the edges starting at $`p_2`, $`p_1` and $`p_0` in that order. Lemma 5.4 starts with length zero for the tail at $`p_3` and adds one at each application of the step rule, yielding lengths 1, 2 and finally 3.
+*5.5.* Start with $`p_3\to^*p_3` by the zero-step rule. Prepend the edges starting at $`p_2`, $`p_1` and $`p_0` in that order. Lemma 5.3 starts with length zero for the tail at $`p_3` and adds one at each application of the step rule, yielding lengths 1, 2 and finally 3.
 
 *5.6.* Discarding requires $`c=\mathsf{skip}`, while lifting requires a step of $`c`. No step starts at skip, so the two rules cannot compete. If both discard, each reaches $`\langle d,\sigma\rangle`. If both lift, the hypothesis identifies the two left residuals and their states. Both conclusions attach the same suffix $`d`, so the whole configurations agree.
 
@@ -194,13 +194,13 @@ number := false
 The progress lemma fails already at `⟨abort,σ⟩`, which is neither at skip nor able to step. There is no infinite path from the displayed starting configuration: the first two edges are forced and a third is impossible. Thus failure to reach skip is compatible with a finite stuck execution in the extended transition system. One alternative design makes abort a designated exceptional outcome. That design would require separate definitions of successful and exceptional termination and a corresponding reformulation of progress.
 
 
-*Further reading · Termination and divergence.* By [Lemma 5.7](chapter-05/index.html#ch05-progress), each IMP configuration has at most one successor.
+*Further reading · Termination and divergence.* By [Lemma 5.6](chapter-05/index.html#ch05-progress), each IMP configuration has at most one successor.
 
 For deterministic IMP we can strengthen the connection between the two observations. Suppose there is no finite path from a given configuration to skip. Its command cannot be skip, since a path of length zero would suffice. Progress supplies its next configuration. A finite path to skip from the successor would extend backwards across the chosen edge to give one from the initial configuration. Hence the same absence property holds at the successor. Iterating this argument defines the configuration at each natural index. Uniqueness of the successor makes the resulting infinite sequence independent of any selection among alternatives.
 
 In the other direction assume an infinite sequence and a finite path to skip start at the same configuration. An induction on the finite length shows that both executions agree at every position up to its endpoint: the starts agree, and determinacy identifies their next configurations. The infinite sequence would consequently have to take a step from skip at the next index, contrary to the rules. This particular exclusion uses determinacy. In a nondeterministic language, the existence of an infinite path can coexist with a different, terminating execution from the same input.
 
-The two-step cycle of Example 5.5 also shows why equal endpoints do not tell us the length of a path. Both the zero-step path and a path with two edges go from $`p` to $`p`. To require a nonempty path, ask for a first edge. Some semantics unfold a loop to a conditional before testing its guard. That convention changes the edge count; the calculations here use Definition 5.1.
+The two-step cycle of Example 5.7 also shows why equal endpoints do not tell us the length of a path. Both the zero-step path and a path with two edges go from $`p` to $`p`. To require a nonempty path, ask for a first edge. Some semantics unfold a loop to a conditional before testing its guard. That convention changes the edge count; the calculations here use Definition 5.1.
 
 See Reynolds, §6.2, for a comparison of transition rules. [Reynolds, chapter 6](https://www.cs.cmu.edu/~jcr/tpl-toc.html)
 
@@ -212,7 +212,7 @@ number := false
 
 The six transition rules and progress statement are from Leroy’s IMP. In _Concrete Semantics_ a configuration has no successor exactly when its command is skip. [Source and proof references](imp-card/index.html#imp-sources) · [Concrete Semantics, §7.3](https://concrete-semantics.org/concrete-semantics.pdf)
 
-* *Lemma 5.3.* Source: Leroy’s IMP, progress for commands. Corresponds to CS Lemma 7.17. Checked in Lean ([`progress`](lean/Paths.html#progress) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 5.7.* Formulated in this book. Paper proof only ([§5.3](chapter-05/index.html#ch05-progress)).
-* *Lemma 5.4.* Formulated in this book. Checked in Lean ([`finiteIffLength`](lean/Paths.html#finiteIffLength) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Example 5.5.* Formulated in this book. Checked in Lean ([`skipLoopInfinite`](lean/Paths.html#skipLoopInfinite) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 5.3.* Formulated in this book. Checked in Lean ([`finiteIffLength`](lean/Paths.html#finiteIffLength) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 5.5.* Source: Leroy’s IMP, progress for commands. Corresponds to CS Lemma 7.17. Checked in Lean ([`progress`](lean/Paths.html#progress) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 5.6.* Formulated in this book. Paper proof only ([§5.3](chapter-05/index.html#ch05-progress)).
+* *Example 5.7.* Formulated in this book. Checked in Lean ([`skipLoopInfinite`](lean/Paths.html#skipLoopInfinite) · [IMP card references](imp-card/index.html#imp-sources)).
