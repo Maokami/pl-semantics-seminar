@@ -39,9 +39,9 @@ h(e_1+e_2)&=P(h(e_1),h(e_2)) & h(e_1-e_2)&=M(h(e_1),h(e_2)).
 
 The equations hold for every integer $`n`, name $`x` and pair of expressions $`e_1,e_2`. As in Definition 1.3, $`n` and $`x` on the left stand for the trees $`\operatorname{lit}(n)` and $`\operatorname{var}(x)`. On the right, $`L` takes the integer and $`V_A` takes the name. At a binary node, the chosen operation takes the results on the left and right children in that order. A function satisfying all four equations is called a *fold* for those operations.
 
-The trees $`\operatorname{add}(\operatorname{lit}(1),\operatorname{lit}(2))` and $`\operatorname{lit}(3)` evaluate to three in every state, but their node counts are three and one. If we identified the two trees, node counting would have to give them the same result. We keep the syntax trees distinct. The four operations require no laws such as associativity, commutativity or identity. Integer subtraction, for example, is neither associative nor commutative.
+The trees $`\operatorname{add}(\operatorname{lit}(1),\operatorname{lit}(2))` and $`\operatorname{lit}(3)` evaluate to three in every state, but their node counts are three and one. If we identified the two trees, node counting would have to give them the same result. Keeping the syntax trees distinct lets us choose the four operations without requiring laws such as associativity, commutativity or identity. Integer subtraction, for example, is neither associative nor commutative.
 
-A fold can distinguish trees that evaluation gives the same value. Take the results to be finite words over the two letters `N` and `X`. Send every literal to the one-letter word `N`, every variable to `X`, and either binary node to the concatenation of its two child words in their given order. The trees $`\operatorname{add}(\operatorname{var}(x),\operatorname{lit}(7))` and $`\operatorname{add}(\operatorname{lit}(7),\operatorname{var}(x))` then give `XN` and `NX`, respectively. Integer addition gives the same value for both trees in every state.
+A fold can distinguish trees that have the same value under evaluation. Take the results to be finite words over the two letters `N` and `X`. Send every literal to the one-letter word `N`, every variable to `X`, and either binary node to the concatenation of its two child words in their given order. The trees $`\operatorname{add}(\operatorname{var}(x),\operatorname{lit}(7))` and $`\operatorname{add}(\operatorname{lit}(7),\operatorname{var}(x))` then give `XN` and `NX`, respectively. Integer addition gives the same value for both trees in every state.
 
 Taking the length of a tree’s word counts its leaves. Each leaf contributes one letter, and concatenation adds the two lengths at a binary node. For example, the word `XN` has length two, while its tree has three nodes. The leaf-counting equations therefore use ordinary addition at both binary nodes. The extra one in the node-counting operations accounts for the binary node itself.
 
@@ -50,11 +50,11 @@ Taking the length of a tree’s word counts its leaves. Each leaf contributes on
 tag := "ch04-s2"
 %%%
 
+To see how the uniqueness proof works, consider the tree for $`(x+1)+2`. The addition equation at its root uses the results at $`x+1` and $`2`. To compare the results of two candidate folds at the root, compare them at these two immediate children. At the inner addition the same step uses agreement at $`x` and $`1`, which the leaf equations give directly. Structural induction supplies the two child equalities at every binary node.
+
 *Theorem 4.1 (Existence and uniqueness of a fold).* For every set $`A` and choice of $`L,V_A,P,M` as in §4.1 there is exactly one function $`h:E\to A` satisfying all four constructor equations.
 
 *Existence.* Define $`h` by structural recursion as in Session 1, §1.2. At a literal return $`L(n)`, at a variable return $`V_A(x)`, at an addition apply $`P` to the two child results, and at a subtraction apply $`M` to them. In both binary cases, the left child’s result is the first argument and the right child’s result is the second. Each recursive call has smaller tree height, so a result is defined for every finite tree. The four defining clauses give precisely the four equations.
-
-For uniqueness, consider the tree for $`(x+1)+2`. The addition equation at its root uses the results at $`x+1` and $`2`. To compare the results of two functions at the root, compare them at these two immediate children. At the inner addition the same step uses agreement at $`x` and $`1`, which the leaf equations give directly. Structural induction supplies the two child equalities at every binary node.
 
 *Uniqueness.* Fix another function $`g:E\to A` satisfying the equations. Use structural induction (Session 1, §1.1) with property $`Q(e)\coloneqq g(e)=h(e)`. At a literal both sides equal $`L(n)`. At a variable both equal $`V_A(x)`.
 
