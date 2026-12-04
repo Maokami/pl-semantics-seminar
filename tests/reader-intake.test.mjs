@@ -130,6 +130,84 @@ test('the current anchor with an older revision is rejected without a GitHub cal
   assert.equal(calls.length, 2);
 });
 
+test('a lost location rejection remains definitive for that ID after the manifest changes', async () => {
+  const anchor = submission().anchor;
+  const previous = 'b'.repeat(40);
+  let published = revision;
+  const {post, issues, calls} = setup({manifest: () => Response.json({revision: published, anchors: [anchor]})});
+  const payload = submission({revision: previous});
+  assert.equal((await post(payload)).status, 422);
+  assert.equal(issues.length, 0);
+  published = previous;
+  const recheck = await post({...payload, retry: true});
+  assert.equal(recheck.status, 422);
+  assert.deepEqual(await recheck.json(), {status: 'not_sent', reason: 'location'});
+  assert.equal(calls.filter(path => path.endsWith('reader-location.json')).length, 1);
+  assert.equal((await post({...payload, revision})).status, 409);
+  published = revision;
+  assert.equal((await post(submission())).status, 200);
+  assert.equal(issues.length, 1);
+});
+
+test('a location rejection during recheck prevents a late verified original from writing', async () => {
+  const waiting = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const anchor = submission().anchor;
+  const previous = 'b'.repeat(40);
+  let published = revision;
+  const {post, issues} = setup({
+    async verify(token) {
+      if (token === 'original') {
+        waiting.resolve();
+        await release.promise;
+      }
+      return Response.json(verified);
+    },
+    manifest: () => Response.json({revision: published, anchors: [anchor]}),
+  });
+  const payload = submission({revision: previous, token: 'original'});
+  const original = post(payload);
+  await waiting.promise;
+  const recheck = await post({...payload, token: 'recheck', retry: true});
+  published = previous;
+  release.resolve();
+  const late = await original;
+  assert.equal(recheck.status, 422);
+  assert.equal(late.status, 422);
+  assert.equal(issues.length, 0);
+  published = revision;
+  assert.equal((await post(submission())).status, 200);
+  assert.equal(issues.length, 1);
+});
+
+test('a pending write and its receipt take precedence over a newer manifest', async () => {
+  const writing = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const anchor = submission().anchor;
+  let published = revision;
+  const {post, issues, calls} = setup({
+    manifest: () => Response.json({revision: published, anchors: [anchor]}),
+    async create(issue, items) {
+      writing.resolve();
+      await release.promise;
+      items.push(issue);
+      return Response.json(issue, {status: 201});
+    },
+  });
+  const payload = submission();
+  const original = post(payload);
+  await writing.promise;
+  published = 'b'.repeat(40);
+  const pending = await post({...payload, retry: true});
+  release.resolve();
+  const receipt = await (await original).json();
+  assert.deepEqual(await pending.json(), {status: 'unknown'});
+  assert.equal(receipt.number, 1);
+  assert.deepEqual(await (await post({...payload, retry: true})).json(), receipt);
+  assert.equal(calls.filter(path => path.endsWith('reader-location.json')).length, 1);
+  assert.equal(issues.length, 1);
+});
+
 test('concurrent calls and retries produce one recorded GitHub issue', async () => {
   const {post, issues} = setup();
   const payload = submission();

@@ -212,6 +212,33 @@ window.addEventListener('load', async () => {
       check(requests.at(-1).id === pendingId && status.querySelector('a')?.textContent === '#242',
         'Recovered submission lost its original ID or receipt');
       close();
+      const oldId = crypto.randomUUID();
+      const oldRevision = 'b'.repeat(40);
+      const currentRevision = document.querySelector('.study').dataset.revision;
+      const edition = korean ? 'ko' : 'en';
+      const oldQuote = 'Quote from the previous edition';
+      const oldDraft = {subject:'Draft from an older revision', text:'Keep this feedback.', quote:oldQuote, passage:expected};
+      sessionStorage.setItem('pl-composer:' + (korean ? 'ko/' : '') + '01:correction:' + expected,
+        JSON.stringify({...oldDraft, attempt:{id:oldId, edition, mode:'correction', session:'01', revision:oldRevision,
+          anchor:expected, title:oldDraft.subject, text:oldDraft.text, quote:oldQuote, consent:true}}));
+      pick(equation);
+      menu.children[2].click();
+      check(subject.disabled && subject.value === oldDraft.subject, 'Restoring an old request allowed edits before its outcome was known');
+      answer = () => Response.json({status: 'not_sent', reason: 'location'}, {status: 422});
+      await enter();
+      check(requests.at(-1).id === oldId && requests.at(-1).revision === oldRevision &&
+        requests.at(-1).retry && !subject.disabled && message.value === oldDraft.text,
+        'Definitive rejection failed to restore the old draft for editing');
+      check(!consent.checked && submit.disabled, 'Updated passage was not shown for confirmation before a new submission');
+      consent.click();
+      answer = () => Response.json({status: 'received', number: 243,
+        url: 'https://github.com/Maokami/programming-languages/issues/243'});
+      await enter();
+      check(requests.at(-1).id !== oldId && !requests.at(-1).retry && requests.at(-1).revision === currentRevision &&
+        requests.at(-1).anchor === expected && requests.at(-1).quote && requests.at(-1).quote !== oldQuote &&
+        requests.at(-1).text === oldDraft.text && status.querySelector('a')?.textContent === '#243',
+        'Resubmission did not bind the restored draft to the current passage and revision');
+      close();
       check(opened === 0 && location.href === originalLocation, 'Submitting feedback navigated away');
     } else for (const action of [1, 2]) {
       pick(equation);

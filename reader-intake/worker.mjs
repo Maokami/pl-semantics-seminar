@@ -160,6 +160,8 @@ function issuePayload(submission, marker) {
 }
 
 const declined = new Set([400, 401, 403, 404, 410, 422, 429]);
+// Positive numbers are GitHub receipts. Null reserves a write that may have happened.
+const LOCATION_REJECTED = 0;
 
 export class ReaderIntake {
   constructor(state, env, fetcher = fetch.bind(globalThis), authorize = installationToken) {
@@ -219,6 +221,12 @@ export class ReaderIntake {
     return received(issue.number);
   }
 
+  rejectLocation(id) {
+    // Keep the rejection so a late copy of this request cannot create an Issue.
+    this.sql.exec('UPDATE submissions SET number = ? WHERE id = ?', LOCATION_REJECTED, id);
+    return unsent(422, 'location');
+  }
+
   async fetch(request) {
     const {id, retry, ...submission} = await request.json();
     const fingerprint = await digest(JSON.stringify(submission));
@@ -227,6 +235,7 @@ export class ReaderIntake {
       const [row] = this.sql.exec('SELECT * FROM submissions WHERE id = ?', id).toArray();
       if (row) {
         if (row.fingerprint !== fingerprint) return result('conflict', 409);
+        if (row.number === LOCATION_REJECTED) return unsent(422, 'location');
         return row.number ? received(row.number) : await this.recover(row, id, marker);
       }
       // An earlier request can still be waiting at Siteverify when a recheck arrives.
@@ -244,10 +253,10 @@ export class ReaderIntake {
         const location = await this.fetcher(new URL('reader-location.json', chapterURL(submission)), {
           cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(6000),
         });
-        if (location.status === 404) return reject(422, 'location');
+        if (location.status === 404) return this.rejectLocation(id);
         if (!location.ok) return reject(503, 'location-unavailable');
         const {revision, anchors} = await location.json();
-        if (revision !== submission.revision || !anchors.includes(submission.anchor)) return reject(422, 'location');
+        if (revision !== submission.revision || !anchors.includes(submission.anchor)) return this.rejectLocation(id);
         if (!this.env.GITHUB_APP_SLUG) return reject(503, 'github');
         token = await this.authorize(this.env, this.fetcher);
       } catch {

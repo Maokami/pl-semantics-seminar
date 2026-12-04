@@ -70,7 +70,7 @@
   for (const h of sections) select.add(new Option(nameOf(h), h.id));
   const publicChapter = new URL("https://maokami.github.io/programming-languages/" + edition + "chapter-" + session + "/");
   let copiedBody;
-  let mode, quoted, passage, focusOrigin, draftScope;
+  let mode, quoted, passage, focusOrigin, draftScope, currentSelection;
   let attempt, busy, done, widget, challengeToken, challengeLoader;
   const legacyDraftKey = () => 'pl-composer:' + edition + session + ':' + mode;
   const draftKey = () => legacyDraftKey() + ':' + draftScope;
@@ -93,6 +93,7 @@
     focusOrigin = (selection && document.getElementById(selection.passage)) || document.activeElement;
     if (selection && focusOrigin.matches('[data-passage]')) focusOrigin.tabIndex = -1;
     mode = modeName;
+    currentSelection = selection;
     draftScope = selection?.passage || 'chapter';
     let draft;
     try {
@@ -240,11 +241,21 @@
         link.href = reply.url;
         link.textContent = '#' + reply.number;
         status.replaceChildren(t('Feedback received. Public issue ', '의견을 접수했습니다. 공개 이슈 '), link);
+      } else if (response.status === 422 && reply.status === 'not_sent' && reply.reason === 'location') {
+        const fromOlderRevision = attempt.revision !== revision;
+        attempt = undefined;
+        consent.checked = false;
+        if (fromOlderRevision) {
+          quoted = currentSelection?.quote || '';
+          passage = currentSelection?.passage || '';
+          showQuote();
+        }
+        status.textContent = fromOlderRevision
+          ? t('The earlier draft was not sent. Review the current passage before submitting.', '이전 초안은 전송되지 않았습니다. 현재 문단을 확인한 뒤 제출해 주세요.')
+          : t('Nothing was sent. Reload the chapter to update the passage location. Your draft is saved.', '전송되지 않았습니다. 초안은 저장되었습니다. 장을 새로고침해 문단 위치를 갱신하세요.');
       } else if (!previouslyUncertain && (reply.status === 'not_sent' || reply.status === 'blocked')) {
         attempt = undefined;
-        status.textContent = reply.reason === 'location'
-          ? t('Nothing was sent. Reload the chapter to update the passage location. Your draft is saved.', '전송되지 않았습니다. 초안은 저장되었습니다. 장을 새로고침해 문단 위치를 갱신하세요.')
-          : response.status === 429
+        status.textContent = response.status === 429
             ? t('Nothing was sent. The submission limit was reached. Try again later.', '전송되지 않았습니다. 접수 한도에 도달했습니다. 나중에 다시 시도해 주세요.')
             : t('Nothing was sent. Your draft is saved. Verify and try again.', '전송되지 않았습니다. 초안이 저장되었습니다. 제출 확인 후 다시 시도해 주세요.');
       } else {

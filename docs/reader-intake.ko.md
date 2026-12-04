@@ -16,7 +16,7 @@
 5. PR 병합 후 Pages의 `release.json`과 1장의 `reader-location.json`에 배포 대상 SHA가 나오는지 확인합니다. 공개 활성화 변수는 비워 둡니다. 담당자가 Chrome DevTools **Network → Override content**로 게시된 장의 HTML 응답을 자기 브라우저에서 덮어씁니다. `<aside class="study"`에 `data-intake-endpoint="https://pl-reader-intake.<계정 서브도메인>.workers.dev/submit"`와 `data-intake-sitekey="<Site Key>"`를 추가하고 새로고침합니다. `[Synthetic]` 제목으로 제출해 Issue 번호·앱 작성자·라벨·장·언어·리비전·원문 링크를 확인합니다. 합성 Issue는 예약 검토 전에 닫고 Overrides를 끕니다.
 6. 저장소 **Settings → Secrets and variables → Actions → Variables**에 `READER_INTAKE_ENDPOINT`와 `READER_INTAKE_SITEKEY`를 모두 설정합니다. **Actions → Publish textbook → Run workflow**를 `curriculum-v1.2`에서 실행하고 **Verify the served textbook revision** 성공을 확인합니다. 공개 사이트의 지원 언어와 모바일에서 합성 접수를 실행해 같은 페이지의 접수 번호, 중복 없는 Issue, 원문 위치를 확인한 뒤 합성 Issue를 닫습니다.
 
-공개 폼을 중단하려면 Pages의 두 변수를 제거하고 다시 게시합니다. 이미 열린 탭이 결과를 재확인할 수 있도록 Worker와 SQLite Durable Object는 유지합니다. GitHub의 응답을 잃으면 같은 요청으로 재확인할 때 동일 앱이 작성한 Issue를 최근 목록에서 찾습니다. 조회 범위를 벗어나거나 확인할 수 없으면 결과 불명으로 남기며 운영자가 앱 작성자·제목·시간으로 확인합니다. 해당 요청에 대한 쓰기는 반복하지 않습니다.
+공개 폼을 중단하려면 Pages의 두 변수를 제거하고 다시 게시합니다. 이미 열린 탭이 결과를 재확인할 수 있도록 Worker와 SQLite Durable Object는 유지합니다. GitHub의 응답을 잃으면 같은 요청으로 재확인할 때 동일 앱이 작성한 Issue를 최근 목록에서 찾습니다. 조회 범위를 벗어나거나 확인할 수 없으면 결과 불명으로 남기며 운영자가 앱 작성자·제목·시간으로 확인합니다. 원문 위치 검사에서 접수가 거절됐으면 같은 ID에 미전송 결과를 보존합니다. 새 판의 같은 문단에서 재확인하면 초안을 편집하고 현재 인용과 위치를 확인해 새 요청으로 제출할 수 있습니다.
 
 ## 무료 한도와 관측
 
@@ -27,7 +27,7 @@
 | SQLite Durable Object | 정상 접수당 원문 위치 조회 1회, GitHub 토큰 발급 1회, Issue 쓰기 1회. 확인된 번호 재조회는 외부 호출 없이 반환. 결과 불명은 토큰 발급과 Issue 목록 조회 각 1회 | 100,000 요청/일, 13,000 GB-s/일, 5백만 행 읽기/일, 10만 행 쓰기/일, SQLite 총 5 GB |
 | GitHub | 신규 처리 최대 5회/분·40회/UTC일, 결과 불명 조회 최대 120회/UTC일. 설치 토큰 발급을 포함해 최대 320 요청/일 | 설치 토큰 기본 5,000 요청/시간, 보조 콘텐츠 생성 일반 상한 80회/분·500회/시간. 엔드포인트의 별도 제한과 더 이른 제한 적용 가능 |
 
-IP당 8회/분의 근사 제한은 Cloudflare 위치별입니다. Durable Object의 분·일 제한은 접수 경로 전체에 적용합니다. 정상 접수 시 예약, 분·일 카운터와 확인 영수증에 각 1행과 인덱스를 씁니다. SQLite에 남기는 값은 요청 ID, 내용 해시, 첫 처리 시각과 확인된 Issue 번호입니다.
+IP당 8회/분의 근사 제한은 Cloudflare 위치별입니다. Durable Object의 분·일 제한은 접수 경로 전체에 적용합니다. 정상 접수 시 예약, 분·일 카운터와 확인 영수증에 각 1행과 인덱스를 씁니다. SQLite에 남기는 값은 요청 ID, 내용 해시, 첫 처리 시각, 확인된 Issue 번호 또는 원문 위치 거절 상태입니다.
 
 2026-12-05 조회 기준 기존 `textbook feedback` 라벨 공개 Issue는 7건입니다. 운영 예산으로 하루 제출 20회와 재확인 5회를 가정하면 Worker는 최대 50회, Turnstile·Durable Object는 최대 25회씩, GitHub는 최대 50회 호출합니다. 40건을 매일 보존하고 접수당 SQLite 저장·인덱스에 1 KiB를 잡으면 연 약 15 MB입니다. 실제 계정 여유, 공개 접수량, 호출당 CPU와 저장량은 미측정입니다. 계정 담당자는 **Workers & Pages → Overview / Metrics**, **Durable Objects**, **Turnstile Analytics**에서 기존 사용량과 함께 확인합니다.
 
