@@ -9,7 +9,7 @@ from pathlib import Path
 from feedback_actions import needs_book_check, published_head
 from merge_translation import owner_approved, owner_review, verified_status
 from reader_feedback import AUTOMATION_LOGINS, REPO, api, automation_author, iter_pages, pages, trusted_proposal
-from review_capacity import hold_reason as capacity_hold_reason, infra_start_failure
+from review_capacity import HISTORY_UNAVAILABLE, hold_reason as capacity_hold_reason, infra_start_failure
 from translation_intake import (assess_open, available_chapters, decide, open_blocker, queue,
                                 translation_blocker, translation_files, trusted_translation)
 
@@ -24,6 +24,10 @@ MERGE = 'translation-merge.yml'
 RECOVERY_TITLE = 'Recover missing textbook verification'
 
 
+class TranslationHistoryUnavailable(Exception):
+    """The capacity gate could not verify the translation run history."""
+
+
 def bot_dispatch(run):
     """Recognize workflow dispatches by github-actions[bot] as receipts."""
     return run.get('event') == 'workflow_dispatch' and (run.get('actor') or {}).get('login') == 'github-actions[bot]'
@@ -33,6 +37,9 @@ def bot_dispatch(run):
 def isolate(label, errors):
     try:
         yield
+    except TranslationHistoryUnavailable:
+        errors.append(label)
+        report(f'{label} · Automatic translation held. {HISTORY_UNAVAILABLE}')
     except (subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
         errors.append(label)
         report(f'{label} · {type(error).__name__}; check API access and retry.')
@@ -114,10 +121,19 @@ def needs_translation(head, opened, runs):
         _, replacements, _ = decide(pending, open_blocker(), assessment, available_chapters(pending))
         if not replacement_request(replacements, head['sha'], runs):
             return False
-        # Check the dispatch we would create, even when a human triggered the dashboard.
-        dispatch_env = os.environ | {'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_ACTOR': 'github-actions[bot]',
-                                     'GITHUB_SHA': head['sha']}
-        return capacity_hold_reason('korean-translation', dispatch_env, datetime.now(timezone.utc)) is None
+        # This is a first attempt of a new bot dispatch, so it has no run ID or retry actor.
+        dispatch_env = {
+            'HAS_KEY': os.environ.get('HAS_KEY', ''),
+            'TEXTBOOK_AI_MODE': os.environ.get('TEXTBOOK_AI_MODE', ''),
+            'GITHUB_EVENT_NAME': 'workflow_dispatch',
+            'GITHUB_ACTOR': 'github-actions[bot]',
+            'GITHUB_SHA': head['sha'],
+            'GITHUB_RUN_ATTEMPT': '1',
+        }
+        reason = capacity_hold_reason('korean-translation', dispatch_env, datetime.now(timezone.utc))
+        if reason == HISTORY_UNAVAILABLE:
+            raise TranslationHistoryUnavailable
+        return reason is None
     # Wait for a push run when history is missing or translation inputs changed.
     within_grace = datetime.now(timezone.utc) - timestamp(head['commit']['committer']['date']) < GRACE
     if not runs:

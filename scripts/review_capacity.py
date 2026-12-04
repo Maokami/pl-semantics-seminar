@@ -3,16 +3,18 @@ import os
 import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import urlencode
 
 from reader_feedback import REPO, api, collect
 
 GUIDE = f'https://github.com/{REPO}/blob/curriculum-v1.2/docs/review-recovery.ko.md'
 FAILURE_HOLD_WINDOW = timedelta(hours=24)
-DAILY_AUTOMATIC_RUN_LIMITS = {'maintenance-triage': 12}
-TRIAGE_HISTORY_REQUEST_LIMIT = 32
-TRIAGE_HISTORY_LOOKBACK = timedelta(days=1)
-FILTERED_RUN_RESULT_LIMIT = 1000
+DAILY_AUTOMATIC_RUN_LIMITS = {
+    'korean-translation': 6,
+    'reader-feedback': 6,
+    'maintenance-triage': 12,
+}
+DAILY_HISTORY_REQUEST_LIMIT = 32
+DAILY_HISTORY_LOOKBACK = timedelta(days=1)
 CLAUDE_EXECUTION_STEP = 'Execute Claude Code CLI'
 HISTORY_UNAVAILABLE = ('Actions run history is unavailable. '
                        'Check GitHub status, API rate limits and actions:read access.')
@@ -119,13 +121,13 @@ def runs_with_possible_agent(runs, read):
             yield run
 
 
-def bounded_triage_history():
-    remaining = TRIAGE_HISTORY_REQUEST_LIMIT
+def bounded_daily_history():
+    remaining = DAILY_HISTORY_REQUEST_LIMIT
 
     def read(path, payload=None):
         nonlocal remaining
         if remaining == 0:
-            raise ValueError('Triage history request limit reached')
+            raise ValueError('Daily history request limit reached')
         remaining -= 1
         return api(path) if payload is None else api(path, payload)
 
@@ -135,19 +137,20 @@ def bounded_triage_history():
 def daily_limit_reached(workflow, midnight, limit, read):
     # Include yesterday's queued runs and the reconciler's cross-midnight
     # retries (it only requests retries of runs created within six hours).
-    oldest = midnight - TRIAGE_HISTORY_LOOKBACK
-    created = urlencode({'created': f'>={oldest:%Y-%m-%dT%H:%M:%SZ}'})
+    oldest = midnight - DAILY_HISTORY_LOOKBACK
     count = 0
     page = 1
     seen_runs = set()
     while True:
-        path = f'repos/{REPO}/actions/workflows/{workflow}.lock.yml/runs?per_page=100&page={page}&{created}'
-        response = read(path)
-        if not isinstance(response, dict) or response.get('total_count', 0) >= FILTERED_RUN_RESULT_LIMIT:
-            raise ValueError('Filtered Actions run history may be truncated')
-        runs = response['workflow_runs']
+        # The unfiltered list avoids the search index delay for recent runs.
+        path = f'repos/{REPO}/actions/workflows/{workflow}.lock.yml/runs?per_page=100&page={page}'
+        runs = read(path)['workflow_runs']
         candidates = []
+        reached_oldest = False
         for run in runs:
+            if actions_timestamp(run['created_at']) < oldest:
+                reached_oldest = True
+                break
             if actions_timestamp(run['updated_at']) < midnight:
                 continue
             # New queued runs may shift an already-read run onto the next page.
@@ -160,7 +163,7 @@ def daily_limit_reached(workflow, midnight, limit, read):
                 count += 1
                 if count >= limit:
                     return True
-        if len(runs) < 100:
+        if reached_oldest or len(runs) < 100:
             return False
         page += 1
 
@@ -181,7 +184,7 @@ def hold_reason(workflow, env, now):
             return None
     elif human_dispatch(env.get('GITHUB_EVENT_NAME'), env.get('GITHUB_ACTOR', '')):
         return None
-    read = bounded_triage_history() if limit else api
+    read = bounded_daily_history() if limit else api
     try:
         failure = recent_failure_hold(workflow, env['GITHUB_SHA'], now, read=read)
         if failure is not None:
@@ -191,7 +194,7 @@ def hold_reason(workflow, env, now):
             midnight = now.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
             if automatic_retry:
                 original = read(f'repos/{REPO}/actions/runs/{int(env["GITHUB_RUN_ID"])}')
-                if actions_timestamp(original['created_at']) < midnight - TRIAGE_HISTORY_LOOKBACK:
+                if actions_timestamp(original['created_at']) < midnight - DAILY_HISTORY_LOOKBACK:
                     return 'The original run is outside the automatic history window. Use a manual dispatch.'
             if daily_limit_reached(workflow, midnight, limit, read):
                 return f'UTC daily automatic run limit ({limit}) reached. Automatic review can resume after 00:00 UTC.'

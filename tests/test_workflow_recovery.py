@@ -217,13 +217,12 @@ class AppTokenTests(unittest.TestCase):
 
 
 class WorkflowRecoveryTests(unittest.TestCase):
-    def test_malformed_translation_history_reaches_reconciler_error_report(self):
-        errors = []
+    def test_malformed_translation_history_holds_automatic_review(self):
         env = {'HAS_KEY': 'true', 'GITHUB_SHA': 'head', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
                'GITHUB_ACTOR': 'github-actions[bot]'}
-        with patch.object(capacity, 'api', return_value={}), reconcile.isolate('translation', errors):
-            capacity.hold_reason('korean-translation', env, datetime.now(timezone.utc))
-        self.assertEqual(errors, ['translation'])
+        with patch.object(capacity, 'api', return_value={}):
+            self.assertEqual(capacity.hold_reason('korean-translation', env, datetime.now(timezone.utc)),
+                             capacity.HISTORY_UNAVAILABLE)
 
     def test_merge_uses_proposed_terminology_and_current_base_chapter(self):
         # Independent base, ancestor and proposal. A real manuscript can add
