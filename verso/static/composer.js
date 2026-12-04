@@ -72,7 +72,15 @@
   let copiedBody;
   let mode, quoted, passage, focusOrigin, draftScope;
   let attempt, busy, done, widget, challengeToken, challengeLoader;
-  const draftKey = () => 'pl-composer:' + edition + session + ':' + mode + ':' + draftScope;
+  const legacyDraftKey = () => 'pl-composer:' + edition + session + ':' + mode;
+  const draftKey = () => legacyDraftKey() + ':' + draftScope;
+  function legacyDraft() {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(legacyDraftKey()));
+      if (draft && (draft.passage || 'chapter') === draftScope) return draft;
+    } catch {}
+    return null;
+  }
   function storeDraft() {
     if (done) return;
     try {
@@ -86,14 +94,11 @@
     if (selection && focusOrigin.matches('[data-passage]')) focusOrigin.tabIndex = -1;
     mode = modeName;
     draftScope = selection?.passage || 'chapter';
-    let draft = {};
+    let draft;
     try {
       draft = JSON.parse(sessionStorage.getItem(draftKey()));
-      if (!draft) {
-        const legacy = JSON.parse(sessionStorage.getItem('pl-composer:' + edition + session + ':' + mode));
-        draft = legacy && (legacy.passage || 'chapter') === draftScope ? legacy : {};
-      }
-    } catch { draft = {}; }
+    } catch {}
+    draft ??= legacyDraft() ?? {};
     select.value = selection?.id || draft.section || sections[0].id;
     if (select.selectedIndex < 0) select.selectedIndex = 0;
     quoted = (draft.attempt ? draft.quote : selection?.quote || (draft.section === select.value && draft.quote)) || '';
@@ -220,19 +225,22 @@
       const response = await fetch(intakeEndpoint, {
         method: 'POST', credentials: 'omit', redirect: 'error',
         headers: {'Content-Type': 'application/json'}, signal: AbortSignal.timeout(22000),
-        body: JSON.stringify({...attempt, token}),
+        body: JSON.stringify({...attempt, token, retry: previouslyUncertain}),
       });
       const reply = await response.json();
       if (response.ok && reply.status === 'received' && Number.isSafeInteger(reply.number) && reply.number > 0
           && reply.url === root + '/issues/' + reply.number) {
         done = true;
         attempt = undefined;
-        try { sessionStorage.removeItem(draftKey()); } catch {}
+        try {
+          if (legacyDraft()) sessionStorage.removeItem(legacyDraftKey());
+          sessionStorage.removeItem(draftKey());
+        } catch {}
         const link = document.createElement('a');
         link.href = reply.url;
         link.textContent = '#' + reply.number;
         status.replaceChildren(t('Feedback received. Public issue ', '의견을 접수했습니다. 공개 이슈 '), link);
-      } else if (reply.status === 'not_sent' || (reply.status === 'blocked' && !previouslyUncertain)) {
+      } else if (!previouslyUncertain && (reply.status === 'not_sent' || reply.status === 'blocked')) {
         attempt = undefined;
         status.textContent = reply.reason === 'location'
           ? t('Nothing was sent. Reload the chapter to update the passage location. Your draft is saved.', '전송되지 않았습니다. 초안은 저장되었습니다. 장을 새로고침해 문단 위치를 갱신하세요.')

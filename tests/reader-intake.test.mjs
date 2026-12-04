@@ -7,6 +7,7 @@ const origin = 'https://maokami.github.io';
 const repository = 'Maokami/programming-languages';
 const revision = 'a'.repeat(40);
 const app = 'pl-reader-intake[bot]';
+const verified = {success: true, hostname: 'maokami.github.io', action: 'reader-feedback'};
 const submission = overrides => ({
   id: crypto.randomUUID(), mode: 'correction', edition: 'ko', session: '01',
   anchor: 'ch01-s4-p-example-1-2-equation-1', revision, title: '표기 정정', text: '설명을 고쳐 주세요.',
@@ -33,7 +34,7 @@ function setup({create, verify, rate = true, manifest, signingKey, mint = 201, r
     assert.equal(options.redirect, 'manual');
     if (url.hostname === 'challenges.cloudflare.com') {
       assert.equal(JSON.parse(options.body).secret, 'test-secret');
-      return Response.json(verify ?? {success: true, hostname: 'maokami.github.io', action: 'reader-feedback'});
+      return typeof verify === 'function' ? verify(JSON.parse(options.body).response) : Response.json(verify ?? verified);
     }
     if (url.origin === origin) {
       assert.match(url.pathname, /^\/programming-languages\/(ko\/)?chapter-\d{2}\/reader-location\.json$/);
@@ -76,8 +77,58 @@ function setup({create, verify, rate = true, manifest, signingKey, mint = 201, r
       body: JSON.stringify(payload),
     }), env, undefined, fakeFetch);
   }
-  return {post, issues, calls, object, env, fakeFetch};
+  return {post, issues, calls, object, env, fakeFetch,
+    changes: () => database.prepare('SELECT total_changes() AS count').get().count};
 }
+
+test('a recheck cannot declare an original request still waiting at Siteverify unsent', async () => {
+  const started = Promise.withResolvers();
+  const finish = Promise.withResolvers();
+  let manifestReads = 0;
+  const {post, issues} = setup({
+    async verify(token) {
+      if (token === 'original') {
+        started.resolve();
+        await finish.promise;
+      }
+      return Response.json(verified);
+    },
+    manifest() {
+      if (++manifestReads === 1) return new Response('', {status: 503});
+      return Response.json({revision, anchors: ['ch01-s4-p-example-1-2-equation-1']});
+    },
+  });
+  const payload = submission({token: 'original'});
+  const original = post(payload);
+  await started.promise;
+  const retry = await post({...payload, token: 'retry', retry: true});
+  finish.resolve();
+  assert.deepEqual(await retry.json(), {status: 'unknown'});
+  assert.equal((await original).status, 200);
+  assert.equal((await post({...payload, token: 'again', retry: true})).status, 200);
+  assert.equal(issues.length, 1);
+});
+
+test('malformed Siteverify responses block this request before intake', async () => {
+  const {post, calls, changes} = setup({verify: () => new Response('not JSON')});
+  const payload = submission();
+  for (const retry of [false, true]) {
+    const response = await post({...payload, retry});
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), {status: 'blocked'});
+  }
+  assert.deepEqual(calls, Array(2).fill('/turnstile/v0/siteverify'));
+  assert.equal(changes(), 0);
+});
+
+test('the current anchor with an older revision is rejected without a GitHub call', async () => {
+  const {post, issues, calls} = setup();
+  const response = await post(submission({revision: 'b'.repeat(40)}));
+  assert.equal(response.status, 422);
+  assert.deepEqual(await response.json(), {status: 'not_sent', reason: 'location'});
+  assert.equal(issues.length, 0);
+  assert.equal(calls.length, 2);
+});
 
 test('concurrent calls and retries produce one recorded GitHub issue', async () => {
   const {post, issues} = setup();
@@ -167,13 +218,17 @@ test('recovery ignores copied markers on human issues and unlabeled bot issues',
 test('the minute and daily quotas cap GitHub attempts and reset at the bucket boundary', async t => {
   let now = Date.UTC(2026, 11, 5);
   t.mock.method(Date, 'now', () => now);
-  const {post, issues} = setup();
+  const {post, issues, changes} = setup();
   for (let minute = 0; minute < 8; minute++) {
     for (let n = 0; n < 5; n++) assert.equal((await post(submission())).status, 200);
+    const before = changes();
     assert.equal((await post(submission())).status, 429);
+    assert.equal(changes(), before, 'minute limit must not write a reservation or quota');
     now += 60_000;
   }
+  const before = changes();
   assert.equal((await post(submission())).status, 429);
+  assert.equal(changes(), before, 'daily limit must not write a reservation or quota');
   assert.equal(issues.length, 40);
   now += 24 * 60 * 60_000;
   assert.equal((await post(submission())).status, 200);
@@ -185,7 +240,7 @@ test('particular edition and session determine every canonical passage URL', asy
       const session = url.pathname.match(/chapter-(\d{2})/)[1];
       return Response.json({revision, anchors: ['ch' + session]});
     }});
-    object.takeQuota = () => true;
+    object.takeSubmissionQuota = () => true;
     for (let i = 1; i <= 38; i++) {
       const session = String(i).padStart(2, '0');
       const anchor = 'ch' + session;

@@ -140,6 +140,23 @@ window.addEventListener('load', async () => {
       await enter();
       close();
       check(requests.length === 0, 'An unconfirmed or closed draft was sent');
+      const chapterDraft = 'pl-composer:' + (korean ? 'ko/' : '') + '01:question';
+      sessionStorage.removeItem(chapterDraft + ':chapter');
+      sessionStorage.setItem(chapterDraft, JSON.stringify({subject: 'Legacy question', text: 'Saved before the upgrade.'}));
+      chapterQuestion.click();
+      check(subject.value === 'Legacy question' && message.value, 'Legacy draft was not restored');
+      consent.click();
+      answer = () => Response.json({status: 'blocked'}, {status: 503});
+      await enter();
+      check(!subject.disabled && message.value, 'Initial verification outage locked the draft');
+      answer = () => Response.json({status: 'received', number: 240,
+        url: 'https://github.com/Maokami/programming-languages/issues/240'});
+      await enter();
+      check(status.querySelector('a')?.textContent === '#240', 'Legacy draft lacked its receipt');
+      close();
+      chapterQuestion.click();
+      check(!subject.value && !message.value, 'Submitted legacy draft was restored again');
+      close();
       for (const [action, mode] of [[1, 'question'], [2, 'correction']]) {
         pick(equation);
         check(menu.children[action].tagName === 'BUTTON', 'Passage action could navigate away');
@@ -185,6 +202,10 @@ window.addEventListener('load', async () => {
       answer = () => Response.json({status: 'blocked'}, {status: 403});
       await enter();
       check(requests.at(-1).id === pendingId && subject.disabled, 'Failed verification discarded the uncertain request');
+      answer = () => Response.json({status: 'not_sent', reason: 'location-unavailable'}, {status: 503});
+      await enter();
+      check(requests.at(-1).retry === true && requests.at(-1).id === pendingId && subject.disabled,
+        'An unsent recheck discarded the original uncertain ID');
       answer = () => Response.json({status: 'received', number: 242,
         url: 'https://github.com/Maokami/programming-languages/issues/242'});
       await enter();

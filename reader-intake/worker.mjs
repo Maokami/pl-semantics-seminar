@@ -86,9 +86,13 @@ export default {
       const submission = normalize(input);
       if (!submission) return blocked(400);
       if (!env.TURNSTILE_SECRET) return blocked(503);
-      if (!(await verifyChallenge(fetcher, env.TURNSTILE_SECRET, input.token, ip))) return blocked(403);
+      try {
+        if (!(await verifyChallenge(fetcher, env.TURNSTILE_SECRET, input.token, ip))) return blocked(403);
+      } catch {
+        return blocked(503);
+      }
       return env.INTAKE.getByName('textbook').fetch(new Request('https://intake.internal/', {
-        method: 'POST', body: JSON.stringify(submission),
+        method: 'POST', body: JSON.stringify({...submission, retry: input.retry === true}),
       }));
     }
     // A response lost between the object and the Worker may follow an Issue write.
@@ -180,6 +184,19 @@ export class ReaderIntake {
       RETURNING count`, kind, bucket, limit).toArray().length > 0;
   }
 
+  takeSubmissionQuota(now) {
+    return this.sql.exec(`
+      WITH limits(kind, bucket, maximum) AS (VALUES ('minute', ?, 5), ('daily', ?, 40))
+      INSERT INTO quota
+      SELECT kind, bucket, 1 FROM limits
+      WHERE NOT EXISTS (
+        SELECT 1 FROM quota JOIN limits USING (kind, bucket) WHERE count >= maximum
+      )
+      ON CONFLICT(kind) DO UPDATE SET bucket = excluded.bucket,
+      count = CASE WHEN quota.bucket = excluded.bucket THEN quota.count + 1 ELSE 1 END
+      RETURNING kind`, Math.floor(now / MINUTE), Math.floor(now / DAY)).toArray().length > 0;
+  }
+
   confirmed(issue, marker) {
     return issue && Number.isSafeInteger(issue.number) && issue.number > 0
       && issue.html_url === ISSUE_URL + issue.number && !issue.pull_request
@@ -202,32 +219,28 @@ export class ReaderIntake {
     return received(issue.number);
   }
 
-  async existing(id, fingerprint, marker) {
-    const [row] = this.sql.exec('SELECT * FROM submissions WHERE id = ?', id).toArray();
-    if (!row) return null;
-    if (row.fingerprint !== fingerprint) return result('conflict', 409);
-    return row.number ? received(row.number) : this.recover(row, id, marker);
-  }
-
   async fetch(request) {
-    const {id, ...submission} = await request.json();
+    const {id, retry, ...submission} = await request.json();
     const fingerprint = await digest(JSON.stringify(submission));
     const marker = '<!-- reader-intake: ' + await digest(id + ':' + fingerprint) + ' -->';
     try {
-      const existing = await this.existing(id, fingerprint, marker);
-      if (existing) return existing;
+      const [row] = this.sql.exec('SELECT * FROM submissions WHERE id = ?', id).toArray();
+      if (row) {
+        if (row.fingerprint !== fingerprint) return result('conflict', 409);
+        return row.number ? received(row.number) : await this.recover(row, id, marker);
+      }
+      // An earlier request can still be waiting at Siteverify when a recheck arrives.
+      const declinedAttempt = (code, reason) => retry ? unknown() : unsent(code, reason);
       const started = Date.now();
-      const row = this.sql.exec(
-        'INSERT OR IGNORE INTO submissions (id, fingerprint, started) VALUES (?, ?, ?) RETURNING id',
-        id, fingerprint, started).toArray();
-      if (!row.length) return (await this.existing(id, fingerprint, marker)) ?? unknown();
+      // Keep the lookup, quota check and reservation synchronous in the same object.
+      if (!this.takeSubmissionQuota(started)) return declinedAttempt(429, 'limit');
+      this.sql.exec('INSERT INTO submissions (id, fingerprint, started) VALUES (?, ?, ?)', id, fingerprint, started);
       const reject = (code, reason) => {
         this.sql.exec('DELETE FROM submissions WHERE id = ?', id);
-        return unsent(code, reason);
+        return declinedAttempt(code, reason);
       };
       let token;
       try {
-        if (!this.takeQuota('minute', MINUTE, 5) || !this.takeQuota('daily', DAY, 40)) return reject(429, 'limit');
         const location = await this.fetcher(new URL('reader-location.json', chapterURL(submission)), {
           cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(6000),
         });
