@@ -1,10 +1,11 @@
 """Add chapter discussions to the rendered textbook."""
 import html
 import json
+import os
 import re
 import subprocess
+from html.parser import HTMLParser
 from review_index import chapter_reviews
-import re
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -13,6 +14,29 @@ THREADS = json.loads((ROOT / "static/study-threads.json").read_text())
 LAB_REVISION = "75e26a2974b0b802b4fd2b439cc790b4e14a26e0"
 LAB_REPO = "https://github.com/Maokami/pl-semantics-labs"
 REPO = "https://github.com/Maokami/programming-languages"
+
+
+def reader_intake_config():
+    endpoint = os.environ.get('READER_INTAKE_ENDPOINT', '')
+    sitekey = os.environ.get('READER_INTAKE_SITEKEY', '')
+    if not endpoint or not sitekey:
+        return None
+    if not re.fullmatch(r'https://pl-reader-intake\.[a-z0-9-]+\.workers\.dev/submit', endpoint):
+        raise ValueError('Invalid reader intake Worker URL')
+    if not re.fullmatch(r'[A-Za-z0-9_-]{10,100}', sitekey):
+        raise ValueError('Invalid reader intake Turnstile site key')
+    return endpoint, sitekey
+
+
+class ReaderLocations(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.anchors = []
+
+    def handle_starttag(self, tag, attributes):
+        attrs = dict(attributes)
+        if attrs.get('id') and (tag in ('h1', 'h2', 'h3') or 'data-passage' in attrs):
+            self.anchors.append(attrs['id'])
 
 
 def practice(number, ko):
@@ -61,7 +85,7 @@ def reading_materials(page, number, ko):
     return page
 
 
-def chapter_tools(number, title, revision, reviews, ko, thread_title):
+def chapter_tools(number, title, revision, reviews, ko, thread_title, intake):
     def label(en, kr):
         return kr if ko else en
 
@@ -79,10 +103,17 @@ def chapter_tools(number, title, revision, reviews, ko, thread_title):
     proposals = url('pulls', q=f'is:pr label:"reader proposal" "{tag}"')
     source = f'/{revision}/verso/PLBook/{"Translations/" if ko else ""}Ch{number:02}.lean'
     workbook_script = '<script defer src="static/workbook.js"></script>' if number <= 3 else ''
-    return f"""<aside class="study" lang="{label('en','ko')}" data-session="{number:02}" data-thread="{thread or ''}" data-revision="{revision}" data-english-title="{html.escape(thread_title, quote=True)}" aria-labelledby="study-together">
+    intake_attrs = f' data-intake-endpoint="{intake[0]}" data-intake-sitekey="{intake[1]}"' if intake else ''
+
+    def compose(mode, text, href):
+        if intake:
+            return f'<button type="button" data-compose="{mode}">{text}</button>'
+        return f'<a data-compose="{mode}" href="{href}">{text}</a>'
+
+    return f"""<aside class="study" lang="{label('en','ko')}" data-session="{number:02}" data-thread="{thread or ''}" data-revision="{revision}" data-english-title="{html.escape(thread_title, quote=True)}" aria-labelledby="study-together"{intake_attrs}>
 <h2 id="study-together" tabindex="-1">{label('Questions and feedback','질문과 의견')}</h2>
-<div class="study-actions"><a data-compose="question" href="{ask}">{label('Ask a question','질문하기')}</a>
-<a data-compose="correction" href="{issue}">{label('Suggest a correction','정정 제안')}</a>
+<div class="study-actions">{compose('question', label('Ask a question','질문하기'), ask)}
+{compose('correction', label('Suggest a correction','정정 제안'), issue)}
 <button type="button" class="passage-picker">{label('Choose a passage','문단 선택')}</button></div>
 <details class="discussion-panel"><summary>{label('Reader questions and discussion','독자 질문과 토론')}</summary>
 <div class="chapter-questions"><div class="questions-heading"><h3>{label('Questions from readers','독자 질문')}</h3><button type="button" class="refresh-questions" hidden>{label('Refresh','새로고침')}</button></div>
@@ -91,9 +122,9 @@ def chapter_tools(number, title, revision, reviews, ko, thread_title):
 <p class="discussion-help"><a href="{discussion}">{label('Reply on GitHub','GitHub에서 댓글 쓰기')}</a></p>
 <div class="giscus"></div></div></details>
 <details class="saved" hidden><summary>{label('Saved passages','저장한 문단')}</summary><div></div></details>
-<details class="feedback-progress"><summary>{label('Corrections and chapter history','정정 기록과 원고 이력')}</summary>
+<details class="feedback-progress"><summary>{label('Feedback and chapter history','의견과 원고 이력')}</summary>
 {reviews}<div class="correction-feed" aria-live="polite"></div>
-<p><a href="{corrections}">{label('All chapter corrections','정정 요청 전체')}</a> · <a href="{proposals}">{label('Chapter review decisions','검토 결과')}</a></p>
+<p><a href="{corrections}">{label('All chapter feedback','이 장의 의견 전체')}</a> · <a href="{proposals}">{label('Chapter review decisions','검토 결과')}</a></p>
 <p><a class="source-revision" href="{REPO}/blob{source}">{label('Manuscript','원고')} {revision[:7]}</a> · <a href="{REPO}/commits{source}">{label('Chapter history','원고 변경 이력')}</a> · <a lang="ko" href="{REPO}/blob/curriculum-v1.2/docs/feedback-maintenance.ko.md">정정 검토 안내</a></p></details>
 <a class="reader-guide" lang="ko" href="{REPO}/blob/curriculum-v1.2/docs/reader-guide.ko.md">스터디 이용 안내</a>
 </aside><link rel="stylesheet" href="static/composer.css"><script defer src="static/study-math.js"></script><script defer src="static/composer.js?rev={revision}"></script>{workbook_script}<script defer src="static/study.js?rev={revision}"></script>"""
@@ -101,6 +132,7 @@ def chapter_tools(number, title, revision, reviews, ko, thread_title):
 
 def finish_chapters(site, names):
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    intake = reader_intake_config()
     for number, title in names.items():
         slug = f'chapter-{number:02}/index.html'
         english = (site / slug).read_text()
@@ -115,5 +147,9 @@ def finish_chapters(site, names):
             page, reviews = chapter_reviews(page, number, ko)
             page = reading_materials(page, number, ko)
             i = page.index('</nav>', page.rindex('<nav class="prev-next-buttons">')) + len('</nav>')
-            panel = chapter_tools(number, title, revision, reviews, ko, thread_title)
+            locations = ReaderLocations()
+            locations.feed(page[page.index('<main>'):page.index('</main>')])
+            path.with_name('reader-location.json').write_text(
+                json.dumps({'revision': revision, 'anchors': locations.anchors}) + '\n', encoding='utf-8')
+            panel = chapter_tools(number, title, revision, reviews, ko, thread_title, intake)
             path.write_text(page[:i] + panel + page[i:])

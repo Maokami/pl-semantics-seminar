@@ -5,6 +5,7 @@ from pathlib import Path
 from html.parser import HTMLParser
 
 from translation import state
+from study import ReaderLocations
 
 ROOT = Path(__file__).resolve().parent / "site/html-multi"
 
@@ -29,6 +30,7 @@ class Chapter(HTMLParser):
             self.links.append(a["href"])
 
 
+served_revision = json.loads((ROOT / 'release.json').read_text())['source_commit']
 for i in range(1, 39):
     chapter = Chapter()
     page = (ROOT / f"chapter-{i:02}/index.html").read_text()
@@ -44,7 +46,8 @@ for i in range(1, 39):
     if i == 1:
         assert 'ch01-s1-p-definition-1-2' in chapter.passages
     assert len(chapter.panels) == 1 and chapter.panels[0]["data-session"] == f"{i:02}"
-    assert any("programming-languages/issues/new?" in link for link in chapter.links)
+    assert any("programming-languages/issues/new?" in link for link in chapter.links) == (
+        'data-intake-endpoint' not in chapter.panels[0])
     revision = chapter.panels[0]["data-revision"]
     composer = f"static/composer.js?rev={revision}"
     assert chapter.scripts.count(composer) == chapter.scripts.count(f"static/study.js?rev={revision}") == 1
@@ -76,6 +79,21 @@ for i in range(1, 39):
     thread = chapter.panels[0]["data-thread"]
     if thread:
         assert any(link.endswith("/discussions/" + thread) for link in chapter.links)
+    for edition in ('', 'ko'):
+        path = ROOT / edition / f'chapter-{i:02}/index.html'
+        if not path.exists():
+            continue
+        localized = path.read_text()
+        registry = path.with_name('reader-location.json')
+        if '<main>' not in localized:
+            assert not registry.exists(), path
+            continue
+        locations = ReaderLocations()
+        locations.feed(localized[localized.index('<main>'):localized.index('</main>')])
+        data = json.loads(registry.read_text())
+        assert data['revision'] == served_revision, path
+        assert f'ch{i:02}' in data['anchors'] and len(data['anchors']) >= 10, path
+        assert set(data['anchors']).issubset(locations.anchors), path
 for asset in ("study.js", "study-math.js", "composer.js", "composer.css", "workbook.js"):
     assert (ROOT / "static" / asset).is_file(), asset
 

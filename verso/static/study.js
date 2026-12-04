@@ -1,7 +1,7 @@
 (() => {
   const panel = document.querySelector('main .study');
   if (!panel) return;
-  const {session, thread, revision} = panel.dataset;
+  const {session, thread, revision, intakeEndpoint} = panel.dataset;
   const korean = document.documentElement.lang === 'ko';
   const t = (en, ko) => korean ? ko : en;
   const edition = korean ? 'ko/' : '';
@@ -25,6 +25,8 @@
     return dest.href;
   }
   function belongsToChapter(item) {
+    const location = /\n\nSession: (\d{2})\n\nEdition: (?:en|ko)\n\nRevision: [a-f0-9]{40}\n\nKind: (?:question|correction)\n\n<!-- reader-intake: [\w-]{43} -->$/.exec(item.body || '');
+    if (location) return location[1] === session;
     const field = /^Session:\s*(\d{1,2})\s*$/im.exec(item.body || '');
     if (field) return Number(field[1]) === Number(session);
     const chapter = '/chapter-' + session + '/';
@@ -82,7 +84,7 @@
     if (!correctionFeed) return;
     const request = ++correctionRequest;
     correctionFeed.setAttribute('aria-busy', 'true');
-    if (!correctionFeed.textContent) correctionFeed.textContent = t('Loading correction status…', '정정 기록을 불러오는 중…');
+    if (!correctionFeed.textContent) correctionFeed.textContent = t('Loading feedback…', '의견 기록을 불러오는 중…');
     try {
       const items = [];
       for (let page = 1; items.length < 6; page++) {
@@ -105,9 +107,9 @@
       }
       if (list.children.length) correctionFeed.replaceChildren(list);
       else correctionFeed.textContent = panel.querySelector('.published-reviews') ? ''
-        : korean ? '아직 정정 기록이 없습니다.' : 'No corrections yet.';
+        : korean ? '아직 의견 기록이 없습니다.' : 'No feedback yet.';
     } catch {
-      if (request === correctionRequest) correctionFeed.textContent = t('Correction status could not be loaded. Open All chapter corrections to check on GitHub.', '정정 기록을 불러올 수 없습니다. GitHub에서 확인하세요.');
+      if (request === correctionRequest) correctionFeed.textContent = t('Feedback could not be loaded. Open All chapter feedback to check on GitHub.', '의견 기록을 불러올 수 없습니다. GitHub에서 확인하세요.');
     } finally {
       if (request === correctionRequest) correctionFeed.setAttribute('aria-busy', 'false');
     }
@@ -211,8 +213,9 @@
   menu.setAttribute('aria-label', t('Share selected passage', '선택한 문단 공유'));
   const button = label => Object.assign(document.createElement('button'), {type:'button', textContent:label});
   const copy = link(korean ? '문단 링크 복사' : 'Copy passage link', '#');
-  const ask = link(korean ? '질문하기' : 'Ask a question', '#');
-  const propose = link(korean ? '정정 제안' : 'Suggest a correction', '#');
+  const compose = label => intakeEndpoint ? button(label) : link(label, '#');
+  const ask = compose(t('Ask a question', '질문하기'));
+  const propose = compose(t('Suggest a correction', '정정 제안'));
   const discuss = button(korean ? '장 토론에 인용할 문장 복사' : 'Copy quote for chapter discussion');
   const save = button(korean ? '이 기기에 저장' : 'Save on this device');
   const close = button(korean ? '닫기' : 'Close');
@@ -273,12 +276,14 @@
     const u = new URL('https://maokami.github.io/programming-languages/' + edition + 'chapter-' + session + '/');
     u.hash = block.id;
     copy.href = u.href;
-    const context = markdownQuote(quote) + '\n\n' + u.href + '\nRevision: ' + revision;
-    const draft = (path, fields) => repo + path + '?' + new URLSearchParams({
-      ...fields, title:'[' + tag + '] ', body:context,
-    });
-    ask.href = draft('/discussions/new', {category:'q-a'});
-    propose.href = draft('/issues/new', {template:'correction.md'});
+    if (!intakeEndpoint) {
+      const context = markdownQuote(quote) + '\n\n' + u.href + '\nRevision: ' + revision;
+      const draft = (path, fields) => repo + path + '?' + new URLSearchParams({
+        ...fields, title:'[' + tag + '] ', body:context,
+      });
+      ask.href = draft('/discussions/new', {category:'q-a'});
+      propose.href = draft('/issues/new', {template:'correction.md'});
+    }
     menu.hidden = false;
   }
   function blockOf(node) {

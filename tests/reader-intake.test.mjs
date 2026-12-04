@@ -1,0 +1,221 @@
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { test } from 'node:test';
+import worker, { ReaderIntake } from '../reader-intake/worker.mjs';
+
+const origin = 'https://maokami.github.io';
+const repository = 'Maokami/programming-languages';
+const revision = 'a'.repeat(40);
+const app = 'pl-reader-intake[bot]';
+const submission = overrides => ({
+  id: crypto.randomUUID(), mode: 'correction', edition: 'ko', session: '01',
+  anchor: 'ch01-s4-p-example-1-2-equation-1', revision, title: '표기 정정', text: '설명을 고쳐 주세요.',
+  quote: '원문의 식', consent: true, token: 'test-token', ...overrides,
+});
+
+function setup({create, verify, rate = true, manifest, signingKey, mint = 201} = {}) {
+  const database = new DatabaseSync(':memory:');
+  const sql = {exec(query, ...bindings) {
+    const statement = database.prepare(query);
+    const rows = statement.columns().length ? statement.all(...bindings) : (statement.run(...bindings), []);
+    return {toArray: () => rows};
+  }};
+  const storage = {sql, sync: async () => {}};
+  const issues = [], calls = [];
+  const env = {
+    TURNSTILE_SECRET: 'test-secret', GITHUB_APP_CLIENT_ID: 'test-client',
+    GITHUB_INSTALLATION_ID: '1', GITHUB_APP_SLUG: 'pl-reader-intake',
+    GITHUB_APP_PRIVATE_KEY: signingKey?.pem ?? '', INTAKE_RATE: {limit: async () => ({success: rate})},
+  };
+  async function fakeFetch(input, options) {
+    const url = new URL(input);
+    calls.push(url.pathname);
+    if (url.hostname === 'challenges.cloudflare.com') {
+      assert.equal(JSON.parse(options.body).secret, 'test-secret');
+      return Response.json(verify ?? {success: true, hostname: 'maokami.github.io', action: 'reader-feedback'});
+    }
+    if (url.origin === origin) {
+      assert.match(url.pathname, /^\/programming-languages\/(ko\/)?chapter-\d{2}\/reader-location\.json$/);
+      if (manifest) return manifest(url);
+      return Response.json({revision, anchors: ['ch01-s4-p-example-1-2-equation-1', 'ch01']});
+    }
+    if (url.pathname === '/app/installations/1/access_tokens') {
+      const [head, body, signature] = options.headers.Authorization.replace('Bearer ', '').split('.');
+      assert.equal(JSON.parse(Buffer.from(head, 'base64url')).alg, 'RS256');
+      assert.equal(JSON.parse(Buffer.from(body, 'base64url')).iss, 'test-client');
+      assert.ok(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', signingKey.publicKey,
+        Buffer.from(signature, 'base64url'), Buffer.from(head + '.' + body)));
+      assert.deepEqual(JSON.parse(options.body), {repositories: ['programming-languages'], permissions: {issues: 'write'}});
+      return Response.json({token: 'test-installation'}, {status: mint});
+    }
+    assert.equal(options.headers.Authorization, 'Bearer test-installation');
+    assert.equal(url.pathname, '/repos/' + repository + '/issues');
+    if (options.method !== 'POST') return Response.json(issues);
+    const payload = JSON.parse(options.body);
+    const issue = {
+      ...payload, user: {login: app, type: 'Bot'},
+      labels: payload.labels.map(name => ({name})), number: issues.length + 1,
+    };
+    issue.html_url = 'https://github.com/' + repository + '/issues/' + issue.number;
+    return create ? create(issue, issues) : (issues.push(issue), Response.json(issue, {status: 201}));
+  }
+  const object = new ReaderIntake({storage}, env, fakeFetch, signingKey ? undefined : async () => 'test-installation');
+  env.INTAKE = {getByName: () => ({fetch: request => object.fetch(request)})};
+  function post(payload, headers = {Origin: origin}) {
+    return worker.fetch(new Request('https://feedback.invalid/submit', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'CF-Connecting-IP': '192.0.2.1', ...headers},
+      body: JSON.stringify(payload),
+    }), env, undefined, fakeFetch);
+  }
+  return {post, issues, calls, object, env, fakeFetch};
+}
+
+test('concurrent calls and retries produce one recorded GitHub issue', async () => {
+  const {post, issues} = setup();
+  const payload = submission();
+  await Promise.all(Array.from({length: 5}, () => post(payload)));
+  const result = await post(payload);
+  assert.equal(result.status, 200);
+  assert.deepEqual(await result.json(), {status: 'received', number: 1, url: issues[0].html_url});
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0].title, '[Session 01] 표기 정정');
+  assert.deepEqual(issues[0].labels, [{name: 'textbook feedback'}]);
+  assert.ok(issues[0].body.startsWith('설명을 고쳐 주세요.\n\n> 원문의 식\n\n'
+    + origin + '/programming-languages/ko/chapter-01/#ch01-s4-p-example-1-2-equation-1'
+    + '\n\nSession: 01\n\nEdition: ko\n\nRevision: ' + revision));
+});
+
+test('a lost GitHub response can be recovered, without issuing a second POST', async () => {
+  const {post, issues} = setup({create(issue, items) {
+    items.push(issue);
+    throw new Error('response lost');
+  }});
+  const payload = submission();
+  assert.deepEqual(await (await post(payload)).json(), {status: 'unknown'});
+  assert.equal((await (await post(payload)).json()).number, 1);
+  assert.equal(issues.length, 1);
+});
+
+test('absence in the issue list leaves an uncertain request locked', async () => {
+  let attempts = 0;
+  const {post} = setup({create() {
+    attempts++;
+    return new Response('', {status: 503});
+  }});
+  const payload = submission();
+  for (let i = 0; i < 5; i++) assert.deepEqual(await (await post(payload)).json(), {status: 'unknown'});
+  assert.equal(attempts, 1);
+});
+
+test('upstream explicit denials and limits do not report success', async () => {
+  for (const status of [401, 403, 429]) {
+    const {post, issues} = setup({create: () => new Response('', {status})});
+    assert.equal((await (await post(submission())).json()).status, 'not_sent');
+    assert.equal(issues.length, 0);
+  }
+});
+
+test('a forged origin, invalid challenge, malformed request or anchor makes no issue', async () => {
+  const {post, issues, calls} = setup();
+  assert.equal((await post(submission(), {Origin: 'https://example.invalid'})).status, 403);
+  assert.equal((await post(submission({consent: false}))).status, 400);
+  assert.equal((await post(submission({title: 'a'.repeat(121)}))).status, 400);
+  assert.equal((await post(submission({text: '   '}))).status, 400);
+  assert.equal(calls.length, 0);
+  assert.equal((await (await post(submission({anchor: 'missing'}))).json()).status, 'not_sent');
+  assert.equal(issues.length, 0);
+  for (const verify of [{success: false}, {success: true, hostname: 'example.invalid', action: 'reader-feedback'},
+    {success: true, hostname: 'maokami.github.io', action: 'other'}]) {
+    const rejected = setup({verify});
+    assert.equal((await rejected.post(submission())).status, 403);
+    assert.equal(rejected.issues.length, 0);
+  }
+  assert.equal((await setup({rate: false}).post(submission())).status, 429);
+});
+
+test('a different draft with the same ID cannot use its receipt or create a second issue', async () => {
+  const {post, issues} = setup();
+  const payload = submission();
+  await post(payload);
+  assert.equal((await post({...payload, text: 'Other content'})).status, 409);
+  assert.equal(issues.length, 1);
+});
+
+test('recovery ignores copied markers on human issues and unlabeled bot issues', async () => {
+  const {post, issues} = setup({create(issue, items) {
+    items.push({...issue, user: {login: 'reader', type: 'User'}});
+    items.push({...issue, labels: []});
+    return new Response('', {status: 503});
+  }});
+  const payload = submission();
+  assert.equal((await post(payload)).status, 202);
+  assert.equal((await post(payload)).status, 202);
+  assert.equal(issues.length, 2);
+});
+
+test('the minute and daily quotas cap GitHub attempts and reset at the bucket boundary', async t => {
+  let now = Date.UTC(2026, 11, 5);
+  t.mock.method(Date, 'now', () => now);
+  const {post, issues} = setup();
+  for (let minute = 0; minute < 8; minute++) {
+    for (let n = 0; n < 5; n++) assert.equal((await post(submission())).status, 200);
+    assert.equal((await post(submission())).status, 429);
+    now += 60_000;
+  }
+  assert.equal((await post(submission())).status, 429);
+  assert.equal(issues.length, 40);
+  now += 24 * 60 * 60_000;
+  assert.equal((await post(submission())).status, 200);
+});
+
+test('particular edition and session determine every canonical passage URL', async () => {
+  for (const edition of ['en', 'ko']) {
+    const {post, issues, object} = setup({manifest: url => {
+      const session = url.pathname.match(/chapter-(\d{2})/)[1];
+      return Response.json({revision, anchors: ['ch' + session]});
+    }});
+    object.takeQuota = () => true;
+    for (let i = 1; i <= 38; i++) {
+      const session = String(i).padStart(2, '0');
+      const anchor = 'ch' + session;
+      const mode = i % 2 ? 'question' : 'correction';
+      const response = await post(submission({edition, session, anchor, mode}));
+      assert.equal(response.status, 200);
+      const issue = issues.at(-1);
+      const expected = origin + '/programming-languages/' + (edition === 'ko' ? 'ko/' : '')
+        + 'chapter-' + session + '/#' + anchor;
+      assert.ok(issue.body.includes('\n\n' + expected + '\n\nSession: ' + session + '\n\nEdition: ' + edition
+        + '\n\nRevision: ' + revision + '\n\nKind: ' + mode + '\n\n'));
+    }
+  }
+});
+
+test('a dedicated GitHub App signs and requests an installation token scoped to Issues', async () => {
+  const {privateKey, publicKey} = await crypto.subtle.generateKey({
+    name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256', modulusLength: 2048, publicExponent: Uint8Array.of(1, 0, 1),
+  }, true, ['sign', 'verify']);
+  const key = Buffer.from(await crypto.subtle.exportKey('pkcs8', privateKey)).toString('base64');
+  const signingKey = {publicKey, pem: '-----BEGIN PRIVATE KEY-----\n' + key + '\n-----END PRIVATE KEY-----'};
+  const good = setup({signingKey});
+  assert.equal((await good.post(submission())).status, 200);
+  const denied = setup({signingKey, mint: 403});
+  assert.equal((await denied.post(submission())).status, 503);
+  assert.equal(denied.issues.length, 0);
+});
+
+test('the Worker routes preflights and rejects bad methods and oversized bodies before verifying', async () => {
+  const {env, fakeFetch, calls} = setup();
+  const url = 'https://feedback.invalid/submit';
+  const headers = {Origin: origin, 'Content-Type': 'application/json', 'CF-Connecting-IP': '192.0.2.1'};
+  const route = (path, options) => worker.fetch(new Request(path, {headers, ...options}), env, undefined, fakeFetch);
+  const preflight = await route(url, {method: 'OPTIONS'});
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), origin);
+  assert.equal((await route(url, {method: 'GET'})).status, 405);
+  assert.equal((await route(url + '/other', {method: 'OPTIONS'})).status, 404);
+  for (const body of ['{', 'x'.repeat(32 * 1024 + 1)]) {
+    assert.equal((await route(url, {method: 'POST', body})).status, 400);
+  }
+  assert.equal(calls.length, 0);
+});

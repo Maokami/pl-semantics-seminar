@@ -20,6 +20,18 @@ class IntakeTests(unittest.TestCase):
         comment['body'] = 'Why? Here is a counterexample.'
         self.assertNotEqual(before['key'], f.snapshot('discussion', item, [comment])['key'])
 
+    def test_web_intake_issue_is_collected_without_trusting_its_bot(self):
+        bot = {'login': 'pl-reader-intake[bot]', 'type': 'Bot'}
+        issue = dict(self.item(), user=bot, state='open', labels=[{'name': 'textbook feedback'}],
+                     html_url=f'{f.REPO_URL}issues/1')
+        event = {'action': 'opened', 'sender': bot, 'issue': issue}
+        self.assertFalse(f.event_qualifies('issues', event))
+        self.assertFalse(f.automation_author(issue))
+        self.assertTrue(f.event_qualifies('schedule', {}))
+        with patch.object(f, 'pages', side_effect=[[issue], [], []]), \
+                patch.object(f, 'api', return_value={'state': 'closed'}):
+            self.assertEqual(f.collect(), [f.snapshot('issue', issue, [])])
+
     def test_closed_proposals_deduplicate_but_forged_markers_do_not(self):
         item = f.snapshot('issue', self.item(), [])
         pr = {'body': '<!-- reader-feedback: ' + item['key'] + ' -->', 'state': 'closed',

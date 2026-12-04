@@ -1,11 +1,12 @@
 # 독자 의견에서 교재 개정까지
 
-공개 교재의 댓글은 GitHub Discussions와 같은 글입니다. 문단에서 **Ask a question**은 Q&A를, **Suggest a correction**은 `textbook feedback` Issue를 만듭니다. 원문 인용, 장·절 링크와 원고 리비전이 함께 전달됩니다. 별도로 양쪽에 중복 게시할 필요가 없습니다.
+공개 교재의 댓글은 GitHub Discussions와 같은 글입니다. [사이트 접수](reader-intake.ko.md)를 활성화하면 **Ask a question**과 **Suggest a correction**은 모두 교재에서 작성하고 제출합니다. 교재 접수 봇 명의로 공개 `textbook feedback` Issue가 생성되며 종류, 원문 인용, 장·절 링크와 원고 리비전이 함께 전달됩니다. 활성화 전에는 질문은 Q&A, 정정은 Issue의 GitHub 작성 화면으로 이어집니다.
 
 ## 자동 검토
 
 - **Continuous reader feedback**는 아래 사건이 생기면 검토를 시작합니다. 매일 00:37 UTC (09:37 KST) 예약도 대기열을 다시 확인합니다. 예약 실행은 지연되거나 누락될 수 있습니다. Actions의 **Run workflow**로 수동 실행할 수도 있습니다.
 - 열린 `textbook feedback` Issue가 생성·재개되거나 제목·본문이 수정될 때, 해당 라벨이 붙을 때, 사람이 댓글을 작성·수정·삭제할 때 실행합니다. PR 댓글, 관련 없는 라벨, 닫힌 Issue와 봇 알림은 제외합니다.
+- 사이트 접수 봇이 만든 공개 의견은 예약 또는 관리자의 수동 실행에서 같은 라벨 대기열로 수집합니다. 생성 이벤트의 봇 필터와 AI의 읽기·쓰기 범위는 기존대로 적용됩니다. 독자 본문은 검토 입력입니다.
 - 관련 사건은 약 60초 기다린 뒤 최신 내용으로 수집합니다. 한 실행이 끝날 때까지 다음 실행은 대기하며, 연속 사건은 가장 최근 대기 실행으로 모입니다. 진행 중인 AI 검토는 새 댓글 때문에 취소하지 않습니다. GitHub 대기열에 따라 시작은 더 늦어질 수 있습니다.
 - 한 번에 최대 세 건을 한 PR로 준비하며, 승인 대기 중인 AI 제안이 있으면 다음 제안은 기다립니다. 승인/거부한 동일 내용은 반복 제출하지 않습니다.
 - 관리자가 AI 제안 PR을 Merge하거나 Close하면 결정 알림 작업이 끝난 뒤 대기 의견을 다시 확인합니다. 성공한 결정 작업의 저장소·원래 사건·닫힌 봇 PR을 확인하며, AI 실행 뒤의 일반 후속 검사나 게시 알림으로는 이 재검토를 시작하지 않습니다. 따라서 자동화끼리 서로를 반복 호출하지 않습니다.
@@ -23,7 +24,7 @@
 
 ## 관리자의 승인·거부
 
-[검토 대기 목록](https://github.com/Maokami/programming-languages/pulls?q=is%3Apr+is%3Aopen+label%3A%22reader+proposal%22)을 엽니다. 각 장의 **정정 기록과 원고 이력**에서는 해당 장의 요청과 검토 결과를 확인할 수 있습니다.
+[검토 대기 목록](https://github.com/Maokami/programming-languages/pulls?q=is%3Apr+is%3Aopen+label%3A%22reader+proposal%22)을 엽니다. 각 장의 **의견과 원고 이력**에서는 해당 장의 요청과 검토 결과를 확인할 수 있습니다.
 
 1. PR의 원래 의견 링크, 판단 근거, **Files changed**를 확인합니다.
 2. **Textbook verification** 검사가 초록색인지 확인합니다. 전체 Lean/Verso 빌드와 학습 링크를 검사하며, Actions artifact `reader-preview-N`에 생성 HTML을 제공합니다. 실패하면 merge하지 말고 수정 요청을 남깁니다.
