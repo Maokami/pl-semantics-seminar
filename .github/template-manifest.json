@@ -1,0 +1,32 @@
+{
+  "files": {
+    ".copier-answers.yml": {
+      "mode": "100644",
+      "sha256": "6f7c2c2f350545057153256a48a95320bf7da31424675dec6fa5b36367525eb6"
+    },
+    ".github/CODEOWNERS": {
+      "mode": "100644",
+      "sha256": "439e786beb697bf1a46b8c34b7c0523b20f20deecc32111eb60fbadd61e397b1"
+    },
+    ".github/ISSUE_TEMPLATE/correction.md": {
+      "mode": "100644",
+      "sha256": "d6a28c37a2efb2b2b5f86962276d632e4985160ceac60dc0b4f517c491496571"
+    },
+    ".github/book.json": {
+      "mode": "100644",
+      "sha256": "6b20f506f5f3ebba262bead927857558da8404792d7f2d8ed8f8ec14a4079bba"
+    },
+    ".github/check_template_drift.py": {
+      "mode": "100644",
+      "sha256": "c07ea716f305c02a02f354b5ea4b83b65c4720a2700d8f53b02896f4144c382a"
+    },
+    ".github/pull_request_template.md": {
+      "mode": "100644",
+      "sha256": "e8506d86a82451e59e1223e84912c9dd74252e8465875d35b515e76ad3107406"
+    }
+  },
+  "profile": "verso-translated",
+  "schema_version": 1,
+  "template_commit": "6978bd5c6ef1a8119829f1b4294778b2c3153210",
+  "template_tag": "v0.1.0"
+}
