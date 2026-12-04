@@ -259,5 +259,7 @@ window.addEventListener('load', async () => {
     document.body.dataset.readerTest = 'passed';
   } catch (error) {
     document.body.dataset.readerTest = error.message;
+  } finally {
+    void fetch('/__reader-smoke-result', {method:'POST', body:document.body.dataset.readerTest});
   }
 });

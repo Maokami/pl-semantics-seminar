@@ -3,10 +3,11 @@ import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from queue import Empty, Queue
 import re
 import shutil
 import subprocess
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, TemporaryFile
 from threading import Thread
 from urllib.parse import urlsplit
 
@@ -16,11 +17,16 @@ CHAPTER = '/chapter-01/index.html'
 
 
 class ChapterHandler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, results, **kwargs):
+        self.results = results
+        super().__init__(*args, **kwargs)
+
     def do_GET(self):
         url = urlsplit(self.path)
         if url.path in (CHAPTER, '/ko' + CHAPTER):
             script = (ROOT / 'tests/reader-smoke.js').read_text()
             page = (SITE / url.path.lstrip('/')).read_text()
+            page = page.replace('</head>', '<link rel="icon" href="data:,"></head>')
             if url.query == 'inline':
                 page = re.sub(r' data-intake-(?:endpoint|sitekey)="[^"]*"', '', page)
                 page = page.replace('class="study"', 'class="study" data-intake-endpoint="/mock-intake" data-intake-sitekey="mock-sitekey"')
@@ -45,6 +51,19 @@ class ChapterHandler(SimpleHTTPRequestHandler):
         else:
             super().do_GET()
 
+    def do_POST(self):
+        if self.path != '/__reader-smoke-result':
+            self.send_error(404)
+            return
+        length = int(self.headers.get('Content-Length', '0'))
+        if not 0 < length <= 4096:
+            self.send_error(400)
+            return
+        result = self.rfile.read(length).decode()
+        self.send_response(204)
+        self.end_headers()
+        self.results.put(result)
+
     def log_message(self, *args):
         pass
 
@@ -53,7 +72,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--serve', action='store_true', help='Open the printed URL in the local cmux browser')
     args = parser.parse_args()
-    with ThreadingHTTPServer(('127.0.0.1', 0), partial(ChapterHandler, directory=SITE)) as server:
+    results = Queue()
+    handler = partial(ChapterHandler, directory=SITE, results=results)
+    with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
         url = f'http://127.0.0.1:{server.server_port}{CHAPTER}#ch01-s4-p-example-1-2-equation-1'
         if args.serve:
             print(url, flush=True)
@@ -70,14 +91,26 @@ def main():
                 pages.append(url.replace(CHAPTER, '/ko' + CHAPTER))
             checks = [(page, '1280,900') for page in pages]
             checks += [(page.replace('#', '?inline#'), width) for page in pages for width in ('390,844', '1280,900')]
-            for page, width in checks:
-                result = subprocess.run([chrome, '--headless', '--disable-gpu', '--disable-dev-shm-usage',
-                                         '--window-size=' + width, '--user-data-dir=' + profile,
-                                         '--virtual-time-budget=5000', '--dump-dom', page],
-                                        stdout=subprocess.PIPE, text=True, timeout=45, check=True)
-                if 'data-reader-test="passed"' not in result.stdout:
-                    start = result.stdout.find('<body')
-                    raise SystemExit('Reader smoke failed: ' + result.stdout[start:result.stdout.find('>', start)+1])
+            for i, (page, width) in enumerate(checks):
+                with TemporaryFile() as errors, subprocess.Popen(
+                    [chrome, '--headless', '--disable-gpu', '--disable-dev-shm-usage',
+                     '--window-size=' + width, f'--user-data-dir={profile}/{i}', page],
+                    stdout=subprocess.DEVNULL, stderr=errors,
+                ) as browser:
+                    try:
+                        result = results.get(timeout=45)
+                    except Empty:
+                        errors.seek(0, 2)
+                        errors.seek(max(0, errors.tell() - 3000))
+                        raise SystemExit(f'Reader smoke timed out: {width} {page}\n{errors.read().decode(errors="replace")}')
+                    finally:
+                        browser.terminate()
+                        try:
+                            browser.wait(timeout=5)
+                        except subprocess.TimeoutExpired:
+                            browser.kill()
+                    if result != 'passed':
+                        raise SystemExit(f'Reader smoke failed: {width} {page}: {result}')
                 print('Reader smoke passed:', width, page)
         server.shutdown()
 
