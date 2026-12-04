@@ -57,7 +57,7 @@ function normalize(input) {
 
 async function verifyChallenge(fetcher, secret, token, ip) {
   const response = await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(6000),
+    method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(6000),
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({secret, response: token, remoteip: ip}),
   });
@@ -108,7 +108,7 @@ async function digest(value) {
 
 function github(token, options) {
   return {
-    redirect: 'error', signal: AbortSignal.timeout(8000), ...options,
+    redirect: 'manual', signal: AbortSignal.timeout(8000), ...options,
     headers: {
       Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'pl-reader-intake',
@@ -158,7 +158,7 @@ function issuePayload(submission, marker) {
 const declined = new Set([400, 401, 403, 404, 410, 422, 429]);
 
 export class ReaderIntake {
-  constructor(state, env, fetcher = fetch, authorize = installationToken) {
+  constructor(state, env, fetcher = fetch.bind(globalThis), authorize = installationToken) {
     this.storage = state.storage;
     this.sql = state.storage.sql;
     this.env = env;
@@ -229,7 +229,7 @@ export class ReaderIntake {
       try {
         if (!this.takeQuota('minute', MINUTE, 5) || !this.takeQuota('daily', DAY, 40)) return reject(429, 'limit');
         const location = await this.fetcher(new URL('reader-location.json', chapterURL(submission)), {
-          cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(6000),
+          cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(6000),
         });
         if (location.status === 404) return reject(422, 'location');
         if (!location.ok) return reject(503, 'location-unavailable');

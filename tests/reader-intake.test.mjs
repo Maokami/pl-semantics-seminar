@@ -13,7 +13,7 @@ const submission = overrides => ({
   quote: '원문의 식', consent: true, token: 'test-token', ...overrides,
 });
 
-function setup({create, verify, rate = true, manifest, signingKey, mint = 201} = {}) {
+function setup({create, verify, rate = true, manifest, signingKey, mint = 201, runtime} = {}) {
   const database = new DatabaseSync(':memory:');
   const sql = {exec(query, ...bindings) {
     const statement = database.prepare(query);
@@ -30,6 +30,7 @@ function setup({create, verify, rate = true, manifest, signingKey, mint = 201} =
   async function fakeFetch(input, options) {
     const url = new URL(input);
     calls.push(url.pathname);
+    assert.equal(options.redirect, 'manual');
     if (url.hostname === 'challenges.cloudflare.com') {
       assert.equal(JSON.parse(options.body).secret, 'test-secret');
       return Response.json(verify ?? {success: true, hostname: 'maokami.github.io', action: 'reader-feedback'});
@@ -59,7 +60,14 @@ function setup({create, verify, rate = true, manifest, signingKey, mint = 201} =
     issue.html_url = 'https://github.com/' + repository + '/issues/' + issue.number;
     return create ? create(issue, issues) : (issues.push(issue), Response.json(issue, {status: 201}));
   }
-  const object = new ReaderIntake({storage}, env, fakeFetch, signingKey ? undefined : async () => 'test-installation');
+  if (runtime) {
+    runtime.mock.method(globalThis, 'fetch', function (...args) {
+      assert.equal(this, globalThis);
+      return fakeFetch(...args);
+    });
+  }
+  const object = new ReaderIntake({storage}, env, runtime ? undefined : fakeFetch,
+    signingKey ? undefined : async () => 'test-installation');
   env.INTAKE = {getByName: () => ({fetch: request => object.fetch(request)})};
   function post(payload, headers = {Origin: origin}) {
     return worker.fetch(new Request('https://feedback.invalid/submit', {
@@ -218,4 +226,10 @@ test('the Worker routes preflights and rejects bad methods and oversized bodies 
     assert.equal((await route(url, {method: 'POST', body})).status, 400);
   }
   assert.equal(calls.length, 0);
+});
+
+test('the Durable Object calls the runtime fetch with its global receiver', async t => {
+  const {post, issues} = setup({runtime: t});
+  assert.equal((await post(submission())).status, 200);
+  assert.equal(issues.length, 1);
 });
