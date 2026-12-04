@@ -100,7 +100,9 @@ test('a lost GitHub response can be recovered, without issuing a second POST', a
     throw new Error('response lost');
   }});
   const payload = submission();
-  assert.deepEqual(await (await post(payload)).json(), {status: 'unknown'});
+  const uncertain = await post(payload);
+  assert.equal(uncertain.status, 503);
+  assert.deepEqual(await uncertain.json(), {status: 'unknown'});
   assert.equal((await (await post(payload)).json()).number, 1);
   assert.equal(issues.length, 1);
 });
@@ -157,8 +159,8 @@ test('recovery ignores copied markers on human issues and unlabeled bot issues',
     return new Response('', {status: 503});
   }});
   const payload = submission();
-  assert.equal((await post(payload)).status, 202);
-  assert.equal((await post(payload)).status, 202);
+  assert.equal((await post(payload)).status, 503);
+  assert.equal((await post(payload)).status, 503);
   assert.equal(issues.length, 2);
 });
 

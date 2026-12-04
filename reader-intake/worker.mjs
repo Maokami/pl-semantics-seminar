@@ -14,7 +14,7 @@ function result(status, code, detail = {}) {
 }
 const blocked = code => result('blocked', code);
 const unsent = (code, reason) => result('not_sent', code, {reason});
-const unknown = () => result('unknown', 202);
+const unknown = () => result('unknown', 503);
 const received = number => result('received', 200, {number, url: ISSUE_URL + number});
 
 async function readSubmission(request) {
