@@ -1,0 +1,19 @@
+name = "pl-reader-intake"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+keep_vars = true
+
+[[durable_objects.bindings]]
+name = "INTAKE"
+class_name = "ReaderIntake"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ReaderIntake"]
+
+[[ratelimits]]
+name = "INTAKE_RATE"
+namespace_id = "94"
+simple = { limit = 8, period = 60 }

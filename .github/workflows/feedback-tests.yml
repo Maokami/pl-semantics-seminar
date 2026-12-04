@@ -21,12 +21,15 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
       - name: Determine book verification scope
         id: scope
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if git diff --quiet "$BASE_SHA"...HEAD -- verso feedback/reviews scripts/verify.sh scripts/check_reader_browser.py tests/reader-smoke.js .github/workflows/pages.yml .github/workflows/feedback-tests.yml; then
+          if git diff --quiet "$BASE_SHA"...HEAD -- verso feedback/reviews scripts/verify.sh scripts/check_reader_browser.py tests/reader-smoke.js reader-intake .github/workflows/pages.yml .github/workflows/feedback-tests.yml; then
             echo 'book=false' >> "$GITHUB_OUTPUT"
           else
             echo 'book=true' >> "$GITHUB_OUTPUT"

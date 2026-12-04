@@ -21,6 +21,9 @@ jobs:
           auto-config: 'false'
           build: 'false'
       - run: python3 verso/build_site.py
+        env:
+          READER_INTAKE_ENDPOINT: ${{ vars.READER_INTAKE_ENDPOINT }}
+          READER_INTAKE_SITEKEY: ${{ vars.READER_INTAKE_SITEKEY }}
       - run: python3 verso/check_study.py
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:

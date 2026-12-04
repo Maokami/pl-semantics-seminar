@@ -110,7 +110,137 @@ window.addEventListener('load', async () => {
     await menu.children[3].onclick();
     check(clipboard.startsWith('> ') && clipboard.includes(publicPath + '#' + expected)
       && discussion.open && document.activeElement.id === 'chapter-discussion', 'Discussion quote did not carry its passage');
-    for (const action of [1, 2]) {
+    const inline = Boolean(document.querySelector('.study').dataset.intakeEndpoint);
+    if (inline) {
+      const requests = [];
+      let answer;
+      const fetchOriginal = fetch;
+      window.fetch = async (url, init) => {
+        if (url !== '/mock-intake') return fetchOriginal(url, init);
+        requests.push(JSON.parse(init.body));
+        return answer();
+      };
+      const originalLocation = location.href;
+      let opened = 0;
+      window.open = () => { opened++; };
+      const form = dialog.querySelector('form');
+      const submit = dialog.querySelector('.primary');
+      const consent = form.elements.consent;
+      const status = dialog.querySelector('.intake-status');
+      const enter = () => form.onsubmit(new Event('submit'));
+      function fill(title) {
+        subject.value = title;
+        message.value = 'A proposed change on the selected passage.';
+        message.dispatchEvent(new Event('input'));
+      }
+      const chapterQuestion = document.querySelector('[data-compose=question]');
+      check(chapterQuestion.tagName === 'BUTTON', 'Chapter action could navigate away');
+      chapterQuestion.click();
+      fill('Chapter question');
+      await enter();
+      close();
+      check(requests.length === 0, 'An unconfirmed or closed draft was sent');
+      const chapterDraft = 'pl-composer:' + (korean ? 'ko/' : '') + '01:question';
+      sessionStorage.removeItem(chapterDraft + ':chapter');
+      sessionStorage.setItem(chapterDraft, JSON.stringify({subject: 'Legacy question', text: 'Saved before the upgrade.'}));
+      chapterQuestion.click();
+      check(subject.value === 'Legacy question' && message.value, 'Legacy draft was not restored');
+      consent.click();
+      answer = () => Response.json({status: 'blocked'}, {status: 503});
+      await enter();
+      check(!subject.disabled && message.value, 'Initial verification outage locked the draft');
+      answer = () => Response.json({status: 'received', number: 240,
+        url: 'https://github.com/Maokami/programming-languages/issues/240'});
+      await enter();
+      check(status.querySelector('a')?.textContent === '#240', 'Legacy draft lacked its receipt');
+      close();
+      chapterQuestion.click();
+      check(!subject.value && !message.value, 'Submitted legacy draft was restored again');
+      close();
+      for (const [action, mode] of [[1, 'question'], [2, 'correction']]) {
+        pick(equation);
+        check(menu.children[action].tagName === 'BUTTON', 'Passage action could navigate away');
+        menu.children[action].click();
+        fill('Clarify the terminology');
+        check(dialog.querySelector('.public-consent').getBoundingClientRect().height > 0,
+          'Public notice was hidden');
+        consent.click();
+        let confirm;
+        const count = requests.length;
+        answer = () => new Promise(resolve => { confirm = resolve; });
+        const sending = enter();
+        await enter();
+        check(requests.length === count + 1 && submit.disabled && !status.querySelector('a'), 'Duplicate or optimistic submit');
+        check(requests.at(-1).anchor === expected && requests.at(-1).mode === mode &&
+          requests.at(-1).edition === (korean ? 'ko' : 'en') && requests.at(-1).quote &&
+          requests.at(-1).consent && requests.at(-1).title === 'Clarify the terminology', 'Passage, edition or consent lost');
+        confirm(Response.json({status: 'received', number: 241,
+          url: 'https://github.com/Maokami/programming-languages/issues/241'}));
+        await sending;
+        check(status.querySelector('a')?.textContent === '#241', 'Confirmed receipt did not display issue number');
+        close();
+        pick(equation);
+        menu.children[action].click();
+        check(!subject.value && !message.value, 'Confirmed draft was not cleared');
+        close();
+      }
+      pick(equation);
+      menu.children[2].click();
+      fill('Failure recovery');
+      consent.click();
+      answer = () => Response.json({status: 'not_sent', reason: 'limit'}, {status: 429});
+      await enter();
+      check(!status.querySelector('a') && !subject.disabled && message.value, 'Explicit rejection did not retain an editable draft');
+      answer = () => { throw new Error('lost response'); };
+      await enter();
+      const pendingId = requests.at(-1).id;
+      check(!status.querySelector('a') && subject.disabled && message.value, 'Unknown outcome did not preserve the request');
+      close();
+      pick(equation);
+      menu.children[2].click();
+      check(subject.value === 'Failure recovery', 'Pending draft was lost after closing');
+      answer = () => Response.json({status: 'blocked'}, {status: 403});
+      await enter();
+      check(requests.at(-1).id === pendingId && subject.disabled, 'Failed verification discarded the uncertain request');
+      answer = () => Response.json({status: 'not_sent', reason: 'location-unavailable'}, {status: 503});
+      await enter();
+      check(requests.at(-1).retry === true && requests.at(-1).id === pendingId && subject.disabled,
+        'An unsent recheck discarded the original uncertain ID');
+      answer = () => Response.json({status: 'received', number: 242,
+        url: 'https://github.com/Maokami/programming-languages/issues/242'});
+      await enter();
+      check(requests.at(-1).id === pendingId && status.querySelector('a')?.textContent === '#242',
+        'Recovered submission lost its original ID or receipt');
+      close();
+      const oldId = crypto.randomUUID();
+      const oldRevision = 'b'.repeat(40);
+      const currentRevision = document.querySelector('.study').dataset.revision;
+      const edition = korean ? 'ko' : 'en';
+      const oldQuote = 'Quote from the previous edition';
+      const oldDraft = {subject:'Draft from an older revision', text:'Keep this feedback.', quote:oldQuote, passage:expected};
+      sessionStorage.setItem('pl-composer:' + (korean ? 'ko/' : '') + '01:correction:' + expected,
+        JSON.stringify({...oldDraft, attempt:{id:oldId, edition, mode:'correction', session:'01', revision:oldRevision,
+          anchor:expected, title:oldDraft.subject, text:oldDraft.text, quote:oldQuote, consent:true}}));
+      pick(equation);
+      menu.children[2].click();
+      check(subject.disabled && subject.value === oldDraft.subject, 'Restoring an old request allowed edits before its outcome was known');
+      answer = () => Response.json({status: 'not_sent', reason: 'location'}, {status: 422});
+      await enter();
+      check(requests.at(-1).id === oldId && requests.at(-1).revision === oldRevision &&
+        requests.at(-1).retry && !subject.disabled && message.value === oldDraft.text,
+        'Definitive rejection failed to restore the old draft for editing');
+      check(!consent.checked && submit.disabled, 'Updated passage was not shown for confirmation before a new submission');
+      consent.click();
+      answer = () => Response.json({status: 'received', number: 243,
+        url: 'https://github.com/Maokami/programming-languages/issues/243'});
+      await enter();
+      check(requests.at(-1).id !== oldId && !requests.at(-1).retry && requests.at(-1).revision === currentRevision &&
+        requests.at(-1).anchor === expected && requests.at(-1).quote && requests.at(-1).quote !== oldQuote &&
+        requests.at(-1).text === oldDraft.text && status.querySelector('a')?.textContent === '#243',
+        'Resubmission did not bind the restored draft to the current passage and revision');
+      close();
+      check(opened === 0 && location.href === originalLocation, 'Submitting feedback navigated away');
+    } else for (const action of [1, 2]) {
       pick(equation);
       menu.children[action].click();
       subject.value = 'Clarify the terminology';
@@ -129,5 +259,7 @@ window.addEventListener('load', async () => {
     document.body.dataset.readerTest = 'passed';
   } catch (error) {
     document.body.dataset.readerTest = error.message;
+  } finally {
+    void fetch('/__reader-smoke-result', {method:'POST', body:document.body.dataset.readerTest});
   }
 });
